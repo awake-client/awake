@@ -75,3 +75,14 @@ func randomHex(size int) string {
 	}
 	return fmt.Sprintf("%x", bytes)
 }
+
+// IsBuiltInDynamic reports whether name, such as $uuid, is a dynamic variable
+// Awake computes itself.
+func IsBuiltInDynamic(name string) bool {
+	for _, variable := range dynamicVariables {
+		if variable.Name == name {
+			return true
+		}
+	}
+	return false
+}

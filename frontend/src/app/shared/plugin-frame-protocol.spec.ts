@@ -1,4 +1,4 @@
-import { parseViewMessage, resolvedTheme } from './plugin-frame-protocol';
+import { isViewPage, parseViewMessage, resolvedTheme } from './plugin-frame-protocol';
 
 describe('parseViewMessage', () => {
   it('reads ready and invoke messages', () => {
@@ -44,5 +44,18 @@ describe('resolvedTheme', () => {
     expect(resolvedTheme('system', true)).toBe('dark');
     expect(resolvedTheme('system', false)).toBe('light');
     expect(resolvedTheme('light', true)).toBe('light');
+  });
+});
+
+describe('isViewPage', () => {
+  it('accepts the first document of a sandboxed frame', () => {
+    expect(isViewPage('null', 1)).toBe(true);
+    expect(isViewPage(null, 1)).toBe(true);
+  });
+
+  it('refuses a page the frame navigated to, or another origin', () => {
+    expect(isViewPage('null', 2)).toBe(false);
+    expect(isViewPage('null', 0)).toBe(false);
+    expect(isViewPage('https://evil.example', 1)).toBe(false);
   });
 });

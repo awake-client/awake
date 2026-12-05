@@ -323,6 +323,37 @@ func TestRuntimeFetchesWithTheNetworkPermission(t *testing.T) {
 	}
 }
 
+func TestRuntimeFetchesStopWhenTheCallBudgetRunsOut(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		time.Sleep(50 * time.Millisecond)
+		_, _ = writer.Write([]byte("ok"))
+	}))
+	defer server.Close()
+
+	manifest := testRuntimeManifest()
+	manifest.Permissions = []Permission{PermissionNetwork}
+	manifest.Contributes.DynamicVariables = []DynamicVariableContribution{{Name: "$forever"}}
+	runtime := loadTestRuntimeWith(t, manifest, `awake.register({ dynamicVariables: {
+		$forever: (context) => { for (;;) { awake.http.fetch(context.settings.url); } },
+	} })`, RuntimeOptions{Settings: map[string]string{"url": server.URL}, HTTPClient: server.Client(), CallBudget: 300 * time.Millisecond})
+
+	startedAt := time.Now()
+	_, _, err := runtime.DynamicVariable("$forever")
+	if err == nil {
+		t.Fatal("expected the call to stop")
+	}
+	if elapsed := time.Since(startedAt); elapsed > 2*time.Second {
+		t.Errorf("expected the budget to stop the call, it took %s", elapsed)
+	}
+}
+
+func TestFlattenHeadersJoinsCookiesWithSemicolons(t *testing.T) {
+	flat := flattenHeaders(http.Header{"Cookie": {"a=1", "b=2"}, "Accept": {"text/plain", "application/json"}})
+	if flat["Cookie"] != "a=1; b=2" || flat["Accept"] != "text/plain, application/json" {
+		t.Errorf("unexpected headers %v", flat)
+	}
+}
+
 func testRuntimeManifest() Manifest {
 	return Manifest{Version: 1, ID: "example", Name: "Example", PluginVersion: "1.0.0", Main: "dist/plugin.js"}
 }

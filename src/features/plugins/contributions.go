@@ -56,8 +56,13 @@ type ViewItem struct {
 }
 
 // Contributions lists what the enabled plugins of the workspace add to the
-// interface.
+// interface. The interface shows one workspace at a time, so from now on only
+// the views of this one are served.
 func (host *Host) Contributions(workspaceRoot string) UIContributions {
+	host.mutex.Lock()
+	host.viewWorkspace = workspaceRoot
+	host.mutex.Unlock()
+
 	result := UIContributions{
 		Commands:         []CommandItem{},
 		Authentication:   []AuthenticationItem{},
@@ -111,8 +116,8 @@ func (host *Host) InvokeView(workspaceRoot string, pluginID string, viewID strin
 }
 
 // ViewFile returns a file of a view page and its media type. The URL names the
-// repository and the commit, and an enabled plugin of a workspace loaded in
-// this session must run that exact commit: nothing else of the cache is
+// repository and the commit, and an enabled plugin of the workspace the
+// interface shows must run that exact commit: nothing else of the cache is
 // served.
 func (host *Host) ViewFile(urlPath string) ([]byte, string, error) {
 	rest, found := strings.CutPrefix(urlPath, ViewPathPrefix)
@@ -144,11 +149,13 @@ func (host *Host) ViewFile(urlPath string) ([]byte, string, error) {
 func (host *Host) enabledCheckout(key string, commit string) (string, bool) {
 	host.mutex.Lock()
 	defer host.mutex.Unlock()
-	for _, loaded := range host.workspaces {
-		for _, plugin := range loaded.plugins {
-			if plugin.declaration.Commit == commit && repositoryKey(plugin.declaration.Repository) == key {
-				return plugin.declaration.Repository, true
-			}
+	loaded, found := host.workspaces[host.viewWorkspace]
+	if !found {
+		return "", false
+	}
+	for _, plugin := range loaded.plugins {
+		if plugin.declaration.Commit == commit && repositoryKey(plugin.declaration.Repository) == key {
+			return plugin.declaration.Repository, true
 		}
 	}
 	return "", false

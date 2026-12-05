@@ -15,6 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/awake-client/awake/src/shared/semver"
+	"github.com/awake-client/awake/src/shared/variables"
 )
 
 // ManifestFileName is the file at the root of a plugin repository that
@@ -247,6 +248,9 @@ func (contributions Contributions) validate(problems *problemList) {
 	for _, variable := range contributions.DynamicVariables {
 		if !dynamicVariablePattern.MatchString(variable.Name) {
 			problems.add("dynamic variable %q must look like $name", variable.Name)
+		}
+		if variables.IsBuiltInDynamic(variable.Name) {
+			problems.add("dynamic variable %q is built into Awake", variable.Name)
 		}
 		variableNames.add(variable.Name)
 	}

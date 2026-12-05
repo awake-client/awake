@@ -153,19 +153,53 @@ func TestHostAuthenticatesWithAnEnabledPluginOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "stamp", httpRequest, nil); !errors.Is(err, ErrPluginNotEnabled) {
+	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "stamp", httpRequest, nil, nil); !errors.Is(err, ErrPluginNotEnabled) {
 		t.Fatalf("expected ErrPluginNotEnabled, got %v", err)
 	}
 
 	fixture.installPlugin(hookManifest, hookBundle)
-	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "stamp", httpRequest, map[string]string{"who": "ada"}); err != nil {
+	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "stamp", httpRequest, map[string]string{"who": "ada"}, nil); err != nil {
 		t.Fatalf("authenticate: %v", err)
 	}
 	if httpRequest.Header.Get("X-Stamp") != "ada" {
 		t.Errorf("expected the stamp header, got %v", httpRequest.Header)
 	}
-	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "other", httpRequest, nil); !errors.Is(err, ErrUnknownContribution) {
+	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "other", httpRequest, nil, nil); !errors.Is(err, ErrUnknownContribution) {
 		t.Errorf("expected ErrUnknownContribution, got %v", err)
+	}
+}
+
+func TestHostRefusesSecretsToAnAuthenticationWithoutThePermission(t *testing.T) {
+	fixture := newHostFixture(t)
+	fixture.installPlugin(hookManifest, hookBundle)
+	httpRequest, err := http.NewRequest(http.MethodGet, "https://api.example.com/items", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = fixture.host.Authenticate(testWorkspaceRoot, "example", "stamp", httpRequest, nil, []string{"apiKey"})
+	if !errors.Is(err, ErrSecretsNotPermitted) || !strings.Contains(err.Error(), "apiKey") {
+		t.Fatalf("expected ErrSecretsNotPermitted naming the variable, got %v", err)
+	}
+	if httpRequest.Header.Get("X-Stamp") != "" {
+		t.Error("the handler must not run")
+	}
+}
+
+func TestHostLetsAnAuthenticationWithThePermissionSeeSecrets(t *testing.T) {
+	fixture := newHostFixture(t)
+	manifest := strings.Replace(hookManifest, "main: dist/plugin.js\n", "main: dist/plugin.js\npermissions: [secrets]\n", 1)
+	fixture.installPlugin(manifest, hookBundle)
+	httpRequest, err := http.NewRequest(http.MethodGet, "https://api.example.com/items", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := fixture.host.Authenticate(testWorkspaceRoot, "example", "stamp", httpRequest, map[string]string{"who": "ada"}, []string{"apiKey"}); err != nil {
+		t.Fatalf("authenticate: %v", err)
+	}
+	if httpRequest.Header.Get("X-Stamp") != "ada" {
+		t.Errorf("expected the stamp header, got %v", httpRequest.Header)
 	}
 }
 

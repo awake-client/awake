@@ -91,3 +91,20 @@ func ExternalDynamicNames(text string) []string {
 	sort.Strings(names)
 	return names
 }
+
+// ReferencedNames lists, sorted and once each, the {{name}} placeholders of
+// text, leaving out the {{$name}} dynamic ones.
+func ReferencedNames(text string) []string {
+	seen := map[string]bool{}
+	for _, matches := range placeholderPattern.FindAllStringSubmatch(text, -1) {
+		if name := matches[1]; !strings.HasPrefix(name, DynamicPrefix) {
+			seen[name] = true
+		}
+	}
+	names := make([]string, 0, len(seen))
+	for name := range seen {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}

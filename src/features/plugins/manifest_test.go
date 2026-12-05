@@ -66,6 +66,7 @@ func TestParseManifestReportsProblems(t *testing.T) {
 		{"select without options", replace("    options: [eu-west-3, us-east-1]\n", ""), "lists no option"},
 		{"unknown setting type", replace("type: select", "type: color"), `unknown type "color"`},
 		{"dynamic variable without dollar", replace("name: $awsDate", "name: awsDate"), "must look like $name"},
+		{"built-in dynamic variable", replace("name: $awsDate", "name: $timestamp"), `"$timestamp" is built into Awake`},
 		{"unknown hook", replace("hooks: [beforeRequest, afterResponse]", "hooks: [onSave]"), `hook "onSave" is unknown`},
 		{"duplicate hook free command", replace("    - id: refresh-token\n      title: \"AWS: refresh token\"", "    - id: refresh-token\n      title: one\n    - id: refresh-token\n      title: two"), `command "refresh-token" is declared twice`},
 		{"duplicate view across kinds", replace("    - id: notes", "    - id: protobuf"), `view "protobuf" is declared twice`},

@@ -83,6 +83,14 @@ export function contributionSummary(manifest: Manifest): string[] {
       lines.push(`Adds ${plural(items.length, singular, pluralForm)}`);
     }
   }
+  const views =
+    (contributions.responseViewers?.length ?? 0) + (contributions.requestTabs?.length ?? 0);
+  if (views > 0) {
+    // A sandboxed page can still navigate its frame to a website.
+    lines.push(
+      `Its ${views === 1 ? 'view' : 'views'} could send what ${views === 1 ? 'it shows' : 'they show'} to a website, even without the network permission`,
+    );
+  }
   return lines;
 }
 

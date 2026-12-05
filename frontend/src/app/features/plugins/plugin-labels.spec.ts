@@ -88,6 +88,23 @@ describe('contributionSummary', () => {
     ]);
   });
 
+  it('warns that views could send what they show to a website', () => {
+    const summary = contributionSummary(
+      manifest({
+        contributes: {
+          responseViewers: [
+            { id: 'outline', title: 'Outline', contentTypes: ['*'], view: 'a.html' },
+          ],
+        },
+      }),
+    );
+
+    expect(summary).toEqual([
+      'Adds 1 response viewer',
+      'Its view could send what it shows to a website, even without the network permission',
+    ]);
+  });
+
   it('is empty for a plugin contributing nothing', () => {
     expect(contributionSummary(manifest())).toEqual([]);
   });

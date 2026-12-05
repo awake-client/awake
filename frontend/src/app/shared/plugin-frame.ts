@@ -13,7 +13,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import * as PluginsService from '@bindings/github.com/awake-client/awake/src/features/plugins/service';
 import { ThemeStore } from '@core/theme-store';
 import { WorkspaceStore } from '@core/workspace-store';
-import { HostMessage, parseViewMessage, resolvedTheme } from './plugin-frame-protocol';
+import { HostMessage, isViewPage, parseViewMessage, resolvedTheme } from './plugin-frame-protocol';
 
 /** Prefix of the pages the backend serves for plugin views. */
 const VIEW_PATH_PREFIX = '/plugin-views/';
@@ -38,6 +38,7 @@ const SANDBOXED_TARGET_ORIGIN = '*';
       referrerpolicy="no-referrer"
       [title]="title()"
       [src]="url()"
+      (load)="loaded()"
     ></iframe>
     @if (failure(); as message) {
       <p class="plugin-frame-error" role="alert">{{ message }}</p>
@@ -80,6 +81,8 @@ export class PluginFrame {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly frame = viewChild.required<ElementRef<HTMLIFrameElement>>('frame');
   private readonly ready = signal(false);
+  /** Documents the frame loaded since the source was set. */
+  private loads = 0;
   private readonly prefersDark = signal(matchMedia('(prefers-color-scheme: dark)').matches);
 
   protected readonly failure = signal<string | null>(null);
@@ -112,6 +115,7 @@ export class PluginFrame {
     // A new page starts over: it says when it is ready again.
     effect(() => {
       this.source();
+      this.loads = 0;
       this.ready.set(false);
     });
     // The context follows the data and the theme once the page listens.
@@ -124,10 +128,27 @@ export class PluginFrame {
     });
   }
 
+  /**
+   * The first load is the view page. Any later one means the page navigated
+   * the frame, maybe to a website: the window object stays the same, so the
+   * frame is cut off for good, until the source changes, rather than handing
+   * the new page the data and the handlers of the plugin.
+   */
+  protected loaded(): void {
+    this.loads++;
+    if (this.loads > 1) {
+      this.ready.set(false);
+      this.failure.set('The view left its page and was disconnected.');
+    }
+  }
+
   private receive(event: MessageEvent): void {
-    // Only the frame of this component speaks to it; any other window, or a
-    // page the frame navigated to, is ignored by the protocol checks.
-    if (event.source !== this.frame().nativeElement.contentWindow) {
+    // Only the view page of this component's frame speaks to it: not another
+    // window, nor a page the frame navigated to.
+    if (
+      event.source !== this.frame().nativeElement.contentWindow ||
+      !isViewPage(event.origin, this.loads)
+    ) {
       return;
     }
     const message = parseViewMessage(event.data);
@@ -171,6 +192,9 @@ export class PluginFrame {
   }
 
   private post(message: HostMessage): void {
+    if (!isViewPage(null, this.loads)) {
+      return;
+    }
     this.frame().nativeElement.contentWindow?.postMessage(message, SANDBOXED_TARGET_ORIGIN);
   }
 }

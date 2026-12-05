@@ -91,6 +91,12 @@ func TestHostServesTheViewsOfEnabledPluginsOnly(t *testing.T) {
 		}
 	}
 
+	fixture.host.Contributions("/another-workspace")
+	if _, _, err := fixture.host.ViewFile(viewPath); !errors.Is(err, ErrViewNotFound) {
+		t.Errorf("a workspace the interface no longer shows must stop serving its views, got %v", err)
+	}
+	fixture.host.Contributions(testWorkspaceRoot)
+
 	if err := fixture.service.Revoke(testWorkspaceRoot, "viewer"); err != nil {
 		t.Fatalf("revoke: %v", err)
 	}
@@ -115,6 +121,14 @@ func TestHostInvokesTheHandlersOfAView(t *testing.T) {
 	}
 	if _, err := fixture.service.InvokeView(testWorkspaceRoot, "viewer", "lines", "count", "not json"); err == nil {
 		t.Error("expected a malformed payload to be refused")
+	}
+	for _, inherited := range []string{"constructor", "hasOwnProperty", "toString"} {
+		if _, err := fixture.service.InvokeView(testWorkspaceRoot, "viewer", "lines", inherited, ""); !errors.Is(err, ErrUndeclaredHandler) {
+			t.Errorf("expected the inherited %s to be refused, got %v", inherited, err)
+		}
+	}
+	if _, err := fixture.service.InvokeView(testWorkspaceRoot, "viewer", "constructor", "assign", ""); !errors.Is(err, ErrUndeclaredHandler) {
+		t.Errorf("expected an inherited view name to be refused, got %v", err)
 	}
 }
 

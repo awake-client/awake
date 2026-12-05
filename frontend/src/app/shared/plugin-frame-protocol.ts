@@ -61,6 +61,19 @@ export function parseViewMessage(data: unknown): ViewMessage | null {
   }
 }
 
+/** Origin of every page in a frame sandboxed without same-origin access. */
+const OPAQUE_ORIGIN = 'null';
+
+/**
+ * Whether the frame may talk with the interface: it shows the view page it was
+ * given, its first document, from a sandboxed origin. A later document means
+ * the page navigated the frame, maybe to a website, which keeps the same
+ * window object, so it gets no data and calls no handler.
+ */
+export function isViewPage(origin: string | null, loads: number): boolean {
+  return loads === 1 && (origin === null || origin === OPAQUE_ORIGIN);
+}
+
 /** The theme a view should use, resolving `system` with the media query. */
 export function resolvedTheme(
   preference: 'system' | 'light' | 'dark',

@@ -28,19 +28,21 @@ func TestTrustStoreRequiresTheApprovedCommitAndPermissions(t *testing.T) {
 		name        string
 		workspaceID string
 		pluginID    string
+		repository  string
 		commit      string
 		permissions []Permission
 		expected    bool
 	}{
-		{"approved", testWorkspaceID, "aws-sigv4", firstCommit, []Permission{PermissionNetwork, PermissionSecrets}, true},
-		{"fewer permissions", testWorkspaceID, "aws-sigv4", firstCommit, []Permission{PermissionNetwork}, true},
-		{"new permission", testWorkspaceID, "aws-sigv4", firstCommit, []Permission{PermissionNetwork, PermissionWorkspaceWrite}, false},
-		{"new commit", testWorkspaceID, "aws-sigv4", secondCommit, []Permission{PermissionNetwork}, false},
-		{"other workspace", "workspace-2", "aws-sigv4", firstCommit, nil, false},
-		{"other plugin", testWorkspaceID, "insomnia", firstCommit, nil, false},
+		{"approved", testWorkspaceID, "aws-sigv4", testRepositoryURL, firstCommit, []Permission{PermissionNetwork, PermissionSecrets}, true},
+		{"fewer permissions", testWorkspaceID, "aws-sigv4", testRepositoryURL, firstCommit, []Permission{PermissionNetwork}, true},
+		{"new permission", testWorkspaceID, "aws-sigv4", testRepositoryURL, firstCommit, []Permission{PermissionNetwork, PermissionWorkspaceWrite}, false},
+		{"new commit", testWorkspaceID, "aws-sigv4", testRepositoryURL, secondCommit, []Permission{PermissionNetwork}, false},
+		{"other repository", testWorkspaceID, "aws-sigv4", "https://example.com/fork.git", firstCommit, nil, false},
+		{"other workspace", "workspace-2", "aws-sigv4", testRepositoryURL, firstCommit, nil, false},
+		{"other plugin", testWorkspaceID, "insomnia", testRepositoryURL, firstCommit, nil, false},
 	}
 	for _, test := range cases {
-		trusted, err := store.IsTrusted(test.workspaceID, test.pluginID, test.commit, test.permissions)
+		trusted, err := store.IsTrusted(test.workspaceID, test.pluginID, test.repository, test.commit, test.permissions)
 		if err != nil {
 			t.Fatalf("%s: %v", test.name, err)
 		}
@@ -68,17 +70,17 @@ func TestTrustStoreReplacesAndRevokesApprovals(t *testing.T) {
 	if len(approvals) != 2 {
 		t.Fatalf("expected the second approval to replace the first, got %+v", approvals)
 	}
-	if trusted, _ := store.IsTrusted(testWorkspaceID, "aws-sigv4", firstCommit, nil); trusted {
+	if trusted, _ := store.IsTrusted(testWorkspaceID, "aws-sigv4", "", firstCommit, nil); trusted {
 		t.Error("the replaced commit must no longer be trusted")
 	}
 
 	if err := store.Revoke(testWorkspaceID, "aws-sigv4"); err != nil {
 		t.Fatalf("revoke: %v", err)
 	}
-	if trusted, _ := store.IsTrusted(testWorkspaceID, "aws-sigv4", secondCommit, nil); trusted {
+	if trusted, _ := store.IsTrusted(testWorkspaceID, "aws-sigv4", "", secondCommit, nil); trusted {
 		t.Error("a revoked plugin must not be trusted")
 	}
-	if trusted, _ := store.IsTrusted(testWorkspaceID, "insomnia", firstCommit, nil); !trusted {
+	if trusted, _ := store.IsTrusted(testWorkspaceID, "insomnia", "", firstCommit, nil); !trusted {
 		t.Error("revoking one plugin must keep the others")
 	}
 	if err := store.Revoke(testWorkspaceID, "unknown"); err != nil {
@@ -138,7 +140,7 @@ func TestTrustStoreRefusesAFileFromANewerAwake(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := NewTrustStore(path).IsTrusted(testWorkspaceID, "aws-sigv4", firstCommit, nil)
+	_, err := NewTrustStore(path).IsTrusted(testWorkspaceID, "aws-sigv4", "", firstCommit, nil)
 
 	if err == nil || !strings.Contains(err.Error(), "newer Awake") {
 		t.Fatalf("expected a newer version error, got %v", err)

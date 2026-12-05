@@ -27,6 +27,9 @@ var (
 	// ErrUnknownContribution is returned for a contribution no enabled plugin
 	// provides.
 	ErrUnknownContribution = errors.New("plugins: no enabled plugin provides this")
+	// ErrSecretsNotPermitted is returned when a plugin without the secrets
+	// permission would authenticate a request carrying keychain variables.
+	ErrSecretsNotPermitted = errors.New("plugins: the plugin needs the secrets permission")
 )
 
 // Keychain stores the secret settings of plugins. The secrets feature
@@ -60,6 +63,9 @@ type Host struct {
 	mutex      sync.Mutex
 	workspaces map[string]*loadedWorkspace
 	generation int
+	// viewWorkspace is the workspace whose contributions the interface last
+	// listed: only its plugins serve view pages.
+	viewWorkspace string
 }
 
 type loadedWorkspace struct {
@@ -155,8 +161,10 @@ func (host *Host) DynamicVariables(workspaceRoot string) []DynamicVariableContri
 
 // Authenticate applies the authentication type a plugin provides to a request
 // about to be sent. Unlike a hook, a failure stops the request: sending it
-// unsigned would only hide the problem.
-func (host *Host) Authenticate(workspaceRoot string, pluginID string, authenticationType string, httpRequest *http.Request, fields map[string]string) ([]string, error) {
+// unsigned would only hide the problem. The handler sees the final request,
+// so a plugin without the secrets permission refuses one that carries the
+// keychain variables named in usedSecrets.
+func (host *Host) Authenticate(workspaceRoot string, pluginID string, authenticationType string, httpRequest *http.Request, fields map[string]string, usedSecrets []string) ([]string, error) {
 	plugin, err := host.enabledPlugin(workspaceRoot, pluginID)
 	if err != nil {
 		return nil, err
@@ -165,6 +173,10 @@ func (host *Host) Authenticate(workspaceRoot string, pluginID string, authentica
 		return authentication.Type == authenticationType
 	}) {
 		return nil, fmt.Errorf("%w: authentication %s/%s", ErrUnknownContribution, pluginID, authenticationType)
+	}
+	if len(usedSecrets) > 0 && !plugin.runtime.Manifest().HasPermission(PermissionSecrets) {
+		return nil, fmt.Errorf("%w: %s would see the secret variables %s of this request",
+			ErrSecretsNotPermitted, pluginID, strings.Join(usedSecrets, ", "))
 	}
 	log, err := plugin.runtime.Authenticate(authenticationType, httpRequest, fields)
 	return prefixedLogs(pluginID, log, nil), err
@@ -336,12 +348,17 @@ func (host *Host) loaded(workspaceRoot string) *loadedWorkspace {
 	}
 
 	host.mutex.Lock()
-	defer host.mutex.Unlock()
-	fingerprint := workspaceFingerprint(declared, approvals, host.generation)
-	if current, found := host.workspaces[workspaceRoot]; found && current.fingerprint == fingerprint {
+	generation := host.generation
+	fingerprint := workspaceFingerprint(declared, approvals, generation)
+	current, found := host.workspaces[workspaceRoot]
+	host.mutex.Unlock()
+	if found && current.fingerprint == fingerprint {
 		return current
 	}
 
+	// Bundles are evaluated without the lock, so a slow plugin does not hold
+	// up the other workspaces or the view pages. Two callers may load the
+	// same workspace at once; the last one kept wins, both are equivalent.
 	loaded := &loadedWorkspace{fingerprint: fingerprint, problems: map[string]string{}}
 	for _, declaration := range declared.Plugins {
 		runtime, problem := host.load(declared.WorkspaceID, declaration)
@@ -352,7 +369,14 @@ func (host *Host) loaded(workspaceRoot string) *loadedWorkspace {
 			loaded.plugins = append(loaded.plugins, &loadedPlugin{declaration: declaration, runtime: runtime})
 		}
 	}
-	host.workspaces[workspaceRoot] = loaded
+
+	host.mutex.Lock()
+	defer host.mutex.Unlock()
+	// Invalidate ran meanwhile: what was loaded may already be revoked, so it
+	// serves this call but is not kept.
+	if host.generation == generation {
+		host.workspaces[workspaceRoot] = loaded
+	}
 	return loaded
 }
 
@@ -367,7 +391,7 @@ func (host *Host) load(workspaceID string, declaration domain.PluginDeclaration)
 	if err != nil || manifest.ID != declaration.ID || !manifest.SupportsAwake(host.awakeVersion) {
 		return nil, ""
 	}
-	trusted, err := host.trust.IsTrusted(workspaceID, declaration.ID, declaration.Commit, manifest.Permissions)
+	trusted, err := host.trust.IsTrusted(workspaceID, declaration.ID, declaration.Repository, declaration.Commit, manifest.Permissions)
 	if err != nil || !trusted {
 		return nil, ""
 	}

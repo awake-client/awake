@@ -162,9 +162,9 @@ func (service *Service) OpenStream(workspaceRoot string, requestPath string, env
 
 	switch request.Protocol {
 	case domain.ProtocolSSE:
-		return service.openServerSentEvents(workspaceRoot, request, layers, oauth2Token, preRequestOutcome)
+		return service.openServerSentEvents(workspaceRoot, request, layers, secretValues(labeledLayers), oauth2Token, preRequestOutcome)
 	case domain.ProtocolWebSocket:
-		return service.openWebSocket(workspaceRoot, request, layers, oauth2Token, preRequestOutcome)
+		return service.openWebSocket(workspaceRoot, request, layers, secretValues(labeledLayers), oauth2Token, preRequestOutcome)
 	default:
 		return Stream{}, ErrNotStreaming
 	}
@@ -263,10 +263,10 @@ func (service *Service) ReleaseStream(identifier string) error {
 	return nil
 }
 
-func (service *Service) openServerSentEvents(workspaceRoot string, request domain.Request, layers []map[string]string, oauth2Token string, preRequestOutcome domain.ScriptOutcome) (Stream, error) {
+func (service *Service) openServerSentEvents(workspaceRoot string, request domain.Request, layers []map[string]string, secrets map[string]string, oauth2Token string, preRequestOutcome domain.ScriptOutcome) (Stream, error) {
 	streamContext, cancel := context.WithCancel(context.Background())
 
-	httpRequest, authenticationLogs, err := service.buildRequest(streamContext, workspaceRoot, request, layers, oauth2Token)
+	httpRequest, authenticationLogs, err := service.buildRequest(streamContext, workspaceRoot, request, layers, secrets, oauth2Token)
 	if err != nil {
 		cancel()
 		return Stream{}, err
@@ -305,10 +305,10 @@ func (service *Service) openServerSentEvents(workspaceRoot string, request domai
 	return session.snapshot(), nil
 }
 
-func (service *Service) openWebSocket(workspaceRoot string, request domain.Request, layers []map[string]string, oauth2Token string, preRequestOutcome domain.ScriptOutcome) (Stream, error) {
+func (service *Service) openWebSocket(workspaceRoot string, request domain.Request, layers []map[string]string, secrets map[string]string, oauth2Token string, preRequestOutcome domain.ScriptOutcome) (Stream, error) {
 	streamContext, cancel := context.WithCancel(context.Background())
 
-	httpRequest, authenticationLogs, err := service.buildRequest(streamContext, workspaceRoot, request, layers, oauth2Token)
+	httpRequest, authenticationLogs, err := service.buildRequest(streamContext, workspaceRoot, request, layers, secrets, oauth2Token)
 	if err != nil {
 		cancel()
 		return Stream{}, err

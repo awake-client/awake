@@ -1,12 +1,17 @@
 package httpclient
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
+	"net/url"
+	"slices"
+	"strings"
 
 	"github.com/awake-client/awake/src/domain"
 	"github.com/awake-client/awake/src/shared/variables"
@@ -26,7 +31,10 @@ type PluginHost interface {
 	// DynamicValues computes the {{$name}} placeholders plugins provide,
 	// leaving out the names none of them knows.
 	DynamicValues(workspaceRoot string, names []string) (map[string]string, []string, error)
-	Authenticate(workspaceRoot string, pluginID string, authenticationType string, httpRequest *http.Request, fields map[string]string) ([]string, error)
+	// Authenticate signs httpRequest. usedSecrets names the keychain
+	// variables the request carries, which a plugin without the secrets
+	// permission may not see.
+	Authenticate(workspaceRoot string, pluginID string, authenticationType string, httpRequest *http.Request, fields map[string]string, usedSecrets []string) ([]string, error)
 }
 
 // SetPluginHost lets the plugins of the workspace take part in sending
@@ -94,12 +102,14 @@ func (service *Service) addPluginDynamicValues(workspaceRoot string, request dom
 
 // buildRequest builds the HTTP request, then lets the plugin that provides
 // its authentication sign it, since a signature covers the final URL,
-// headers and body.
+// headers and body. secrets holds the values read from the keychain, as
+// secretValues returns them.
 func (service *Service) buildRequest(
 	parent context.Context,
 	workspaceRoot string,
 	request domain.Request,
 	layers []map[string]string,
+	secrets map[string]string,
 	oauth2Token string,
 ) (*http.Request, []string, error) {
 	httpRequest, err := buildHTTPRequestWithContext(parent, request, layers, oauth2Token)
@@ -123,7 +133,11 @@ func (service *Service) buildRequest(
 		}
 		fields[key] = resolved
 	}
-	logs, err := service.plugins.Authenticate(workspaceRoot, pluginID, typeName, httpRequest, fields)
+	used, err := usedSecrets(request, httpRequest, fields, layers, secrets)
+	if err != nil {
+		return nil, nil, err
+	}
+	logs, err := service.plugins.Authenticate(workspaceRoot, pluginID, typeName, httpRequest, fields, used)
 	if err != nil {
 		return nil, logs, fmt.Errorf("authenticate with %s: %w", pluginID, err)
 	}
@@ -143,6 +157,98 @@ func secretNames(labeledLayers []variables.Layer) []string {
 		}
 	}
 	return names
+}
+
+// secretValues returns the variables whose value comes from the keychain: the
+// ones a secret layer sets and no later layer overrides.
+func secretValues(labeledLayers []variables.Layer) map[string]string {
+	values := map[string]string{}
+	for _, layer := range labeledLayers {
+		for name, value := range layer.Values {
+			if layer.Secret {
+				values[name] = value
+			} else {
+				delete(values, name)
+			}
+		}
+	}
+	return values
+}
+
+// usedSecrets lists, sorted, the keychain variables a request about to be
+// signed carries: those its placeholders reference, and those whose value a
+// script or hook copied into its URL, headers, body or authentication
+// fields.
+func usedSecrets(
+	request domain.Request,
+	httpRequest *http.Request,
+	fields map[string]string,
+	layers []map[string]string,
+	secrets map[string]string,
+) ([]string, error) {
+	if len(secrets) == 0 {
+		return nil, nil
+	}
+	merged := mergeLayers(layers)
+	used := map[string]bool{}
+
+	template, err := json.Marshal(request)
+	if err != nil {
+		return nil, fmt.Errorf("read the placeholders of the request: %w", err)
+	}
+	for _, name := range variables.ReferencedNames(string(template)) {
+		if value, isSecret := secrets[name]; isSecret && merged[name] == value {
+			used[name] = true
+		}
+	}
+
+	body, err := peekRequestBody(httpRequest)
+	if err != nil {
+		return nil, err
+	}
+	haystacks := []string{httpRequest.URL.String(), body}
+	if unescaped, err := url.PathUnescape(httpRequest.URL.String()); err == nil {
+		haystacks = append(haystacks, unescaped)
+	}
+	if unescaped, err := url.QueryUnescape(body); err == nil {
+		haystacks = append(haystacks, unescaped)
+	}
+	for _, values := range httpRequest.Header {
+		haystacks = append(haystacks, values...)
+	}
+	for _, value := range fields {
+		haystacks = append(haystacks, value)
+	}
+	for name, value := range secrets {
+		if value == "" || used[name] {
+			continue
+		}
+		if slices.ContainsFunc(haystacks, func(haystack string) bool { return strings.Contains(haystack, value) }) {
+			used[name] = true
+		}
+	}
+
+	names := slices.Collect(maps.Keys(used))
+	slices.Sort(names)
+	return names, nil
+}
+
+// peekRequestBody reads the body of a request about to be sent and puts it
+// back.
+func peekRequestBody(httpRequest *http.Request) (string, error) {
+	if httpRequest.Body == nil || httpRequest.Body == http.NoBody {
+		return "", nil
+	}
+	content, err := io.ReadAll(httpRequest.Body)
+	httpRequest.Body.Close()
+	if err != nil {
+		return "", fmt.Errorf("read request body: %w", err)
+	}
+	httpRequest.Body = io.NopCloser(bytes.NewReader(content))
+	httpRequest.GetBody = func() (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(content)), nil
+	}
+	return string(content), nil
 }
 
 // withChangedValues adds the variables a plugin set or changed as the highest

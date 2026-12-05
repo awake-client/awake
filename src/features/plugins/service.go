@@ -581,7 +581,7 @@ func (service *Service) pluginView(workspaceRoot string, workspaceID string, dec
 		return view, nil
 	}
 
-	trusted, err := service.trust.IsTrusted(workspaceID, declaration.ID, declaration.Commit, manifest.Permissions)
+	trusted, err := service.trust.IsTrusted(workspaceID, declaration.ID, declaration.Repository, declaration.Commit, manifest.Permissions)
 	if err != nil {
 		return PluginView{}, err
 	}

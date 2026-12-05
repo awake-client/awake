@@ -127,6 +127,62 @@ func TestCopyAsCurlIncludesThePluginSignature(t *testing.T) {
 	}
 }
 
+func TestSendTellsThePluginHostWhichSecretsTheRequestCarries(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		_, _ = writer.Write([]byte(`ok`))
+	}))
+	defer server.Close()
+
+	cases := []struct {
+		name     string
+		request  func(*domain.Request)
+		expected []string
+	}{
+		{"none", func(*domain.Request) {}, []string{}},
+		{"placeholder in a header", func(request *domain.Request) {
+			request.Headers = []domain.Header{{Name: "X-Key", Value: "{{apiKey}}", Enabled: true}}
+		}, []string{"apiKey"}},
+		{"placeholder in a field", func(request *domain.Request) {
+			request.Authentication.Fields = map[string]string{"key": "{{password}}"}
+		}, []string{"password"}},
+		{"value copied into the body", func(request *domain.Request) {
+			request.Method = domain.MethodPost
+			request.Body = &domain.Body{Type: domain.BodyText, Content: "token=s3cr%3Dt-value"}
+		}, []string{"apiKey"}},
+		{"overridden secret", func(request *domain.Request) {
+			request.Headers = []domain.Header{{Name: "X-Region", Value: "{{region}}", Enabled: true}}
+		}, []string{}},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			request := domain.Request{
+				Name:           "Signed",
+				Method:         domain.MethodGet,
+				URL:            server.URL,
+				Authentication: &domain.Authentication{Type: domain.PluginAuthenticationType("signer", "hmac")},
+				Body:           &domain.Body{Type: domain.BodyNone},
+			}
+			test.request(&request)
+			host := &fakePluginHost{}
+			service := newTestService(t, labeledSource{
+				request: request,
+				layers: []variables.Layer{
+					{Values: map[string]string{"apiKey": "s3cr=t-value", "password": "hunter2", "region": "eu-west-3"}, Secret: true},
+					{Values: map[string]string{"region": "public-region"}},
+				},
+			})
+			SetPluginHost(service, host)
+
+			if _, err := service.Send("/workspace", "collections/signed.yaml", ""); err != nil {
+				t.Fatalf("send: %v", err)
+			}
+			if !slices.Equal(append([]string{}, host.usedSecrets...), test.expected) {
+				t.Errorf("expected %v, got %v", test.expected, host.usedSecrets)
+			}
+		})
+	}
+}
+
 // labeledSource serves one request with labeled variable layers, so a test
 // can mark one of them as read from the keychain.
 type labeledSource struct {
@@ -149,6 +205,7 @@ type fakePluginHost struct {
 	authenticationError error
 	secretNames         []string
 	dynamicNames        []string
+	usedSecrets         []string
 	baseURL             string
 }
 
@@ -176,7 +233,8 @@ func (host *fakePluginHost) DynamicValues(_ string, names []string) (map[string]
 	return values, []string{"[dynamic] computed"}, nil
 }
 
-func (host *fakePluginHost) Authenticate(_ string, pluginID string, _ string, httpRequest *http.Request, fields map[string]string) ([]string, error) {
+func (host *fakePluginHost) Authenticate(_ string, pluginID string, _ string, httpRequest *http.Request, fields map[string]string, usedSecrets []string) ([]string, error) {
+	host.usedSecrets = usedSecrets
 	if host.authenticationError != nil {
 		return nil, host.authenticationError
 	}

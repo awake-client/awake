@@ -237,7 +237,7 @@ func authentication() map[string]any {
 				map[string]any{"type": "string", "pattern": pluginAuthenticationRegex, "description": "Authentication a plugin provides."},
 			},
 		},
-		"fields": variables("Values of an authentication a plugin provides."),
+		"fields":           variables("Values of an authentication a plugin provides."),
 		"username":         text("Basic authentication user name."),
 		"password":         text("Basic authentication password."),
 		"token":            text("Bearer token, or a static OAuth 2 token."),

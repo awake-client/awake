@@ -217,7 +217,7 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 	ctx, cancel := service.exchangeContext(options.timeout)
 	defer cancel()
 
-	httpRequest, authenticationLogs, err := service.buildRequest(ctx, workspaceRoot, request, layers, oauth2Token)
+	httpRequest, authenticationLogs, err := service.buildRequest(ctx, workspaceRoot, request, layers, secretValues(labeledLayers), oauth2Token)
 	if err != nil {
 		return Response{}, err
 	}

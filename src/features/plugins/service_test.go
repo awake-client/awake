@@ -300,7 +300,7 @@ func TestServiceRevokesAndUninstallsPlugins(t *testing.T) {
 	if len(fixture.workspace.plugins) != 0 {
 		t.Errorf("expected no declaration left, got %+v", fixture.workspace.plugins)
 	}
-	if trusted, _ := fixture.trust.IsTrusted(testWorkspaceID, "example", firstCommit, nil); trusted {
+	if trusted, _ := fixture.trust.IsTrusted(testWorkspaceID, "example", testRepositoryURL, firstCommit, nil); trusted {
 		t.Error("uninstalling must forget the approval")
 	}
 	if err := fixture.service.Uninstall(testWorkspaceRoot, "example"); !errors.Is(err, ErrPluginNotDeclared) {

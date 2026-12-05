@@ -15,7 +15,8 @@ const curlLineSeparator = " \\\n  "
 
 // CopyAsCurl returns the request as a curl command, with its variables,
 // headers, authentication and body resolved as Send would. Pre-request scripts
-// are not run, since they may save variables in an environment. An OAuth 2
+// are not run, since they may save variables in an environment; the
+// beforeRequest hooks of plugins, which save nothing, are. An OAuth 2
 // token is obtained as for Send, so a flow that needs the user must be
 // authorized first.
 func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, environmentFileName string) (string, error) {
@@ -35,6 +36,7 @@ func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, env
 	if err := applyEnvironmentAuthentication(&request, layers); err != nil {
 		return "", err
 	}
+	layers, _ = service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
 
 	oauth2Token, err := service.oauth2Token(workspaceRoot, requestPath, environmentFileName, request, layers)
 	if err != nil {
@@ -47,7 +49,7 @@ func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, env
 	if err != nil {
 		return "", err
 	}
-	httpRequest, _, err := service.buildRequest(context.Background(), workspaceRoot, request, layers, oauth2Token)
+	httpRequest, _, err := service.buildRequest(context.Background(), workspaceRoot, request, layers, secretValues(labeledLayers), oauth2Token)
 	if err != nil {
 		return "", err
 	}

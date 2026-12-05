@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -30,6 +31,10 @@ const (
 	// defaultCallTimeout bounds one call into a plugin, not counting the
 	// HTTP requests it waits on.
 	defaultCallTimeout = 5 * time.Second
+	// defaultCallBudget bounds the wall time of one call, HTTP requests
+	// included, so a handler fetching in a loop cannot hold a request, or the
+	// plugin, forever.
+	defaultCallBudget = 60 * time.Second
 	// fetchTimeout bounds one request a plugin sends with awake.http.fetch.
 	fetchTimeout = 30 * time.Second
 	// maximumFetchBody bounds the response body a plugin reads.
@@ -67,6 +72,9 @@ type RuntimeOptions struct {
 	HTTPClient  *http.Client
 	LoadTimeout time.Duration
 	CallTimeout time.Duration
+	// CallBudget bounds the wall time of one call, the requests it sends
+	// included. CallTimeout only counts the time the plugin runs.
+	CallBudget time.Duration
 }
 
 // CallLog holds what one call into a plugin printed.
@@ -85,6 +93,8 @@ type Runtime struct {
 	registered  bool
 	deadline    *jsruntime.Deadline
 	currentLogs *[]string
+	// budgetEnds is when the current call, or the load, must be over.
+	budgetEnds time.Time
 }
 
 // handlerGroups lists the keys of awake.register that hold one handler per
@@ -106,6 +116,9 @@ func LoadRuntime(manifest Manifest, bundle []byte, options RuntimeOptions) (*Run
 	if options.CallTimeout <= 0 {
 		options.CallTimeout = defaultCallTimeout
 	}
+	if options.CallBudget <= 0 {
+		options.CallBudget = defaultCallBudget
+	}
 	if options.HTTPClient == nil {
 		options.HTTPClient = &http.Client{Timeout: fetchTimeout}
 	}
@@ -115,6 +128,7 @@ func LoadRuntime(manifest Manifest, bundle []byte, options RuntimeOptions) (*Run
 
 	logs := []string{}
 	runtime.currentLogs = &logs
+	runtime.budgetEnds = time.Now().Add(options.CallBudget)
 	runtime.deadline = jsruntime.NewDeadline(runtime.machine, options.LoadTimeout, timeoutReason)
 	_, err := runtime.machine.RunScript(manifest.Main, string(bundle))
 	runtime.deadline.Stop()
@@ -269,7 +283,7 @@ func (runtime *Runtime) InvokeView(viewID string, handler string, payload string
 		if jsruntime.IsAbsent(views) {
 			return fmt.Errorf("%w: no view handler", ErrUndeclaredHandler)
 		}
-		handlers := views.ToObject(machine).Get(viewID)
+		handlers := ownProperty(views.ToObject(machine), viewID)
 		if jsruntime.IsAbsent(handlers) {
 			return fmt.Errorf("%w: view %s has no handler", ErrUndeclaredHandler, viewID)
 		}
@@ -281,7 +295,10 @@ func (runtime *Runtime) InvokeView(viewID string, handler string, payload string
 			}
 			parsed = value
 		}
-		value, err := runtime.callHandler(handlers.ToObject(machine).Get(handler), viewHandlersGroup+"."+viewID+"."+handler, runtime.context(map[string]any{"payload": parsed}))
+		// Only the view's own handlers: a name such as constructor would
+		// otherwise reach Object and hand the page its context, settings
+		// included.
+		value, err := runtime.callHandler(ownProperty(handlers.ToObject(machine), handler), viewHandlersGroup+"."+viewID+"."+handler, runtime.context(map[string]any{"payload": parsed}))
 		if err != nil {
 			return err
 		}
@@ -304,6 +321,7 @@ func (runtime *Runtime) call(operation func(machine *goja.Runtime) error) (CallL
 	logs := []string{}
 	runtime.currentLogs = &logs
 	runtime.machine.ClearInterrupt()
+	runtime.budgetEnds = time.Now().Add(runtime.options.CallBudget)
 	runtime.deadline = jsruntime.NewDeadline(runtime.machine, runtime.options.CallTimeout, timeoutReason)
 	defer func() {
 		runtime.deadline.Stop()
@@ -474,7 +492,9 @@ func (runtime *Runtime) checkHandlers() error {
 }
 
 // fetch implements awake.http.fetch(url, { method, headers, body }). It is
-// synchronous and does not count against the call timeout.
+// synchronous and does not count against the call timeout, but against the
+// call budget: a fetch is cut short when the budget runs out, and none starts
+// after it.
 func (runtime *Runtime) fetch(call goja.FunctionCall) goja.Value {
 	machine := runtime.machine
 	target := strings.TrimSpace(call.Argument(0).String())
@@ -497,7 +517,13 @@ func (runtime *Runtime) fetch(call goja.FunctionCall) goja.Value {
 		}
 	}
 
-	request, err := http.NewRequest(method, parsed.String(), body)
+	remaining := time.Until(runtime.budgetEnds)
+	if remaining <= 0 {
+		panic(machine.NewGoError(fmt.Errorf("awake.http.fetch: the plugin used its %s for this call", runtime.options.CallBudget)))
+	}
+	requestContext, cancel := context.WithTimeout(context.Background(), remaining)
+	defer cancel()
+	request, err := http.NewRequestWithContext(requestContext, method, parsed.String(), body)
 	if err != nil {
 		panic(machine.NewGoError(fmt.Errorf("awake.http.fetch: %w", err)))
 	}
@@ -612,12 +638,27 @@ func applySignedRequest(machine *goja.Runtime, object *goja.Object, httpRequest 
 	return nil
 }
 
+// flattenHeaders gives each header one value, joining repeated ones as HTTP
+// allows, except Cookie, whose pairs are separated by semicolons.
 func flattenHeaders(header http.Header) map[string]string {
 	flat := make(map[string]string, len(header))
 	for name, values := range header {
-		flat[name] = strings.Join(values, ", ")
+		separator := ", "
+		if http.CanonicalHeaderKey(name) == "Cookie" {
+			separator = "; "
+		}
+		flat[name] = strings.Join(values, separator)
 	}
 	return flat
+}
+
+// ownProperty returns the value object holds under name itself, ignoring what
+// it inherits, or undefined.
+func ownProperty(object *goja.Object, name string) goja.Value {
+	if !slices.Contains(object.Keys(), name) {
+		return goja.Undefined()
+	}
+	return object.Get(name)
 }
 
 func parseJSON(machine *goja.Runtime, text string) (goja.Value, error) {

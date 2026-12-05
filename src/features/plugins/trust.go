@@ -66,10 +66,10 @@ func DefaultTrustPath() (string, error) {
 	return filepath.Join(configurationDirectory, "awake", "plugins", trustFileName), nil
 }
 
-// IsTrusted reports whether the user approved this commit of the plugin in the
-// workspace, with at least the permissions it now asks for. A new commit or a
-// new permission needs a new approval.
-func (store *TrustStore) IsTrusted(workspaceID string, pluginID string, commit string, permissions []Permission) (bool, error) {
+// IsTrusted reports whether the user approved this commit of the plugin, from
+// this repository, in the workspace, with at least the permissions it now asks
+// for. A new repository, commit or permission needs a new approval.
+func (store *TrustStore) IsTrusted(workspaceID string, pluginID string, repository string, commit string, permissions []Permission) (bool, error) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
@@ -78,7 +78,7 @@ func (store *TrustStore) IsTrusted(workspaceID string, pluginID string, commit s
 		return false, err
 	}
 	approval, found := findApproval(content.Approvals, workspaceID, pluginID)
-	if !found || approval.Commit != commit {
+	if !found || approval.Repository != repository || approval.Commit != commit {
 		return false, nil
 	}
 	for _, permission := range permissions {

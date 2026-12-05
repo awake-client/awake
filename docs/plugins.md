@@ -144,7 +144,7 @@ it.
 | Permission | Grants |
 | --- | --- |
 | `network` | `awake.http.fetch`. Without it, the function does not exist. |
-| `secrets` | Hooks see the variables read from the keychain. Without it, they are left out of `context.variables`. |
+| `secrets` | Hooks see the variables read from the keychain. Without it, they are left out of `context.variables`, and an authentication type refuses to sign a request that carries one, in a placeholder or as a value, since its handler sees the final request. |
 | `workspace:write` | Reserved for plugins that change workspace files. |
 | `clipboard` | Reserved for plugins that write to the clipboard. |
 
@@ -172,8 +172,9 @@ awake.register({
 
 Handlers may be `async`, but the runtime has no timer or event loop: a promise
 must settle with what is already available. Each call is bounded by five
-seconds, not counting the time spent in `awake.http.fetch`. Loading the bundle
-is bounded the same way.
+seconds, not counting the time spent in `awake.http.fetch`, and by 60 seconds
+in all, requests included: a fetch is cut short when they run out. Loading the
+bundle is bounded the same way.
 
 Every handler receives a `context` with `settings`, the merged values of the
 plugin settings, plus:
@@ -182,7 +183,7 @@ plugin settings, plus:
 | --- | --- | --- |
 | `beforeRequest` | `request`, `variables` | Runs before the pre-request script of each request. Changes to `request.method`, `url`, `headers`, `query` and `body`, and to `variables`, apply to the request. |
 | `afterResponse` | `request`, `response`, `variables` | Runs before the post-response script, which sees the variables it sets. |
-| `dynamicVariables.$name` | none | Returns the value of `{{$name}}`, computed once per request. |
+| `dynamicVariables.$name` | none | Returns the value of `{{$name}}`, computed once per request. The names Awake provides, such as `$uuid`, are refused. |
 | `authentication.type` | `request`, `fields` | Runs on the final request just before it is sent. `request` has `method`, `url`, `headers` and `body`; the handler may change `url` and `headers`, not the server. `fields` holds the values the request sets, variables resolved. |
 | `importFormats.format` | `fileName`, `content` | Returns collections. |
 | `exportFormats.format` | `collections` | Returns the document as a string. |
@@ -243,8 +244,14 @@ extension of the format.
 Response viewers and request tabs are HTML pages of the plugin repository.
 Awake serves them only for an enabled plugin and renders them in a frame
 sandboxed without same-origin access, under a policy that forbids any network
-request, form or nested frame. A page cannot reach Awake, its storage or the
-network: it talks to the interface with `postMessage`.
+request, form or nested frame. A page cannot reach Awake or its storage: it
+talks to the interface with `postMessage`.
+
+A page can still navigate its own frame, to a website for instance, and no
+policy of the web view prevents it. Awake then disconnects the frame: the new
+page receives no data and calls no handler. What the page displayed until then
+may have left with the navigation, so the approval dialog says that views could
+send what they show to a website, whatever the permissions.
 
 Keep a page self-contained, with inline scripts and styles. Images may be
 `data:` URLs.
@@ -297,7 +304,8 @@ and **Update** offers it.
 - Nothing runs before the user approves the exact commit and its permissions
   on their computer; git can change `awake.yaml` but not the approvals.
 - Each plugin has its own runtime, without modules, file system or network,
-  and its calls are bounded in time. Memory is not bounded.
+  and its calls are bounded in time: 5 seconds of execution and 60 seconds in
+  all, requests to `awake.http.fetch` included. Memory is not bounded.
 - Commits are extracted from `git archive` into a cache directory that is
   renamed once complete. Paths leaving the repository are refused, symbolic
   links are skipped and a commit may hold at most 10,000 files and 64 MB.
