@@ -32,7 +32,8 @@ export function CloseStream(identifier: string): $CancellablePromise<void> {
 /**
  * CopyAsCurl returns the request as a curl command, with its variables,
  * headers, authentication and body resolved as Send would. Pre-request scripts
- * are not run, since they may save variables in an environment. An OAuth 2
+ * are not run, since they may save variables in an environment; the
+ * beforeRequest hooks of plugins, which save nothing, are. An OAuth 2
  * token is obtained as for Send, so a flow that needs the user must be
  * authorized first.
  */
@@ -99,4 +100,19 @@ export function Send(workspaceRoot: string, requestPath: string, environmentFile
  */
 export function SendStreamMessage(identifier: string, message: string, encoding: string): $CancellablePromise<void> {
     return $Call.ByID(199065076, identifier, message, encoding);
+}
+
+/**
+ * SetSettings saves how requests are sent on this computer. The next exchange
+ * uses them; exchanges in flight finish with the previous ones.
+ */
+export function SetSettings(settings: $models.Settings): $CancellablePromise<void> {
+    return $Call.ByID(3996190924, settings);
+}
+
+/**
+ * Settings returns how requests are sent on this computer.
+ */
+export function Settings(): $CancellablePromise<$models.Settings> {
+    return $Call.ByID(3442301422);
 }

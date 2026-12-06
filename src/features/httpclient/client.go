@@ -99,37 +99,46 @@ type CollectionWriter interface {
 
 // Service exposes request execution to the application layer.
 type Service struct {
-	source       Source
-	client       *http.Client
-	streamClient *http.Client
-	streams      *streamRegistry
-	store        *store
-	recorder     HistoryRecorder
-	oauth2       OAuth2TokenProvider
-	scripts      ScriptRunner
-	environments EnvironmentWriter
-	collections  CollectionWriter
-	plugins      PluginHost
+	source        Source
+	clients       *clients
+	settingsStore settingsStore
+	streams       *streamRegistry
+	store         *store
+	recorder      HistoryRecorder
+	oauth2        OAuth2TokenProvider
+	scripts       ScriptRunner
+	environments  EnvironmentWriter
+	collections   CollectionWriter
+	plugins       PluginHost
 }
 
-// NewService returns an HTTP client service backed by source.
+// NewService returns an HTTP client service backed by source, with the
+// settings saved on this computer.
 func NewService(source Source, recorder HistoryRecorder) (*Service, error) {
 	responseStore, err := newStore()
 	if err != nil {
 		return nil, err
 	}
+	settingsPath, err := defaultSettingsPath()
+	if err != nil {
+		return nil, err
+	}
 
-	return newServiceWithStore(source, responseStore, recorder), nil
+	service := newServiceWithStore(source, responseStore, recorder)
+	service.settingsStore = settingsStore{path: settingsPath}
+	service.clients.apply(service.settingsStore.read())
+	return service, nil
 }
 
+// newServiceWithStore returns a service with the default settings, kept in
+// memory only.
 func newServiceWithStore(source Source, responseStore *store, recorder HistoryRecorder) *Service {
 	return &Service{
-		source:       source,
-		client:       &http.Client{Timeout: DefaultTimeout},
-		streamClient: newStreamClient(),
-		streams:      newStreamRegistry(),
-		store:        responseStore,
-		recorder:     recorder,
+		source:   source,
+		clients:  newClients(DefaultSettings()),
+		streams:  newStreamRegistry(),
+		store:    responseStore,
+		recorder: recorder,
 	}
 }
 
@@ -224,10 +233,11 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 	preRequestOutcome = withPluginLogs(preRequestOutcome, hookLogs, dynamicLogs, authenticationLogs)
 	sent := captureSentRequest(httpRequest, resolvedAuthentication(request.Authentication))
 
+	_, client, _ := service.clients.current()
 	startedAt := time.Now()
-	httpResponse, err := service.client.Do(httpRequest)
+	httpResponse, err := client.Do(httpRequest)
 	if err != nil {
-		return Response{}, fmt.Errorf("send request: %w", err)
+		return Response{}, sendError(err)
 	}
 
 	// A 401 with an OAuth 2 token means the server no longer accepts it,
@@ -240,9 +250,9 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 					httpResponse.Body.Close()
 					sent = captureSentRequest(retried, resolvedAuthentication(request.Authentication))
 					startedAt = time.Now()
-					httpResponse, err = service.client.Do(retried)
+					httpResponse, err = client.Do(retried)
 					if err != nil {
-						return Response{}, fmt.Errorf("send request: %w", err)
+						return Response{}, sendError(err)
 					}
 				}
 			}
@@ -326,10 +336,12 @@ func (service *Service) runScriptRequest(
 	if err != nil {
 		return domain.ScriptResponse{}, err
 	}
-	if timeout > DefaultTimeout {
+	// The timeout of a nested request cannot exceed the one in Settings,
+	// which bounds every exchange.
+	if maximum := service.Settings().timeout(); timeout > maximum {
 		return domain.ScriptResponse{}, fmt.Errorf(
 			"awake.runRequest: timeout is at most %d milliseconds",
-			DefaultTimeout.Milliseconds(),
+			maximum.Milliseconds(),
 		)
 	}
 	for _, running := range chain {

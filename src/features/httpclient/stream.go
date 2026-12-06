@@ -113,13 +113,6 @@ func newStreamRegistry() *streamRegistry {
 	return &streamRegistry{sessions: make(map[string]*streamSession)}
 }
 
-func newStreamClient() *http.Client {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.ResponseHeaderTimeout = streamHeaderTimeout
-
-	return &http.Client{Transport: transport}
-}
-
 // OpenStream starts a server-sent events or WebSocket session. The connection
 // stays open until CloseStream or ReleaseStream is called.
 func (service *Service) OpenStream(workspaceRoot string, requestPath string, environmentFileName string) (Stream, error) {
@@ -276,7 +269,8 @@ func (service *Service) openServerSentEvents(workspaceRoot string, request domai
 		httpRequest.Header.Set("Accept", "text/event-stream")
 	}
 
-	httpResponse, err := service.streamClient.Do(httpRequest)
+	_, _, streamClient := service.clients.current()
+	httpResponse, err := streamClient.Do(httpRequest)
 	if err != nil {
 		cancel()
 		return Stream{}, fmt.Errorf("open event stream: %w", err)
@@ -321,7 +315,11 @@ func (service *Service) openWebSocket(workspaceRoot string, request domain.Reque
 		return Stream{}, err
 	}
 
+	// The stream client carries the certificate setting; it has no overall
+	// timeout, which the WebSocket library requires.
+	_, _, streamClient := service.clients.current()
 	connection, httpResponse, err := websocket.Dial(streamContext, webSocketURL, &websocket.DialOptions{
+		HTTPClient: streamClient,
 		HTTPHeader: httpRequest.Header,
 	})
 	if err != nil {

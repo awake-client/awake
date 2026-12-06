@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	// DefaultTimeout bounds a single exchange.
+	// DefaultTimeout bounds a single exchange until Settings change it.
 	DefaultTimeout = 60 * time.Second
 	// MaximumBodySize stops writing a response that would fill the disk.
 	MaximumBodySize int64 = 512 << 20

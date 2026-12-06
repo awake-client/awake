@@ -302,7 +302,8 @@ the workspace-relative path shown by the tree, for example
 `collections/auth/login.yaml`. The call is only available to the pre-request
 script and runs synchronously; it returns the same object as `response`, so
 `awake.runRequest(path).json()` reads the body. `timeout` bounds that exchange
-in milliseconds, up to 60000, and the five second script timeout pauses while
+in milliseconds, up to the timeout chosen in Settings (60 seconds unless
+changed), and the five second script timeout pauses while
 the nested request runs. The nested exchange never appears in the request
 history. A script cannot run the request it is in, nor chain more than one
 nested request.

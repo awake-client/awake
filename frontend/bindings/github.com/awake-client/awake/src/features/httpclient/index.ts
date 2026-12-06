@@ -11,6 +11,7 @@ export type {
     DynamicVariable,
     ResolvedVariable,
     Response,
+    Settings,
     Stream,
     StreamEvent,
     StreamEventPage

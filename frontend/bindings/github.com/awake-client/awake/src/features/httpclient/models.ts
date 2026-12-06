@@ -55,6 +55,25 @@ export interface Response {
 }
 
 /**
+ * Settings adjust how requests are sent on this computer. They are personal,
+ * not shared through git: they live in the user configuration directory.
+ */
+export interface Settings {
+    /**
+     * TimeoutSeconds bounds one exchange, from sending the request to reading
+     * the whole response.
+     */
+    "TimeoutSeconds": number;
+
+    /**
+     * VerifyCertificates checks the TLS certificate of the server. Turning it
+     * off accepts self-signed and expired certificates, for local and test
+     * servers.
+     */
+    "VerifyCertificates": boolean;
+}
+
+/**
  * Stream describes a live SSE or WebSocket session.
  */
 export interface Stream {
