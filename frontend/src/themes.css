@@ -1,0 +1,438 @@
+/*
+ * Additional themes. Each one sets every color token of `styles.css`; the
+ * shared entity palettes are grouped at the end. A theme with
+ * `--glow-strength: 0%` draws its headers flat, without gradients.
+ *
+ * Body text reaches at least 7:1 against its background, muted text 4.5:1,
+ * subtle text and the accent 3:1, and the text on accent buttons 4.5:1.
+ */
+
+/* Light themes ------------------------------------------------------------- */
+
+/* Paper: neutral grays and an ink blue accent, flat. */
+[data-theme='paper'] {
+  --color-window: #e8e9ec;
+  --color-background: #f7f7f8;
+  --color-sidebar: transparent;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-border: #dcdee2;
+  --color-border-strong: #c4c7cd;
+  --color-text: #2a2c31;
+  --color-text-strong: #0f1013;
+  --color-text-muted: #5d6169;
+  --color-text-subtle: #80848c;
+  --color-accent: #2457c5;
+  --color-accent-strong: #1b46a3;
+  --color-accent-soft: rgba(36, 87, 197, 0.08);
+  --color-accent-border: rgba(36, 87, 197, 0.36);
+  --color-hover: rgba(20, 25, 35, 0.045);
+  --color-active: rgba(20, 25, 35, 0.085);
+  --color-selection: rgba(36, 87, 197, 0.15);
+  --color-danger: #c42b3c;
+  --color-warning: #94650a;
+  --color-success: #1b7a4f;
+  --color-on-accent: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-backdrop: rgba(15, 18, 25, 0.3);
+
+  --method-get: #1b7a4f;
+  --method-post: #94650a;
+  --method-put: #2457c5;
+  --method-patch: #7a45c8;
+  --method-delete: #c42b3c;
+  --method-other: #5d6169;
+
+  --glow-strength: 0%;
+
+  --shadow-card: none;
+  --shadow-sheet: 0 0 0 1px #dcdee2;
+  --shadow-raised: 0 8px 24px rgba(15, 18, 25, 0.12), 0 0 0 1px #c4c7cd;
+}
+
+/* Lagoon: cool aqua grays and a deep teal accent. */
+[data-theme='lagoon'] {
+  --color-window: #dfeaea;
+  --color-background: #f5fafa;
+  --color-sidebar: transparent;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-border: #d3e1e1;
+  --color-border-strong: #bccfcf;
+  --color-text: #21333a;
+  --color-text-strong: #0a191e;
+  --color-text-muted: #4f6870;
+  --color-text-subtle: #718b93;
+  --color-accent: #0a7c83;
+  --color-accent-strong: #07666c;
+  --color-accent-soft: rgba(10, 124, 131, 0.09);
+  --color-accent-border: rgba(10, 124, 131, 0.36);
+  --color-hover: rgba(15, 50, 55, 0.05);
+  --color-active: rgba(15, 50, 55, 0.09);
+  --color-selection: rgba(10, 124, 131, 0.15);
+  --color-danger: #c23a4b;
+  --color-warning: #8f6200;
+  --color-success: #187a4b;
+  --color-on-accent: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-backdrop: rgba(10, 30, 35, 0.3);
+
+  --method-get: #187a4b;
+  --method-post: #8f6200;
+  --method-put: #2b5fc4;
+  --method-patch: #7a4cc4;
+  --method-delete: #c23a4b;
+  --method-other: #4f6870;
+
+  --glow-strength: 14%;
+
+  --shadow-card: 0 1px 2px rgba(10, 40, 45, 0.05);
+  --shadow-sheet: 0 1px 3px rgba(10, 40, 45, 0.06), 0 0 0 1px rgba(10, 40, 45, 0.05);
+  --shadow-raised: 0 12px 32px rgba(10, 40, 45, 0.16), 0 0 0 1px rgba(10, 40, 45, 0.08);
+}
+
+/* Lilac: soft lavender and a violet accent. */
+[data-theme='lilac'] {
+  --color-window: #ebe6f3;
+  --color-background: #faf8fd;
+  --color-sidebar: transparent;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-border: #e1dbec;
+  --color-border-strong: #cdc4de;
+  --color-text: #2e293a;
+  --color-text-strong: #15111e;
+  --color-text-muted: #665e7c;
+  --color-text-subtle: #8a83a0;
+  --color-accent: #6c3bd1;
+  --color-accent-strong: #5a2db8;
+  --color-accent-soft: rgba(108, 59, 209, 0.08);
+  --color-accent-border: rgba(108, 59, 209, 0.34);
+  --color-hover: rgba(45, 25, 80, 0.045);
+  --color-active: rgba(45, 25, 80, 0.085);
+  --color-selection: rgba(108, 59, 209, 0.14);
+  --color-danger: #c2304f;
+  --color-warning: #8f6100;
+  --color-success: #1b7a50;
+  --color-on-accent: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-backdrop: rgba(25, 15, 40, 0.3);
+
+  --method-get: #1b7a50;
+  --method-post: #8f6100;
+  --method-put: #2b5fc8;
+  --method-patch: #a1339e;
+  --method-delete: #c2304f;
+  --method-other: #665e7c;
+
+  --glow-strength: 13%;
+
+  --shadow-card: 0 1px 2px rgba(40, 20, 70, 0.05);
+  --shadow-sheet: 0 1px 3px rgba(40, 20, 70, 0.06), 0 0 0 1px rgba(40, 20, 70, 0.04);
+  --shadow-raised: 0 12px 32px rgba(40, 20, 70, 0.16), 0 0 0 1px rgba(40, 20, 70, 0.07);
+}
+
+/* Contrast light: white and near black, outlined rather than shaded, flat. */
+[data-theme='contrast-light'] {
+  --color-window: #e6e6e6;
+  --color-background: #ffffff;
+  --color-sidebar: transparent;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-border: #9e9e9e;
+  --color-border-strong: #6b6b6b;
+  --color-text: #111111;
+  --color-text-strong: #000000;
+  --color-text-muted: #3a3a3a;
+  --color-text-subtle: #595959;
+  --color-accent: #0038b8;
+  --color-accent-strong: #002a8a;
+  --color-accent-soft: rgba(0, 56, 184, 0.1);
+  --color-accent-border: #0038b8;
+  --color-hover: rgba(0, 0, 0, 0.07);
+  --color-active: rgba(0, 0, 0, 0.13);
+  --color-selection: rgba(0, 56, 184, 0.2);
+  --color-danger: #b00020;
+  --color-warning: #6e4a00;
+  --color-success: #00632c;
+  --color-on-accent: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-backdrop: rgba(0, 0, 0, 0.45);
+
+  --method-get: #00632c;
+  --method-post: #6e4a00;
+  --method-put: #0038b8;
+  --method-patch: #6a1fb0;
+  --method-delete: #b00020;
+  --method-other: #3a3a3a;
+
+  --glow-strength: 0%;
+
+  --shadow-card: none;
+  --shadow-sheet: 0 0 0 1px #6b6b6b;
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.2), 0 0 0 1px #000000;
+}
+
+/* Dark themes -------------------------------------------------------------- */
+
+/* Midnight: deep navy and a sky blue accent. */
+[data-theme='midnight'] {
+  --color-window: #0a0f1e;
+  --color-background: #10172d;
+  --color-sidebar: transparent;
+  --color-surface: #151d36;
+  --color-surface-raised: #1b2442;
+  --color-field: #0c1226;
+  --color-border: #222c4b;
+  --color-border-strong: #313d63;
+  --color-text: #d6ddf0;
+  --color-text-strong: #f4f7ff;
+  --color-text-muted: #919cbf;
+  --color-text-subtle: #6e7aa1;
+  --color-accent: #5cb8ff;
+  --color-accent-strong: #8acbff;
+  --color-accent-soft: rgba(92, 184, 255, 0.1);
+  --color-accent-border: rgba(92, 184, 255, 0.34);
+  --color-hover: rgba(180, 200, 255, 0.05);
+  --color-active: rgba(180, 200, 255, 0.09);
+  --color-selection: rgba(92, 184, 255, 0.18);
+  --color-danger: #ff6f84;
+  --color-warning: #f5c463;
+  --color-success: #5fd6a4;
+  --color-on-accent: #04121f;
+  --color-on-danger: #260810;
+  --color-backdrop: rgba(3, 5, 15, 0.6);
+
+  --method-get: #5fd6a4;
+  --method-post: #f5c463;
+  --method-put: #8fb2ff;
+  --method-patch: #c9a3ff;
+  --method-delete: #ff6f84;
+  --method-other: #919cbf;
+
+  --glow-strength: 15%;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(160, 185, 255, 0.05);
+  --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(160, 185, 255, 0.1);
+}
+
+/* Graphite: neutral grays and a yellow accent, flat. */
+[data-theme='graphite'] {
+  --color-window: #161616;
+  --color-background: #1d1d1d;
+  --color-sidebar: transparent;
+  --color-surface: #232323;
+  --color-surface-raised: #2b2b2b;
+  --color-field: #181818;
+  --color-border: #303030;
+  --color-border-strong: #424242;
+  --color-text: #dadada;
+  --color-text-strong: #f6f6f6;
+  --color-text-muted: #9c9c9c;
+  --color-text-subtle: #7a7a7a;
+  --color-accent: #f5c542;
+  --color-accent-strong: #f9d878;
+  --color-accent-soft: rgba(245, 197, 66, 0.1);
+  --color-accent-border: rgba(245, 197, 66, 0.36);
+  --color-hover: rgba(255, 255, 255, 0.05);
+  --color-active: rgba(255, 255, 255, 0.09);
+  --color-selection: rgba(245, 197, 66, 0.18);
+  --color-danger: #ff6b6b;
+  --color-warning: #ffa552;
+  --color-success: #6ed49e;
+  --color-on-accent: #1d1600;
+  --color-on-danger: #260606;
+  --color-backdrop: rgba(0, 0, 0, 0.6);
+
+  --method-get: #6ed49e;
+  --method-post: #ffa552;
+  --method-put: #82acff;
+  --method-patch: #c59cff;
+  --method-delete: #ff6b6b;
+  --method-other: #9c9c9c;
+
+  --glow-strength: 0%;
+
+  --shadow-card: none;
+  --shadow-sheet: 0 0 0 1px #303030;
+  --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px #424242;
+}
+
+/* Forest: deep green and a mint accent. */
+[data-theme='forest'] {
+  --color-window: #0d1411;
+  --color-background: #131c18;
+  --color-sidebar: transparent;
+  --color-surface: #18231e;
+  --color-surface-raised: #1e2b25;
+  --color-field: #0f1713;
+  --color-border: #24332c;
+  --color-border-strong: #33473d;
+  --color-text: #d3e1d9;
+  --color-text-strong: #f0f7f3;
+  --color-text-muted: #8ea89b;
+  --color-text-subtle: #6c8679;
+  --color-accent: #6fdc9c;
+  --color-accent-strong: #98e9b8;
+  --color-accent-soft: rgba(111, 220, 156, 0.1);
+  --color-accent-border: rgba(111, 220, 156, 0.32);
+  --color-hover: rgba(200, 255, 225, 0.045);
+  --color-active: rgba(200, 255, 225, 0.085);
+  --color-selection: rgba(111, 220, 156, 0.16);
+  --color-danger: #ff7b7b;
+  --color-warning: #f1c75b;
+  --color-success: #6fdc9c;
+  --color-on-accent: #052014;
+  --color-on-danger: #260707;
+  --color-backdrop: rgba(2, 8, 5, 0.6);
+
+  --method-get: #6fdc9c;
+  --method-post: #f1c75b;
+  --method-put: #80b3ff;
+  --method-patch: #c4a3ff;
+  --method-delete: #ff7b7b;
+  --method-other: #8ea89b;
+
+  --glow-strength: 13%;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(180, 255, 215, 0.04);
+  --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(180, 255, 215, 0.08);
+}
+
+/* Plum: dark aubergine and a pink accent. */
+[data-theme='plum'] {
+  --color-window: #140e1b;
+  --color-background: #1b1425;
+  --color-sidebar: transparent;
+  --color-surface: #21182d;
+  --color-surface-raised: #291f37;
+  --color-field: #150f1e;
+  --color-border: #2e2340;
+  --color-border-strong: #403254;
+  --color-text: #e3daee;
+  --color-text-strong: #fbf7ff;
+  --color-text-muted: #a597ba;
+  --color-text-subtle: #817299;
+  --color-accent: #ff7ac6;
+  --color-accent-strong: #ffa0d7;
+  --color-accent-soft: rgba(255, 122, 198, 0.1);
+  --color-accent-border: rgba(255, 122, 198, 0.34);
+  --color-hover: rgba(240, 210, 255, 0.05);
+  --color-active: rgba(240, 210, 255, 0.09);
+  --color-selection: rgba(255, 122, 198, 0.18);
+  --color-danger: #ff6b7f;
+  --color-warning: #f7c86a;
+  --color-success: #72d8a8;
+  --color-on-accent: #2a0719;
+  --color-on-danger: #26060c;
+  --color-backdrop: rgba(8, 3, 12, 0.6);
+
+  --method-get: #72d8a8;
+  --method-post: #f7c86a;
+  --method-put: #8fb2ff;
+  --method-patch: #cda6ff;
+  --method-delete: #ff6b7f;
+  --method-other: #a597ba;
+
+  --glow-strength: 15%;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(240, 210, 255, 0.05);
+  --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(240, 210, 255, 0.09);
+}
+
+/* Contrast dark: black, white text, a bright yellow accent and outlines, flat. */
+[data-theme='contrast-dark'] {
+  --color-window: #000000;
+  --color-background: #0a0a0a;
+  --color-sidebar: transparent;
+  --color-surface: #0f0f0f;
+  --color-surface-raised: #161616;
+  --color-field: #000000;
+  --color-border: #5c5c5c;
+  --color-border-strong: #8c8c8c;
+  --color-text: #f2f2f2;
+  --color-text-strong: #ffffff;
+  --color-text-muted: #c8c8c8;
+  --color-text-subtle: #a6a6a6;
+  --color-accent: #ffd60a;
+  --color-accent-strong: #ffe566;
+  --color-accent-soft: rgba(255, 214, 10, 0.12);
+  --color-accent-border: #ffd60a;
+  --color-hover: rgba(255, 255, 255, 0.09);
+  --color-active: rgba(255, 255, 255, 0.16);
+  --color-selection: rgba(255, 214, 10, 0.28);
+  --color-danger: #ff7070;
+  --color-warning: #ffb347;
+  --color-success: #4ee39a;
+  --color-on-accent: #000000;
+  --color-on-danger: #000000;
+  --color-backdrop: rgba(0, 0, 0, 0.75);
+
+  --method-get: #4ee39a;
+  --method-post: #ffb347;
+  --method-put: #82b6ff;
+  --method-patch: #d5adff;
+  --method-delete: #ff7070;
+  --method-other: #c8c8c8;
+
+  --glow-strength: 0%;
+
+  --shadow-card: none;
+  --shadow-sheet: 0 0 0 1px #5c5c5c;
+  --shadow-raised: 0 0 0 1px #ffffff;
+}
+
+/* Color schemes and entity palettes ---------------------------------------- */
+
+:root[data-theme='paper'],
+:root[data-theme='lagoon'],
+:root[data-theme='lilac'],
+:root[data-theme='contrast-light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='midnight'],
+:root[data-theme='graphite'],
+:root[data-theme='forest'],
+:root[data-theme='plum'],
+:root[data-theme='contrast-dark'] {
+  color-scheme: dark;
+}
+
+[data-theme='paper'],
+[data-theme='lagoon'],
+[data-theme='lilac'],
+[data-theme='contrast-light'] {
+  --entity-orange: #c8501c;
+  --entity-amber: #a87405;
+  --entity-green: #1e8556;
+  --entity-teal: #0d7f7a;
+  --entity-blue: #3366d1;
+  --entity-violet: #7f4ad0;
+  --entity-pink: #c73b85;
+  --entity-red: #c8323f;
+  --entity-gray: #6b6f76;
+}
+
+[data-theme='midnight'],
+[data-theme='graphite'],
+[data-theme='forest'],
+[data-theme='plum'],
+[data-theme='contrast-dark'] {
+  --entity-orange: #ff8a4c;
+  --entity-amber: #f2c45a;
+  --entity-green: #6fd3a0;
+  --entity-teal: #4fd1c5;
+  --entity-blue: #7ea8ff;
+  --entity-violet: #c79cff;
+  --entity-pink: #ff7eb6;
+  --entity-red: #ff6b7a;
+  --entity-gray: #9a9cab;
+}

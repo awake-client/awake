@@ -45,6 +45,11 @@ describe('resolvedTheme', () => {
     expect(resolvedTheme('system', false)).toBe('light');
     expect(resolvedTheme('light', true)).toBe('light');
   });
+
+  it('uses the scheme of the chosen theme', () => {
+    expect(resolvedTheme('midnight', false)).toBe('dark');
+    expect(resolvedTheme('paper', true)).toBe('light');
+  });
 });
 
 describe('isViewPage', () => {

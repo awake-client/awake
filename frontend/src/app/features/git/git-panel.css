@@ -98,7 +98,11 @@ h1 {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(120% 160% at 0% 0%, var(--color-accent-soft) 0%, transparent 60%),
+    radial-gradient(
+      120% 160% at 0% 0%,
+      color-mix(in srgb, var(--color-accent) var(--glow-strength), transparent) 0%,
+      transparent 60%
+    ),
     var(--color-surface);
 }
 

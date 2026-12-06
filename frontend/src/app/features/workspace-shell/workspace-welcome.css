@@ -26,7 +26,7 @@
   background:
     radial-gradient(
       120% 140% at 0% 0%,
-      color-mix(in srgb, var(--color-accent) 11%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent) var(--glow-strength), transparent) 0%,
       transparent 55%
     ),
     var(--color-background);
@@ -346,7 +346,7 @@ h2 {
   background:
     radial-gradient(
       120% 140% at 0% 0%,
-      color-mix(in srgb, var(--entity-color) 14%, transparent) 0%,
+      color-mix(in srgb, var(--entity-color) var(--glow-strength), transparent) 0%,
       transparent 55%
     ),
     var(--color-background);

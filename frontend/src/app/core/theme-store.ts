@@ -2,8 +2,30 @@ import { Injectable, signal } from '@angular/core';
 
 const STORAGE_KEY = 'awake.theme';
 
-/** Theme chosen by the user; `system` follows the operating system. */
-export type ThemePreference = 'system' | 'light' | 'dark';
+/** A theme offered in the picker; its colors are in `styles.css` and `themes.css`. */
+export interface Theme {
+  id: string;
+  label: string;
+  scheme: 'light' | 'dark';
+}
+
+/** Every theme, light ones first. */
+export const THEMES: readonly Theme[] = [
+  { id: 'light', label: 'Dawn', scheme: 'light' },
+  { id: 'paper', label: 'Paper', scheme: 'light' },
+  { id: 'lagoon', label: 'Lagoon', scheme: 'light' },
+  { id: 'lilac', label: 'Lilac', scheme: 'light' },
+  { id: 'contrast-light', label: 'High contrast', scheme: 'light' },
+  { id: 'dark', label: 'Dusk', scheme: 'dark' },
+  { id: 'midnight', label: 'Midnight', scheme: 'dark' },
+  { id: 'graphite', label: 'Graphite', scheme: 'dark' },
+  { id: 'forest', label: 'Forest', scheme: 'dark' },
+  { id: 'plum', label: 'Plum', scheme: 'dark' },
+  { id: 'contrast-dark', label: 'High contrast', scheme: 'dark' },
+];
+
+/** Theme chosen by the user: a theme id, or `system` to follow the operating system. */
+export type ThemePreference = 'system' | string;
 
 /**
  * Applies the chosen theme through a `data-theme` attribute on the document,
@@ -39,7 +61,7 @@ function apply(preference: ThemePreference): void {
 function readPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    return THEMES.some((theme) => theme.id === stored) ? stored! : 'system';
   } catch {
     return 'system';
   }

@@ -98,13 +98,13 @@ import { Icon } from './icon';
     .btn-danger-solid {
       border-color: transparent;
       background: var(--color-danger);
-      color: #ffffff;
+      color: var(--color-on-danger);
       font-weight: 600;
     }
     .btn-danger-solid:hover:not(:disabled) {
       border-color: transparent;
       background: var(--color-danger);
-      color: #ffffff;
+      color: var(--color-on-danger);
       filter: brightness(1.08);
     }
   `,

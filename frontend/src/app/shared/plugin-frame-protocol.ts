@@ -1,3 +1,5 @@
+import { THEMES, ThemePreference } from '@core/theme-store';
+
 /**
  * Messages a plugin view, running in a sandboxed frame, exchanges with the
  * interface. The frame has no access to the application: it can only ask the
@@ -74,13 +76,14 @@ export function isViewPage(origin: string | null, loads: number): boolean {
   return loads === 1 && (origin === null || origin === OPAQUE_ORIGIN);
 }
 
-/** The theme a view should use, resolving `system` with the media query. */
-export function resolvedTheme(
-  preference: 'system' | 'light' | 'dark',
-  prefersDark: boolean,
-): 'light' | 'dark' {
-  if (preference === 'system') {
-    return prefersDark ? 'dark' : 'light';
+/**
+ * Whether a view should draw light or dark: the scheme of the chosen theme,
+ * or the system one, read from the media query, for `system`.
+ */
+export function resolvedTheme(preference: ThemePreference, prefersDark: boolean): 'light' | 'dark' {
+  const theme = THEMES.find((candidate) => candidate.id === preference);
+  if (theme) {
+    return theme.scheme;
   }
-  return preference;
+  return prefersDark ? 'dark' : 'light';
 }

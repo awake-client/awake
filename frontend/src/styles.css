@@ -1,13 +1,43 @@
 /*
- * Awake design tokens — "dawn".
+ * Awake design tokens.
  *
- * The window is a deep ink tone; the working area is a sheet laid on top of it
- * with rounded corners. A single sunrise orange marks primary actions and the
- * current selection. HTTP methods keep their own color scale.
+ * The window is a deep tone; the working area is a sheet laid on top of it
+ * with rounded corners. A single accent marks primary actions and the current
+ * selection. HTTP methods keep their own color scale.
+ *
+ * The default theme, "dawn", lives here with its sunrise orange accent. The
+ * other themes are in `themes.css`. A theme is chosen through `data-theme`,
+ * which also works on any element, so the theme picker can preview them.
  */
 :root {
   color-scheme: light dark;
 
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 21px;
+  --text-2xl: 28px;
+
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --control-height: 30px;
+  --titlebar-height: 48px;
+  --shadow-input: none;
+}
+
+:root,
+[data-theme='light'] {
   --color-window: #efece7;
   --color-background: #fbfaf8;
   --color-sidebar: transparent;
@@ -31,6 +61,7 @@
   --color-warning: #b7791f;
   --color-success: #23915f;
   --color-on-accent: #ffffff;
+  --color-on-danger: #ffffff;
   --color-backdrop: rgba(30, 24, 18, 0.3);
 
   --method-get: #23915f;
@@ -40,37 +71,27 @@
   --method-delete: #d23f4f;
   --method-other: #7f786f;
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono:
-    ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, monospace;
+  --entity-orange: #e5622a;
+  --entity-amber: #c98a0b;
+  --entity-green: #23915f;
+  --entity-teal: #0f8f8a;
+  --entity-blue: #3c6fd9;
+  --entity-violet: #8a55d6;
+  --entity-pink: #d6458f;
+  --entity-red: #d23f4f;
+  --entity-gray: #7f786f;
 
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-base: 13px;
-  --text-md: 14px;
-  --text-lg: 16px;
-  --text-xl: 21px;
-  --text-2xl: 28px;
-
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-
-  --control-height: 30px;
-  --titlebar-height: 48px;
+  /* Strength of the accent glow behind headers; 0% draws them flat. */
+  --glow-strength: 11%;
 
   --shadow-card: 0 1px 2px rgba(40, 30, 20, 0.05);
   --shadow-sheet: 0 1px 3px rgba(40, 30, 20, 0.06), 0 0 0 1px rgba(40, 30, 20, 0.04);
   --shadow-raised: 0 12px 32px rgba(40, 30, 20, 0.16), 0 0 0 1px rgba(40, 30, 20, 0.07);
-  --shadow-input: none;
 }
 
 /* Dark theme: follows the system unless a theme is chosen in the app. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme]) {
     --color-window: #121318;
     --color-background: #1a1b21;
     --color-sidebar: transparent;
@@ -94,6 +115,7 @@
     --color-warning: #f2c45a;
     --color-success: #6fd3a0;
     --color-on-accent: #1d0f05;
+    --color-on-danger: #26060b;
     --color-backdrop: rgba(5, 5, 10, 0.55);
 
     --method-get: #6fd3a0;
@@ -106,10 +128,21 @@
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.035);
     --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --entity-orange: #ff8a4c;
+    --entity-amber: #f2c45a;
+    --entity-green: #6fd3a0;
+    --entity-teal: #4fd1c5;
+    --entity-blue: #7ea8ff;
+    --entity-violet: #c79cff;
+    --entity-pink: #ff7eb6;
+    --entity-red: #ff6b7a;
+    --entity-gray: #8e8f9e;
+
+    --glow-strength: 11%;
   }
 }
 
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   --color-window: #121318;
   --color-background: #1a1b21;
   --color-sidebar: transparent;
@@ -133,6 +166,7 @@
   --color-warning: #f2c45a;
   --color-success: #6fd3a0;
   --color-on-accent: #1d0f05;
+  --color-on-danger: #26060b;
   --color-backdrop: rgba(5, 5, 10, 0.55);
 
   --method-get: #6fd3a0;
@@ -145,6 +179,18 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.035);
   --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+
+  --entity-orange: #ff8a4c;
+  --entity-amber: #f2c45a;
+  --entity-green: #6fd3a0;
+  --entity-teal: #4fd1c5;
+  --entity-blue: #7ea8ff;
+  --entity-violet: #c79cff;
+  --entity-pink: #ff7eb6;
+  --entity-red: #ff6b7a;
+  --entity-gray: #8e8f9e;
+
+  --glow-strength: 11%;
 }
 
 :root[data-theme='light'] {
@@ -518,101 +564,35 @@ option {
 
 /*
  * Entity colors. Workspaces, collections and environments store a color name;
- * `data-color` maps it to `--entity-color`, tuned for each theme.
+ * `data-color` maps it to `--entity-color`, which each theme tunes.
  */
 [data-color] {
   --entity-color: var(--color-text-muted);
 }
 [data-color='orange'] {
-  --entity-color: #e5622a;
+  --entity-color: var(--entity-orange);
 }
 [data-color='amber'] {
-  --entity-color: #c98a0b;
+  --entity-color: var(--entity-amber);
 }
 [data-color='green'] {
-  --entity-color: #23915f;
+  --entity-color: var(--entity-green);
 }
 [data-color='teal'] {
-  --entity-color: #0f8f8a;
+  --entity-color: var(--entity-teal);
 }
 [data-color='blue'] {
-  --entity-color: #3c6fd9;
+  --entity-color: var(--entity-blue);
 }
 [data-color='violet'] {
-  --entity-color: #8a55d6;
+  --entity-color: var(--entity-violet);
 }
 [data-color='pink'] {
-  --entity-color: #d6458f;
+  --entity-color: var(--entity-pink);
 }
 [data-color='red'] {
-  --entity-color: #d23f4f;
+  --entity-color: var(--entity-red);
 }
 [data-color='gray'] {
-  --entity-color: #7f786f;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) [data-color='orange'] {
-    --entity-color: #ff8a4c;
-  }
-  :root:not([data-theme='light']) [data-color='amber'] {
-    --entity-color: #f2c45a;
-  }
-  :root:not([data-theme='light']) [data-color='green'] {
-    --entity-color: #6fd3a0;
-  }
-  :root:not([data-theme='light']) [data-color='teal'] {
-    --entity-color: #4fd1c5;
-  }
-  :root:not([data-theme='light']) [data-color='blue'] {
-    --entity-color: #7ea8ff;
-  }
-  :root:not([data-theme='light']) [data-color='violet'] {
-    --entity-color: #c79cff;
-  }
-  :root:not([data-theme='light']) [data-color='pink'] {
-    --entity-color: #ff7eb6;
-  }
-  :root:not([data-theme='light']) [data-color='red'] {
-    --entity-color: #ff6b7a;
-  }
-  :root:not([data-theme='light']) [data-color='gray'] {
-    --entity-color: #8e8f9e;
-  }
-}
-
-:root[data-theme='dark'] [data-color='orange'] {
-  --entity-color: #ff8a4c;
-}
-
-:root[data-theme='dark'] [data-color='amber'] {
-  --entity-color: #f2c45a;
-}
-
-:root[data-theme='dark'] [data-color='green'] {
-  --entity-color: #6fd3a0;
-}
-
-:root[data-theme='dark'] [data-color='teal'] {
-  --entity-color: #4fd1c5;
-}
-
-:root[data-theme='dark'] [data-color='blue'] {
-  --entity-color: #7ea8ff;
-}
-
-:root[data-theme='dark'] [data-color='violet'] {
-  --entity-color: #c79cff;
-}
-
-:root[data-theme='dark'] [data-color='pink'] {
-  --entity-color: #ff7eb6;
-}
-
-:root[data-theme='dark'] [data-color='red'] {
-  --entity-color: #ff6b7a;
-}
-
-:root[data-theme='dark'] [data-color='gray'] {
-  --entity-color: #8e8f9e;
+  --entity-color: var(--entity-gray);
 }
