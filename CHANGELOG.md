@@ -23,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugins run isolated, without modules, file system or network unless they
   ask for it, and their views render in a sandboxed frame that cannot reach
   the application.
+- Nine more themes in the theme menu, each with a preview: Paper, Lagoon,
+  Lilac and High contrast in light; Midnight, Graphite, Forest, Plum and High
+  contrast in dark. Paper, Graphite and both High contrast themes are flat,
+  without gradients. The two existing themes are now named Dawn and Dusk.
+
+### Changed
+
+- The environment button in the title bar no longer shows a dot before the
+  environment name.
 
 ## [0.10.1] - 2026-11-23
 
