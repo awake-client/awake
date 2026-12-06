@@ -54,7 +54,7 @@ export class GitSync {
       case 'skipped':
         return 'Not synced';
       case 'synced':
-        return `${relativeTime(this.lastSync(), this.clock())} ago`;
+        return relativeTime(this.lastSync(), this.clock());
       default:
         return 'Waiting';
     }
@@ -144,18 +144,19 @@ export function parsePeriod(value: string): number {
   return matched !== '' && matched === value.trim() ? total : DEFAULT_PERIOD;
 }
 
+/** When the last sync happened, as the footer shows it: "Just now", "5 min ago". */
 function relativeTime(date: Date | null, now: number): string {
   if (!date) {
     return '';
   }
   const minutes = Math.floor((now - date.getTime()) / 60_000);
   if (minutes < 1) {
-    return 'now';
+    return 'Just now';
   }
   if (minutes < 60) {
-    return `${minutes} min`;
+    return `${minutes} min ago`;
   }
-  return `${Math.floor(minutes / 60)} h`;
+  return `${Math.floor(minutes / 60)} h ago`;
 }
 
 function describeResult(committed: boolean, pulled: boolean, pushed: boolean): string {
