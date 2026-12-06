@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An install script for Windows:
+  `irm https://raw.githubusercontent.com/awake-client/awake/main/install.ps1 | iex`
+  installs Awake for the current user, without administrator rights, with a
+  Start menu shortcut and the `awake` command on the PATH. It takes
+  `-Version`, `-Dir`, `-NoPath`, `-NoShortcut` and `-Uninstall`.
+- Settings, opened from the gear in the sidebar footer, gather the theme,
+  now chosen from previews, and the layout of the request editor.
+- Settings hold how requests are sent on this computer: the timeout of an
+  exchange, 60 seconds by default and up to an hour, and whether TLS
+  certificates are verified. Turning verification off accepts self-signed
+  certificates of local and test servers, for HTTP, server-sent events and
+  WebSocket. A refused certificate now points to that setting.
+- A compact layout for small screens, turned on from Settings: the method,
+  URL, copy and save actions and Send share one bar across the editor, the
+  request name and path are hidden, and the response always sits beside the
+  request, with underlined tabs.
+
 ## [0.11.0] - 2026-12-06
 
 ### Added
