@@ -35,7 +35,7 @@ import { collectionScopeOf, owningCollectionOf, visibleEnvironments } from './en
 import type { EnvironmentChoice } from './environment-choice';
 import { EnvironmentPicker } from './environment-picker';
 import { RequestTabs } from './request-tabs';
-import { ThemePicker } from './theme-picker';
+import { SettingsDialog } from './settings-dialog';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
 type EnvironmentOption = EnvironmentChoice;
@@ -82,7 +82,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     RequestTabs,
     EnvironmentPicker,
     EnvironmentDialog,
-    ThemePicker,
+    SettingsDialog,
     WorkspaceSwitcher,
     ResizeHandle,
     Icon,

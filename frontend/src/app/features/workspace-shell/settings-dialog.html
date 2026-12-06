@@ -1,0 +1,192 @@
+<button
+  type="button"
+  class="icon-btn"
+  title="Settings"
+  aria-label="Settings"
+  aria-haspopup="dialog"
+  (click)="open()"
+>
+  <app-icon name="settings" [size]="14" />
+</button>
+
+<dialog
+  #dialog
+  class="settings"
+  aria-labelledby="settings-title"
+  (close)="isOpen.set(false)"
+  (click)="closeOnBackdrop($event)"
+>
+  @if (isOpen()) {
+    <header class="header">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="icon-btn" aria-label="Close" (click)="close()">
+        <app-icon name="close" [size]="15" />
+      </button>
+    </header>
+
+    <div class="content">
+      <section class="section" aria-labelledby="settings-theme">
+        <div class="section-header">
+          <h3 id="settings-theme">Theme</h3>
+          <button
+            type="button"
+            class="system"
+            [class.selected]="theme.preference() === 'system'"
+            [attr.aria-pressed]="theme.preference() === 'system'"
+            (click)="theme.set('system')"
+          >
+            <app-icon name="monitor" [size]="13" />
+            Follow the system
+          </button>
+        </div>
+
+        @for (group of themeGroups; track group.label) {
+          <p class="group-label">{{ group.label }}</p>
+          <div class="themes" role="radiogroup" [attr.aria-label]="group.label + ' themes'">
+            @for (option of group.themes; track option.id) {
+              <button
+                type="button"
+                role="radio"
+                class="theme"
+                [class.selected]="theme.preference() === option.id"
+                [attr.aria-checked]="theme.preference() === option.id"
+                (click)="theme.set(option.id)"
+              >
+                <!-- A miniature window drawn with the theme's own tokens. -->
+                <span class="preview" [attr.data-theme]="option.id" aria-hidden="true">
+                  <span class="preview-sidebar"></span>
+                  <span class="preview-sheet">
+                    <span class="preview-line strong"></span>
+                    <span class="preview-line"></span>
+                    <span class="preview-button"></span>
+                  </span>
+                </span>
+                <span class="theme-label">{{ option.label }}</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="section" aria-labelledby="settings-layout">
+        <div class="section-header">
+          <h3 id="settings-layout">Request editor</h3>
+        </div>
+        <div class="layouts" role="radiogroup" aria-labelledby="settings-layout">
+          <button
+            type="button"
+            role="radio"
+            class="layout"
+            [class.selected]="!layout.compactEditor()"
+            [attr.aria-checked]="!layout.compactEditor()"
+            (click)="layout.setCompactEditor(false)"
+          >
+            <span class="sketch" aria-hidden="true">
+              <span class="sketch-title"></span>
+              <span class="sketch-url"></span>
+              <span class="sketch-tabs"></span>
+              <span class="sketch-body"></span>
+            </span>
+            <span class="layout-text">
+              <span class="layout-label">Standard</span>
+              <span class="layout-hint">
+                Request name and path above the URL. The response below or beside the request.
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="layout"
+            [class.selected]="layout.compactEditor()"
+            [attr.aria-checked]="layout.compactEditor()"
+            (click)="layout.setCompactEditor(true)"
+          >
+            <span class="sketch compact" aria-hidden="true">
+              <span class="sketch-url"></span>
+              <span class="sketch-columns">
+                <span class="sketch-column">
+                  <span class="sketch-tabs"></span>
+                  <span class="sketch-body"></span>
+                </span>
+                <span class="sketch-column response"></span>
+              </span>
+            </span>
+            <span class="layout-text">
+              <span class="layout-label">Compact</span>
+              <span class="layout-hint">
+                The URL on one line and the response always beside the request, for small screens.
+              </span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="settings-requests">
+        <div class="section-header">
+          <h3 id="settings-requests">Requests</h3>
+        </div>
+
+        @if (requestSettings(); as settings) {
+          <div class="rows">
+            <label class="row">
+              <span class="row-text">
+                <span class="row-label">Timeout</span>
+                <span class="row-hint">How long to wait for a response before giving up.</span>
+              </span>
+              <span class="timeout">
+                <input
+                  class="input timeout-input"
+                  type="number"
+                  inputmode="numeric"
+                  [min]="minimumTimeout"
+                  [max]="maximumTimeout"
+                  step="1"
+                  [value]="settings.TimeoutSeconds"
+                  (change)="setTimeoutSeconds($event)"
+                  aria-describedby="settings-timeout-unit"
+                />
+                <span id="settings-timeout-unit" class="unit">seconds</span>
+              </span>
+            </label>
+
+            <button
+              type="button"
+              role="switch"
+              class="row"
+              [attr.aria-checked]="settings.VerifyCertificates"
+              (click)="setVerifyCertificates(!settings.VerifyCertificates)"
+            >
+              <span class="row-text">
+                <span class="row-label">Verify TLS certificates</span>
+                @if (settings.VerifyCertificates) {
+                  <span class="row-hint">
+                    Refuse servers whose certificate is self-signed, expired or for another name.
+                  </span>
+                } @else {
+                  <span class="row-hint warning">
+                    <app-icon name="alert" [size]="12" />
+                    Any certificate is accepted. Keep this for local and test servers.
+                  </span>
+                }
+              </span>
+              <span class="switch" [class.on]="settings.VerifyCertificates" aria-hidden="true">
+                <span class="knob"></span>
+              </span>
+            </button>
+          </div>
+        } @else if (!requestError()) {
+          <p class="row-hint">Loading…</p>
+        }
+        @if (requestError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span class="note">Saved on this computer only.</span>
+      <button type="button" class="btn btn-primary" (click)="close()">Done</button>
+    </footer>
+  }
+</dialog>

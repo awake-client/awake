@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { snapUrlLines, URL_FIELD_MAXIMUM, URL_FIELD_ONE_LINE } from '@shared/url-field';
 
 const STORAGE_KEY = 'awake.layout';
@@ -12,6 +12,8 @@ interface StoredLayout {
   responseRatio: number;
   /** Manual height of the request URL field, or null to fit its content. */
   urlHeight: number | null;
+  /** One-line request header with the response always beside the request. */
+  compactEditor: boolean;
 }
 
 const DEFAULTS: StoredLayout = {
@@ -19,6 +21,7 @@ const DEFAULTS: StoredLayout = {
   editorLayout: 'stacked',
   responseRatio: 0.4,
   urlHeight: null,
+  compactEditor: false,
 };
 /** The minimum keeps the footer, with its sync status, readable. */
 export const SIDEBAR_WIDTH = { minimum: 264, maximum: 560, default: DEFAULTS.sidebarWidth };
@@ -27,8 +30,8 @@ export const URL_HEIGHT = { minimum: URL_FIELD_ONE_LINE, maximum: URL_FIELD_MAXI
 
 /**
  * Personal layout preferences: the sidebar width, whether the response sits
- * below or beside the request, and the share of the editor it takes. They
- * are remembered on this computer only.
+ * below or beside the request, the share of the editor it takes, and the
+ * compact editor for small screens. They are remembered on this computer only.
  */
 @Injectable({ providedIn: 'root' })
 export class LayoutStore {
@@ -38,6 +41,12 @@ export class LayoutStore {
   readonly editorLayout = signal<EditorLayout>(this.stored.editorLayout);
   readonly responseRatio = signal(this.stored.responseRatio);
   readonly urlHeight = signal<number | null>(this.stored.urlHeight);
+  readonly compactEditor = signal(this.stored.compactEditor);
+
+  /** Where the response sits: the compact editor always puts it beside the request. */
+  readonly responsePlacement = computed<EditorLayout>(() =>
+    this.compactEditor() ? 'side' : this.editorLayout(),
+  );
 
   setSidebarWidth(width: number): void {
     this.sidebarWidth.set(clamp(Math.round(width), SIDEBAR_WIDTH.minimum, SIDEBAR_WIDTH.maximum));
@@ -60,6 +69,11 @@ export class LayoutStore {
     this.persist();
   }
 
+  setCompactEditor(compact: boolean): void {
+    this.compactEditor.set(compact);
+    this.persist();
+  }
+
   toggleEditorLayout(): void {
     this.editorLayout.update((layout) => (layout === 'stacked' ? 'side' : 'stacked'));
     this.persist();
@@ -71,6 +85,7 @@ export class LayoutStore {
       editorLayout: this.editorLayout(),
       responseRatio: this.responseRatio(),
       urlHeight: this.urlHeight(),
+      compactEditor: this.compactEditor(),
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
@@ -96,6 +111,7 @@ function readStorage(): StoredLayout {
       responseRatio:
         typeof parsed.responseRatio === 'number' ? parsed.responseRatio : DEFAULTS.responseRatio,
       urlHeight: typeof parsed.urlHeight === 'number' ? snapUrlLines(parsed.urlHeight) : null,
+      compactEditor: parsed.compactEditor === true,
     };
   } catch {
     return { ...DEFAULTS };

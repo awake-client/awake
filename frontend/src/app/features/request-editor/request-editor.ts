@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -109,6 +110,11 @@ const COPIED_FEEDBACK_DURATION = 1500;
 /** Width the request pane keeps when the response sits beside it. */
 const REQUEST_MIN_WIDTH = 360;
 
+/** Smaller minimums of the compact editor, made for small screens; they
+    match the compact rules of request-layout.css. */
+const COMPACT_RESPONSE_MIN_WIDTH = 320;
+const COMPACT_REQUEST_MIN_WIDTH = 320;
+
 /** Request paths offered to awake.runRequest, like the search palette. */
 const SCRIPT_REQUEST_LIMIT = 500;
 
@@ -164,6 +170,7 @@ function valueOf(parameters: PathParameter[] | null, name: string): string | und
   selector: 'app-request-editor',
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     RouterLink,
     StreamPanel,
     RequestHistory,
@@ -741,7 +748,7 @@ export class RequestEditor {
   /** Turns the handle position into the share of the editor the response takes. */
   protected resizeResponse(position: { x: number; y: number }): void {
     const rect = this.editor().nativeElement.getBoundingClientRect();
-    const side = this.layout.editorLayout() === 'side';
+    const side = this.layout.responsePlacement() === 'side';
     let ratio = side
       ? (rect.right - position.x) / rect.width
       : (rect.bottom - position.y) / rect.height;
@@ -749,8 +756,11 @@ export class RequestEditor {
     // Beside the request, the pane stays wide enough for its toolbar without
     // squeezing the request pane below its own minimum.
     if (side && rect.width > 0) {
-      const available = Math.max(0, rect.width - REQUEST_MIN_WIDTH);
-      const minimum = Math.min(RESPONSE_MIN_WIDTH, available) / rect.width;
+      const compact = this.layout.compactEditor();
+      const requestMinimum = compact ? COMPACT_REQUEST_MIN_WIDTH : REQUEST_MIN_WIDTH;
+      const responseMinimum = compact ? COMPACT_RESPONSE_MIN_WIDTH : RESPONSE_MIN_WIDTH;
+      const available = Math.max(0, rect.width - requestMinimum);
+      const minimum = Math.min(responseMinimum, available) / rect.width;
       const maximum = available / rect.width;
       ratio = Math.min(Math.max(ratio, minimum), maximum);
     }

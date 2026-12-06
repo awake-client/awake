@@ -1,1043 +1,1104 @@
-<section #editor class="request-editor" [class.side]="layout.editorLayout() === 'side'">
-  <div class="request-section">
-    <header class="editor-toolbar">
-      <div class="request-meta">
-        <span class="request-path" [title]="requestPath()">
-          @for (segment of pathSegments(); track $index; let last = $last) {
-            <span [class.current]="last">{{ segment }}</span>
-            @if (!last) {
-              <app-icon name="chevron-right" [size]="11" />
+<section
+  #editor
+  class="request-editor"
+  [class.side]="layout.responsePlacement() === 'side'"
+  [class.compact]="layout.compactEditor()"
+>
+  @if (layout.compactEditor()) {
+    <header class="editor-toolbar compact-toolbar">
+      <ng-container *ngTemplateOutlet="urlRow" />
+    </header>
+  }
+
+  <!-- Holds the panes side by side under the compact header; otherwise
+       transparent to the layout. -->
+  <div class="editor-panes">
+    <div class="request-section">
+      @if (!layout.compactEditor()) {
+        <header class="editor-toolbar">
+          <div class="request-meta">
+            <span class="request-path" [title]="requestPath()">
+              @for (segment of pathSegments(); track $index; let last = $last) {
+                <span [class.current]="last">{{ segment }}</span>
+                @if (!last) {
+                  <app-icon name="chevron-right" [size]="11" />
+                }
+              }
+            </span>
+            @if (statusMessage(); as message) {
+              <span class="saved-badge">{{ message }}</span>
             }
-          }
-        </span>
-        @if (statusMessage(); as message) {
-          <span class="saved-badge">{{ message }}</span>
-        }
-        @if (isDirty()) {
-          <span
-            class="dirty-badge"
-            [title]="'Unsaved changes (' + shortcuts.key('S') + ' to save)'"
-          >
-            Unsaved
-          </span>
-        }
-        <button
-          type="button"
-          class="btn btn-sm save-button"
-          [disabled]="!isDirty() || isSaving()"
-          (click)="save()"
-          [title]="'Save request (' + shortcuts.key('S') + ')'"
-        >
-          <app-icon name="save" [size]="13" />
-          {{ isSaving() ? 'Saving…' : 'Save' }}
-        </button>
-        <button
-          type="button"
-          class="icon-btn"
-          [title]="
-            layout.editorLayout() === 'side'
-              ? 'Show the response below'
-              : 'Show the response on the right'
-          "
-          [attr.aria-label]="
-            layout.editorLayout() === 'side'
-              ? 'Show the response below'
-              : 'Show the response on the right'
-          "
-          (click)="layout.toggleEditorLayout()"
-        >
-          <app-icon
-            [name]="layout.editorLayout() === 'side' ? 'layout-rows' : 'layout-columns'"
-            [size]="15"
-          />
-        </button>
-        <div class="copy-as-picker">
-          <button
-            type="button"
-            class="icon-btn"
-            title="Copy the request as…"
-            aria-label="Copy the request as"
-            aria-haspopup="menu"
-            [attr.aria-expanded]="isCopyMenuOpen()"
-            [disabled]="isLoading()"
-            (click)="toggleCopyMenu($event)"
-          >
-            <app-icon name="copy" [size]="15" />
-          </button>
-          @if (isCopyMenuOpen()) {
-            <div class="copy-as-menu" role="menu" (click)="$event.stopPropagation()">
-              <p class="kind-menu-title">Copy as</p>
-              <button type="button" role="menuitem" class="stream-option" (click)="copyAsCurl()">
-                <app-icon name="code" [size]="14" />
-                <span><strong>cURL</strong> with headers and body</span>
-              </button>
-            </div>
-          }
-        </div>
-      </div>
-
-      <input
-        class="name-input"
-        type="text"
-        [ngModel]="name()"
-        (ngModelChange)="name.set($event)"
-        placeholder="Request name"
-        aria-label="Request name"
-      />
-
-      <div class="url-row">
-        <div class="url-bar">
-          <div class="kind-picker">
+            @if (isDirty()) {
+              <span
+                class="dirty-badge"
+                [title]="'Unsaved changes (' + shortcuts.key('S') + ' to save)'"
+              >
+                Unsaved
+              </span>
+            }
             <button
               type="button"
-              class="kind-button"
-              [attr.data-method]="protocol() === Protocol.ProtocolHTTP ? method() : null"
-              [attr.data-protocol]="protocol()"
-              aria-haspopup="menu"
-              [attr.aria-expanded]="isKindMenuOpen()"
-              title="Method and protocol"
-              (click)="toggleKindMenu($event)"
+              class="btn btn-sm save-button"
+              [disabled]="!isDirty() || isSaving()"
+              (click)="save()"
+              [title]="'Save request (' + shortcuts.key('S') + ')'"
             >
-              {{ kindLabel() }}
-              <app-icon name="chevron-down" [size]="12" />
+              <app-icon name="save" [size]="13" />
+              {{ isSaving() ? 'Saving…' : 'Save' }}
             </button>
-            @if (isKindMenuOpen()) {
-              <div class="kind-menu" role="menu" (click)="$event.stopPropagation()">
-                <p class="kind-menu-title">HTTP</p>
-                <div class="kind-menu-methods">
-                  @for (httpMethod of httpMethods; track httpMethod) {
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      class="method-option"
-                      [attr.data-method]="httpMethod"
-                      [class.current]="
-                        protocol() === Protocol.ProtocolHTTP && method() === httpMethod
-                      "
-                      (click)="chooseMethod(httpMethod)"
-                    >
-                      {{ httpMethod }}
-                    </button>
-                  }
-                </div>
-                <p class="kind-menu-title">Streaming</p>
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  class="stream-option"
-                  [class.current]="protocol() === Protocol.ProtocolSSE"
-                  (click)="chooseProtocol(Protocol.ProtocolSSE)"
-                >
-                  <app-icon name="layers" [size]="14" />
-                  <span><strong>Server-sent events</strong> {{ method() }} stream</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  class="stream-option"
-                  [class.current]="protocol() === Protocol.ProtocolWebSocket"
-                  (click)="chooseProtocol(Protocol.ProtocolWebSocket)"
-                >
-                  <app-icon name="switch" [size]="14" />
-                  <span><strong>WebSocket</strong> two-way socket</span>
-                </button>
-              </div>
-            }
+            <button
+              type="button"
+              class="icon-btn"
+              [title]="
+                layout.editorLayout() === 'side'
+                  ? 'Show the response below'
+                  : 'Show the response on the right'
+              "
+              [attr.aria-label]="
+                layout.editorLayout() === 'side'
+                  ? 'Show the response below'
+                  : 'Show the response on the right'
+              "
+              (click)="layout.toggleEditorLayout()"
+            >
+              <app-icon
+                [name]="layout.editorLayout() === 'side' ? 'layout-rows' : 'layout-columns'"
+                [size]="15"
+              />
+            </button>
+            <div class="copy-as-picker">
+              <button
+                type="button"
+                class="icon-btn"
+                title="Copy the request as…"
+                aria-label="Copy the request as"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="isCopyMenuOpen()"
+                [disabled]="isLoading()"
+                (click)="toggleCopyMenu($event)"
+              >
+                <app-icon name="copy" [size]="15" />
+              </button>
+              <ng-container *ngTemplateOutlet="copyMenu" />
+            </div>
           </div>
 
-          <app-variable-input
-            class="url-input"
-            [bare]="true"
-            [url]="true"
-            [multiline]="true"
-            [resizable]="true"
-            [height]="layout.urlHeight()"
-            [value]="urlInput()"
-            (valueChange)="updateUrl($event)"
-            (heightChange)="layout.setUrlHeight($event)"
-            (resetHeight)="layout.resetUrlHeight()"
-            placeholder="https://api.example.com/users"
-            ariaLabel="Request URL"
+          <input
+            class="name-input"
+            type="text"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+            placeholder="Request name"
+            aria-label="Request name"
           />
-          @if (missingVariables(); as missing) {
-            <a
-              class="variable-warning"
-              routerLink="/workspace/environments"
-              [title]="missing.title"
+
+          <ng-container *ngTemplateOutlet="urlRow" />
+        </header>
+      }
+
+      @if (errorMessage(); as message) {
+        <p class="editor-message error">{{ message }}</p>
+      }
+
+      @if (isLoading()) {
+        <p class="editor-message">Loading request…</p>
+      } @else {
+        <nav class="tabs" role="tablist">
+          @for (tab of tabs; track tab) {
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              [class.active]="activeTab() === tab"
+              [attr.aria-selected]="activeTab() === tab"
+              (click)="selectTab(tab)"
             >
-              <app-icon name="alert" [size]="13" />
-              {{ missing.label }}
-            </a>
+              <span class="full-label">{{ tabLabels[tab] }}</span>
+              <span class="short-label">{{ shortTabLabels[tab] }}</span>
+              @if (tab === 'parameters' && sentParameters() > 0) {
+                <span class="tab-count">{{ sentParameters() }}</span>
+              }
+              @if ((tab === 'parameters' && localParameters()) || (tab === 'body' && localBody())) {
+                <span class="override-dot" title="Overridden on this machine"></span>
+              }
+              @if (tab === 'headers' && headers().length > 0) {
+                <span class="tab-count">{{ headers().length }}</span>
+              }
+              @if (tabInUse()[tab]; as title) {
+                <span class="in-use-dot" [title]="title" [attr.aria-label]="title"></span>
+              }
+            </button>
           }
-        </div>
+          @for (entry of pluginTabs(); track entry.key) {
+            <button
+              type="button"
+              role="tab"
+              class="tab plugin-tab"
+              [class.active]="activeTab() === entry.key"
+              [attr.aria-selected]="activeTab() === entry.key"
+              [title]="'Added by the ' + entry.tab.pluginId + ' plugin'"
+              (click)="selectTab(entry.key)"
+            >
+              <app-icon name="plug" [size]="12" />
+              {{ entry.tab.title }}
+            </button>
+          }
+        </nav>
 
-        <button
-          type="button"
-          class="btn btn-primary send-button"
-          [disabled]="isLoading() || isSending()"
-          (click)="send()"
-          [title]="'Send request (' + shortcuts.key(shortcuts.enter) + ')'"
+        <div
+          class="tab-panel"
+          [class.fill]="activeTab() === 'body' || isPluginTabActive()"
+          role="tabpanel"
         >
-          <app-icon name="send" [size]="14" />
-          {{ sendLabel() }}
-        </button>
-      </div>
-    </header>
-
-    @if (errorMessage(); as message) {
-      <p class="editor-message error">{{ message }}</p>
-    }
-
-    @if (isLoading()) {
-      <p class="editor-message">Loading request…</p>
-    } @else {
-      <nav class="tabs" role="tablist">
-        @for (tab of tabs; track tab) {
-          <button
-            type="button"
-            role="tab"
-            class="tab"
-            [class.active]="activeTab() === tab"
-            [attr.aria-selected]="activeTab() === tab"
-            (click)="selectTab(tab)"
-          >
-            <span class="full-label">{{ tabLabels[tab] }}</span>
-            <span class="short-label">{{ shortTabLabels[tab] }}</span>
-            @if (tab === 'parameters' && sentParameters() > 0) {
-              <span class="tab-count">{{ sentParameters() }}</span>
+          @if (isPluginTabActive()) {
+            @if (activePluginTab(); as tab) {
+              <app-plugin-frame
+                [source]="tab.url"
+                [pluginId]="tab.pluginId"
+                [viewId]="tab.id"
+                kind="request"
+                [data]="pluginTabData()"
+                [title]="tab.title"
+              />
+            } @else {
+              <p class="empty-panel">
+                This tab comes from a plugin that is not enabled on this computer.
+              </p>
             }
-            @if ((tab === 'parameters' && localParameters()) || (tab === 'body' && localBody())) {
-              <span class="override-dot" title="Overridden on this machine"></span>
-            }
-            @if (tab === 'headers' && headers().length > 0) {
-              <span class="tab-count">{{ headers().length }}</span>
-            }
-            @if (tabInUse()[tab]; as title) {
-              <span class="in-use-dot" [title]="title" [attr.aria-label]="title"></span>
-            }
-          </button>
-        }
-        @for (entry of pluginTabs(); track entry.key) {
-          <button
-            type="button"
-            role="tab"
-            class="tab plugin-tab"
-            [class.active]="activeTab() === entry.key"
-            [attr.aria-selected]="activeTab() === entry.key"
-            [title]="'Added by the ' + entry.tab.pluginId + ' plugin'"
-            (click)="selectTab(entry.key)"
-          >
-            <app-icon name="plug" [size]="12" />
-            {{ entry.tab.title }}
-          </button>
-        }
-      </nav>
-
-      <div
-        class="tab-panel"
-        [class.fill]="activeTab() === 'body' || isPluginTabActive()"
-        role="tabpanel"
-      >
-        @if (isPluginTabActive()) {
-          @if (activePluginTab(); as tab) {
-            <app-plugin-frame
-              [source]="tab.url"
-              [pluginId]="tab.pluginId"
-              [viewId]="tab.id"
-              kind="request"
-              [data]="pluginTabData()"
-              [title]="tab.title"
-            />
           } @else {
-            <p class="empty-panel">
-              This tab comes from a plugin that is not enabled on this computer.
-            </p>
-          }
-        } @else {
-          @switch (activeTab()) {
-            @case ('parameters') {
-              <div class="override-bar">
-                <div class="override-switch" role="radiogroup" aria-label="Parameters version">
-                  <button
-                    type="button"
-                    role="radio"
-                    [class.selected]="parametersSource() === 'shared'"
-                    [attr.aria-checked]="parametersSource() === 'shared'"
-                    (click)="parametersSource.set('shared')"
-                  >
-                    Shared
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    [class.selected]="parametersSource() === 'local'"
-                    [attr.aria-checked]="parametersSource() === 'local'"
-                    title="Kept on this machine in {{ overrideFileName() }}, which git ignores"
-                    (click)="parametersSource.set('local')"
-                  >
-                    Local
-                    @if (parametersDrift().length > 0) {
-                      <span
-                        class="drift-mark"
-                        [attr.aria-label]="
-                          'overridden, ' +
-                          parametersDrift().length +
-                          ' differences with the shared version'
-                        "
-                      >
-                        <app-icon name="alert" [size]="12" />
-                      </span>
-                    } @else if (localParameters()) {
-                      <span class="override-dot" aria-label="overridden"></span>
-                    }
-                  </button>
-                </div>
-                @if (parametersSource() === 'shared' && localParameters()) {
-                  <span class="override-note"
-                    >Overridden on this machine: the local version is sent.</span
-                  >
-                  @if (parametersDrift().length > 0) {
+            @switch (activeTab()) {
+              @case ('parameters') {
+                <div class="override-bar">
+                  <div class="override-switch" role="radiogroup" aria-label="Parameters version">
                     <button
                       type="button"
-                      class="drift-link"
+                      role="radio"
+                      [class.selected]="parametersSource() === 'shared'"
+                      [attr.aria-checked]="parametersSource() === 'shared'"
+                      (click)="parametersSource.set('shared')"
+                    >
+                      Shared
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      [class.selected]="parametersSource() === 'local'"
+                      [attr.aria-checked]="parametersSource() === 'local'"
+                      title="Kept on this machine in {{ overrideFileName() }}, which git ignores"
                       (click)="parametersSource.set('local')"
                     >
-                      <app-icon name="alert" [size]="12" />
-                      Out of sync
-                    </button>
-                  }
-                }
-                @if (parametersSource() === 'local' && localParameters()) {
-                  <span class="override-note"
-                    >Sent instead of the shared version, never committed.</span
-                  >
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-ghost"
-                    (click)="removeOverride('parameters')"
-                  >
-                    Remove local override
-                  </button>
-                }
-              </div>
-              @if (parametersSource() === 'local' && parametersDrift().length > 0) {
-                <app-drift-notice
-                  [issues]="parametersDrift()"
-                  subject="parameters"
-                  (compare)="parametersSource.set('shared')"
-                />
-              }
-              @if (parametersSource() === 'local' && !localParameters()) {
-                <div class="override-empty">
-                  <p class="panel-note">No local override</p>
-                  <button type="button" class="btn btn-sm" (click)="overrideLocally('parameters')">
-                    Override locally
-                  </button>
-                </div>
-              } @else {
-                <div class="parameter-sections">
-                  @if (pathNames().length > 0) {
-                    <section class="parameter-section">
-                      <h3 class="field-label">URL parameters</h3>
-                      <div class="entry-list">
-                        @for (parameter of shownPathParameters(); track parameter.Name) {
-                          <div class="entry-row path-row">
-                            <span
-                              class="path-name mono"
-                              [title]="'Replaces :' + parameter.Name + ' in the URL'"
-                            >
-                              :{{ parameter.Name }}
-                              @if (parameter.InQuery) {
-                                <span class="placeholder-place">query</span>
-                              }
-                            </span>
-                            <app-variable-input
-                              class="entry-value"
-                              [value]="parameter.Value"
-                              (valueChange)="updatePathParameter(parameter.Name, $event)"
-                              placeholder="value"
-                              [ariaLabel]="'Value of :' + parameter.Name"
-                            />
-                          </div>
-                        }
-                      </div>
-                    </section>
-                    <h3 class="field-label">Query</h3>
-                  }
-                  <div class="entry-list">
-                    @for (parameter of shownParameters(); track $index) {
-                      <div class="entry-row">
-                        <input
-                          type="checkbox"
-                          [ngModel]="parameter.Enabled"
-                          (ngModelChange)="updateParameter($index, 'Enabled', $event)"
-                          aria-label="Enable parameter"
-                        />
-                        <input
-                          class="input mono entry-name"
-                          type="text"
-                          [ngModel]="parameter.Name"
-                          (ngModelChange)="updateParameter($index, 'Name', $event)"
-                          placeholder="name"
-                          spellcheck="false"
-                        />
-                        <app-variable-input
-                          class="entry-value"
-                          [value]="parameter.Value"
-                          (valueChange)="updateParameter($index, 'Value', $event)"
-                          placeholder="value"
-                          ariaLabel="Parameter value"
-                        />
-                        <button
-                          type="button"
-                          class="icon-btn danger"
-                          aria-label="Remove parameter"
-                          title="Remove parameter"
-                          (click)="removeParameter($index)"
+                      Local
+                      @if (parametersDrift().length > 0) {
+                        <span
+                          class="drift-mark"
+                          [attr.aria-label]="
+                            'overridden, ' +
+                            parametersDrift().length +
+                            ' differences with the shared version'
+                          "
                         >
-                          <app-icon name="trash" [size]="14" />
-                        </button>
-                      </div>
-                    } @empty {
-                      <p class="empty-panel">No query parameters.</p>
-                    }
-
-                    <button type="button" class="add-button" (click)="addParameter()">
-                      <app-icon name="plus" [size]="14" />
-                      Add parameter
-                    </button>
-                  </div>
-                </div>
-              }
-            }
-
-            @case ('headers') {
-              <div class="entry-list">
-                @for (header of headers(); track $index) {
-                  <div class="entry-row">
-                    <input
-                      type="checkbox"
-                      [ngModel]="header.Enabled"
-                      (ngModelChange)="updateHeader($index, 'Enabled', $event)"
-                      aria-label="Enable header"
-                    />
-                    <input
-                      class="input mono entry-name"
-                      type="text"
-                      [ngModel]="header.Name"
-                      (ngModelChange)="updateHeader($index, 'Name', $event)"
-                      placeholder="Header-Name"
-                      spellcheck="false"
-                    />
-                    <app-variable-input
-                      class="entry-value"
-                      [value]="header.Value"
-                      (valueChange)="updateHeader($index, 'Value', $event)"
-                      placeholder="value"
-                      ariaLabel="Header value"
-                    />
-                    <button
-                      type="button"
-                      class="icon-btn danger"
-                      aria-label="Remove header"
-                      title="Remove header"
-                      (click)="removeHeader($index)"
-                    >
-                      <app-icon name="trash" [size]="14" />
-                    </button>
-                  </div>
-                } @empty {
-                  <p class="empty-panel">No headers.</p>
-                }
-
-                <button type="button" class="add-button" (click)="addHeader()">
-                  <app-icon name="plus" [size]="14" />
-                  Add header
-                </button>
-              </div>
-            }
-
-            @case ('authentication') {
-              <app-auth-editor
-                [authentication]="authentication()"
-                (authenticationChange)="setAuthentication($event)"
-                [inherited]="inheritedAuthentication()"
-                [inheritedFrom]="authenticationSourceName()"
-                [collectionPath]="authenticationSourcePath()"
-              >
-                <app-oauth2-actions
-                  oauth2Actions
-                  [entryPath]="requestPath()"
-                  [authentication]="effectiveAuthentication()"
-                  [revision]="savedRevision()"
-                  [beforeAuthorize]="saveBeforeAuthorize"
-                />
-              </app-auth-editor>
-            }
-
-            @case ('body') {
-              <div class="override-bar">
-                <div class="override-switch" role="radiogroup" aria-label="Body version">
-                  <button
-                    type="button"
-                    role="radio"
-                    [class.selected]="bodySource() === 'shared'"
-                    [attr.aria-checked]="bodySource() === 'shared'"
-                    (click)="bodySource.set('shared')"
-                  >
-                    Shared
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    [class.selected]="bodySource() === 'local'"
-                    [attr.aria-checked]="bodySource() === 'local'"
-                    title="Kept on this machine in {{ overrideFileName() }}, which git ignores"
-                    (click)="bodySource.set('local')"
-                  >
-                    Local
-                    @if (bodyDrift().length > 0) {
-                      <span
-                        class="drift-mark"
-                        [attr.aria-label]="
-                          'overridden, ' +
-                          bodyDrift().length +
-                          ' differences with the shared version'
-                        "
-                      >
-                        <app-icon name="alert" [size]="12" />
-                      </span>
-                    } @else if (localBody()) {
-                      <span class="override-dot" aria-label="overridden"></span>
-                    }
-                  </button>
-                </div>
-                @if (bodySource() === 'shared' && localBody()) {
-                  <span class="override-note"
-                    >Overridden on this machine: the local version is sent.</span
-                  >
-                  @if (bodyDrift().length > 0) {
-                    <button type="button" class="drift-link" (click)="bodySource.set('local')">
-                      <app-icon name="alert" [size]="12" />
-                      Out of sync
-                    </button>
-                  }
-                }
-                @if (bodySource() === 'local' && localBody()) {
-                  <span class="override-note"
-                    >Sent instead of the shared version, never committed.</span
-                  >
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-ghost"
-                    (click)="removeOverride('body')"
-                  >
-                    Remove local override
-                  </button>
-                }
-              </div>
-              @if (bodySource() === 'local' && bodyDrift().length > 0) {
-                <app-drift-notice
-                  [issues]="bodyDrift()"
-                  subject="body"
-                  (compare)="bodySource.set('shared')"
-                />
-              }
-              @if (bodySource() === 'local' && !localBody()) {
-                <div class="override-empty">
-                  <p class="panel-note">No local override</p>
-                  <button type="button" class="btn btn-sm" (click)="overrideLocally('body')">
-                    Override locally
-                  </button>
-                </div>
-              } @else {
-                <div class="body-panel">
-                  <div class="body-toolbar">
-                    <div class="body-types" role="radiogroup" aria-label="Body type">
-                      @for (option of bodyTypes; track option.type) {
-                        <button
-                          type="button"
-                          role="radio"
-                          [class.selected]="shownBody().Type === option.type"
-                          [attr.aria-checked]="shownBody().Type === option.type"
-                          (click)="selectBodyType(option.type)"
-                        >
-                          {{ option.label }}
-                        </button>
+                          <app-icon name="alert" [size]="12" />
+                        </span>
+                      } @else if (localParameters()) {
+                        <span class="override-dot" aria-label="overridden"></span>
                       }
-                    </div>
-                    @if (shownBody().Type === BodyType.BodyJSON) {
+                    </button>
+                  </div>
+                  @if (parametersSource() === 'shared' && localParameters()) {
+                    <span class="override-note"
+                      >Overridden on this machine: the local version is sent.</span
+                    >
+                    @if (parametersDrift().length > 0) {
                       <button
                         type="button"
-                        class="btn btn-sm btn-ghost"
-                        title="Indent the JSON body"
-                        (click)="formatBody()"
+                        class="drift-link"
+                        (click)="parametersSource.set('local')"
                       >
-                        <app-icon name="code" [size]="13" />
-                        Format
+                        <app-icon name="alert" [size]="12" />
+                        Out of sync
                       </button>
                     }
+                  }
+                  @if (parametersSource() === 'local' && localParameters()) {
+                    <span class="override-note"
+                      >Sent instead of the shared version, never committed.</span
+                    >
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      (click)="removeOverride('parameters')"
+                    >
+                      Remove local override
+                    </button>
+                  }
+                </div>
+                @if (parametersSource() === 'local' && parametersDrift().length > 0) {
+                  <app-drift-notice
+                    [issues]="parametersDrift()"
+                    subject="parameters"
+                    (compare)="parametersSource.set('shared')"
+                  />
+                }
+                @if (parametersSource() === 'local' && !localParameters()) {
+                  <div class="override-empty">
+                    <p class="panel-note">No local override</p>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      (click)="overrideLocally('parameters')"
+                    >
+                      Override locally
+                    </button>
                   </div>
-
-                  @if (
-                    shownBody().Type === BodyType.BodyMultipart ||
-                    shownBody().Type === BodyType.BodyBinary
-                  ) {
-                    <p class="panel-note">
-                      Multipart and binary bodies arrive with the HTTP client.
-                    </p>
-                  } @else if (shownBody().Type === BodyType.BodyNone) {
-                    <p class="panel-note">This request sends no body.</p>
-                  } @else if (shownBody().Type === BodyType.BodyFormURLEncoded) {
+                } @else {
+                  <div class="parameter-sections">
+                    @if (pathNames().length > 0) {
+                      <section class="parameter-section">
+                        <h3 class="field-label">URL parameters</h3>
+                        <div class="entry-list">
+                          @for (parameter of shownPathParameters(); track parameter.Name) {
+                            <div class="entry-row path-row">
+                              <span
+                                class="path-name mono"
+                                [title]="'Replaces :' + parameter.Name + ' in the URL'"
+                              >
+                                :{{ parameter.Name }}
+                                @if (parameter.InQuery) {
+                                  <span class="placeholder-place">query</span>
+                                }
+                              </span>
+                              <app-variable-input
+                                class="entry-value"
+                                [value]="parameter.Value"
+                                (valueChange)="updatePathParameter(parameter.Name, $event)"
+                                placeholder="value"
+                                [ariaLabel]="'Value of :' + parameter.Name"
+                              />
+                            </div>
+                          }
+                        </div>
+                      </section>
+                      <h3 class="field-label">Query</h3>
+                    }
                     <div class="entry-list">
-                      @for (field of shownBody().Fields ?? []; track $index) {
+                      @for (parameter of shownParameters(); track $index) {
                         <div class="entry-row">
                           <input
                             type="checkbox"
-                            [ngModel]="field.Enabled"
-                            (ngModelChange)="updateFormField($index, 'Enabled', $event)"
-                            aria-label="Send this field"
+                            [ngModel]="parameter.Enabled"
+                            (ngModelChange)="updateParameter($index, 'Enabled', $event)"
+                            aria-label="Enable parameter"
                           />
                           <input
                             class="input mono entry-name"
                             type="text"
-                            [ngModel]="field.Name"
-                            (ngModelChange)="updateFormField($index, 'Name', $event)"
+                            [ngModel]="parameter.Name"
+                            (ngModelChange)="updateParameter($index, 'Name', $event)"
                             placeholder="name"
                             spellcheck="false"
                           />
                           <app-variable-input
                             class="entry-value"
-                            [value]="field.Value"
-                            (valueChange)="updateFormField($index, 'Value', $event)"
+                            [value]="parameter.Value"
+                            (valueChange)="updateParameter($index, 'Value', $event)"
                             placeholder="value"
-                            ariaLabel="Field value"
+                            ariaLabel="Parameter value"
                           />
                           <button
                             type="button"
                             class="icon-btn danger"
-                            aria-label="Remove field"
-                            title="Remove field"
-                            (click)="removeFormField($index)"
+                            aria-label="Remove parameter"
+                            title="Remove parameter"
+                            (click)="removeParameter($index)"
                           >
                             <app-icon name="trash" [size]="14" />
                           </button>
                         </div>
                       } @empty {
-                        <p class="empty-panel">No form field.</p>
+                        <p class="empty-panel">No query parameters.</p>
                       }
 
-                      <button type="button" class="add-button" (click)="addFormField()">
+                      <button type="button" class="add-button" (click)="addParameter()">
                         <app-icon name="plus" [size]="14" />
-                        Add field
+                        Add parameter
                       </button>
                     </div>
-                  } @else {
-                    <app-code-editor
-                      class="body-editor"
-                      [value]="shownBody().Content"
-                      [lang]="bodyLanguage()"
-                      placeholder="Request body — use {{ '{{variables}}' }} anywhere"
-                      (valueChange)="updateBodyContent($event)"
-                    />
+                  </div>
+                }
+              }
+
+              @case ('headers') {
+                <div class="entry-list">
+                  @for (header of headers(); track $index) {
+                    <div class="entry-row">
+                      <input
+                        type="checkbox"
+                        [ngModel]="header.Enabled"
+                        (ngModelChange)="updateHeader($index, 'Enabled', $event)"
+                        aria-label="Enable header"
+                      />
+                      <input
+                        class="input mono entry-name"
+                        type="text"
+                        [ngModel]="header.Name"
+                        (ngModelChange)="updateHeader($index, 'Name', $event)"
+                        placeholder="Header-Name"
+                        spellcheck="false"
+                      />
+                      <app-variable-input
+                        class="entry-value"
+                        [value]="header.Value"
+                        (valueChange)="updateHeader($index, 'Value', $event)"
+                        placeholder="value"
+                        ariaLabel="Header value"
+                      />
+                      <button
+                        type="button"
+                        class="icon-btn danger"
+                        aria-label="Remove header"
+                        title="Remove header"
+                        (click)="removeHeader($index)"
+                      >
+                        <app-icon name="trash" [size]="14" />
+                      </button>
+                    </div>
+                  } @empty {
+                    <p class="empty-panel">No headers.</p>
                   }
+
+                  <button type="button" class="add-button" (click)="addHeader()">
+                    <app-icon name="plus" [size]="14" />
+                    Add header
+                  </button>
+                </div>
+              }
+
+              @case ('authentication') {
+                <app-auth-editor
+                  [authentication]="authentication()"
+                  (authenticationChange)="setAuthentication($event)"
+                  [inherited]="inheritedAuthentication()"
+                  [inheritedFrom]="authenticationSourceName()"
+                  [collectionPath]="authenticationSourcePath()"
+                >
+                  <app-oauth2-actions
+                    oauth2Actions
+                    [entryPath]="requestPath()"
+                    [authentication]="effectiveAuthentication()"
+                    [revision]="savedRevision()"
+                    [beforeAuthorize]="saveBeforeAuthorize"
+                  />
+                </app-auth-editor>
+              }
+
+              @case ('body') {
+                <div class="override-bar">
+                  <div class="override-switch" role="radiogroup" aria-label="Body version">
+                    <button
+                      type="button"
+                      role="radio"
+                      [class.selected]="bodySource() === 'shared'"
+                      [attr.aria-checked]="bodySource() === 'shared'"
+                      (click)="bodySource.set('shared')"
+                    >
+                      Shared
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      [class.selected]="bodySource() === 'local'"
+                      [attr.aria-checked]="bodySource() === 'local'"
+                      title="Kept on this machine in {{ overrideFileName() }}, which git ignores"
+                      (click)="bodySource.set('local')"
+                    >
+                      Local
+                      @if (bodyDrift().length > 0) {
+                        <span
+                          class="drift-mark"
+                          [attr.aria-label]="
+                            'overridden, ' +
+                            bodyDrift().length +
+                            ' differences with the shared version'
+                          "
+                        >
+                          <app-icon name="alert" [size]="12" />
+                        </span>
+                      } @else if (localBody()) {
+                        <span class="override-dot" aria-label="overridden"></span>
+                      }
+                    </button>
+                  </div>
+                  @if (bodySource() === 'shared' && localBody()) {
+                    <span class="override-note"
+                      >Overridden on this machine: the local version is sent.</span
+                    >
+                    @if (bodyDrift().length > 0) {
+                      <button type="button" class="drift-link" (click)="bodySource.set('local')">
+                        <app-icon name="alert" [size]="12" />
+                        Out of sync
+                      </button>
+                    }
+                  }
+                  @if (bodySource() === 'local' && localBody()) {
+                    <span class="override-note"
+                      >Sent instead of the shared version, never committed.</span
+                    >
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      (click)="removeOverride('body')"
+                    >
+                      Remove local override
+                    </button>
+                  }
+                </div>
+                @if (bodySource() === 'local' && bodyDrift().length > 0) {
+                  <app-drift-notice
+                    [issues]="bodyDrift()"
+                    subject="body"
+                    (compare)="bodySource.set('shared')"
+                  />
+                }
+                @if (bodySource() === 'local' && !localBody()) {
+                  <div class="override-empty">
+                    <p class="panel-note">No local override</p>
+                    <button type="button" class="btn btn-sm" (click)="overrideLocally('body')">
+                      Override locally
+                    </button>
+                  </div>
+                } @else {
+                  <div class="body-panel">
+                    <div class="body-toolbar">
+                      <div class="body-types" role="radiogroup" aria-label="Body type">
+                        @for (option of bodyTypes; track option.type) {
+                          <button
+                            type="button"
+                            role="radio"
+                            [class.selected]="shownBody().Type === option.type"
+                            [attr.aria-checked]="shownBody().Type === option.type"
+                            (click)="selectBodyType(option.type)"
+                          >
+                            {{ option.label }}
+                          </button>
+                        }
+                      </div>
+                      @if (shownBody().Type === BodyType.BodyJSON) {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-ghost"
+                          title="Indent the JSON body"
+                          (click)="formatBody()"
+                        >
+                          <app-icon name="code" [size]="13" />
+                          Format
+                        </button>
+                      }
+                    </div>
+
+                    @if (
+                      shownBody().Type === BodyType.BodyMultipart ||
+                      shownBody().Type === BodyType.BodyBinary
+                    ) {
+                      <p class="panel-note">
+                        Multipart and binary bodies arrive with the HTTP client.
+                      </p>
+                    } @else if (shownBody().Type === BodyType.BodyNone) {
+                      <p class="panel-note">This request sends no body.</p>
+                    } @else if (shownBody().Type === BodyType.BodyFormURLEncoded) {
+                      <div class="entry-list">
+                        @for (field of shownBody().Fields ?? []; track $index) {
+                          <div class="entry-row">
+                            <input
+                              type="checkbox"
+                              [ngModel]="field.Enabled"
+                              (ngModelChange)="updateFormField($index, 'Enabled', $event)"
+                              aria-label="Send this field"
+                            />
+                            <input
+                              class="input mono entry-name"
+                              type="text"
+                              [ngModel]="field.Name"
+                              (ngModelChange)="updateFormField($index, 'Name', $event)"
+                              placeholder="name"
+                              spellcheck="false"
+                            />
+                            <app-variable-input
+                              class="entry-value"
+                              [value]="field.Value"
+                              (valueChange)="updateFormField($index, 'Value', $event)"
+                              placeholder="value"
+                              ariaLabel="Field value"
+                            />
+                            <button
+                              type="button"
+                              class="icon-btn danger"
+                              aria-label="Remove field"
+                              title="Remove field"
+                              (click)="removeFormField($index)"
+                            >
+                              <app-icon name="trash" [size]="14" />
+                            </button>
+                          </div>
+                        } @empty {
+                          <p class="empty-panel">No form field.</p>
+                        }
+
+                        <button type="button" class="add-button" (click)="addFormField()">
+                          <app-icon name="plus" [size]="14" />
+                          Add field
+                        </button>
+                      </div>
+                    } @else {
+                      <app-code-editor
+                        class="body-editor"
+                        [value]="shownBody().Content"
+                        [lang]="bodyLanguage()"
+                        placeholder="Request body — use {{ '{{variables}}' }} anywhere"
+                        (valueChange)="updateBodyContent($event)"
+                      />
+                    }
+                  </div>
+                }
+              }
+
+              @case ('scripts') {
+                <div class="scripts-panel">
+                  <section class="script-field">
+                    <h3 class="field-label">Pre-request script</h3>
+                    <app-code-editor
+                      class="script-editor"
+                      lang="javascript"
+                      scriptKind="pre-request"
+                      [scriptRequests]="scriptRequests()"
+                      [value]="preRequestScript()"
+                      placeholder="request.headers['X-Request-Id'] = 'abc-123';"
+                      (valueChange)="preRequestScript.set($event)"
+                    />
+                  </section>
+
+                  <section class="script-field">
+                    <h3 class="field-label">Post-response script</h3>
+                    <app-code-editor
+                      class="script-editor"
+                      lang="javascript"
+                      scriptKind="post-response"
+                      [value]="postResponseScript()"
+                      placeholder="awake.environment.set('token', response.json().access_token);"
+                      (valueChange)="postResponseScript.set($event)"
+                    />
+                  </section>
+                </div>
+              }
+
+              @case ('history') {
+                <app-request-history
+                  class="history-panel"
+                  [requestPath]="requestPath()"
+                  [refreshKey]="response()"
+                />
+              }
+
+              @case ('documentation') {
+                <div class="form-panel">
+                  <app-documentation-editor
+                    class="field-grow"
+                    [value]="documentation()"
+                    (valueChange)="documentation.set($event)"
+                    placeholder="Describe what this request does, its parameters and expected responses."
+                  />
                 </div>
               }
             }
-
-            @case ('scripts') {
-              <div class="scripts-panel">
-                <section class="script-field">
-                  <h3 class="field-label">Pre-request script</h3>
-                  <app-code-editor
-                    class="script-editor"
-                    lang="javascript"
-                    scriptKind="pre-request"
-                    [scriptRequests]="scriptRequests()"
-                    [value]="preRequestScript()"
-                    placeholder="request.headers['X-Request-Id'] = 'abc-123';"
-                    (valueChange)="preRequestScript.set($event)"
-                  />
-                </section>
-
-                <section class="script-field">
-                  <h3 class="field-label">Post-response script</h3>
-                  <app-code-editor
-                    class="script-editor"
-                    lang="javascript"
-                    scriptKind="post-response"
-                    [value]="postResponseScript()"
-                    placeholder="awake.environment.set('token', response.json().access_token);"
-                    (valueChange)="postResponseScript.set($event)"
-                  />
-                </section>
-              </div>
-            }
-
-            @case ('history') {
-              <app-request-history
-                class="history-panel"
-                [requestPath]="requestPath()"
-                [refreshKey]="response()"
-              />
-            }
-
-            @case ('documentation') {
-              <div class="form-panel">
-                <app-documentation-editor
-                  class="field-grow"
-                  [value]="documentation()"
-                  (valueChange)="documentation.set($event)"
-                  placeholder="Describe what this request does, its parameters and expected responses."
-                />
-              </div>
-            }
-          }
-        }
-      </div>
-    }
-  </div>
-
-  @if (isStreaming() || isSending() || response() || responseError()) {
-    <app-resize-handle
-      [orientation]="layout.editorLayout() === 'side' ? 'vertical' : 'horizontal'"
-      title="Drag to resize, double click to reset"
-      (resize)="resizeResponse($event)"
-      (reset)="layout.setResponseRatio(defaultResponseRatio)"
-    />
-  }
-
-  @if (isStreaming()) {
-    <app-stream-panel
-      [style.flex-basis.%]="layout.responseRatio() * 100"
-      [protocol]="protocol()"
-      [requestPath]="requestPath()"
-      [environmentFileName]="selectedEnvironment()"
-    />
-  } @else if (isSending() || response() || responseError()) {
-    <section class="response-section" [style.flex-basis.%]="layout.responseRatio() * 100">
-      <header class="response-toolbar">
-        <div class="response-summary">
-          @if (isSending()) {
-            <span class="response-meta">Sending request…</span>
-          } @else if (response(); as current) {
-            <span class="status-pill" [attr.data-status]="statusClass(current)">
-              {{ current.Status }}
-            </span>
-            <span class="response-meta">{{ current.DurationMilliseconds }} ms</span>
-            <span class="response-meta">{{ formatSize(current.Size) }}</span>
-            @if (current.Truncated) {
-              <span class="response-warning">truncated</span>
-            }
-            @if (lastRunAt(); as executedAt) {
-              <span class="last-run" title="Last execution, from the history">
-                <span class="last-run-prefix">Last run · </span>{{ lastRunLabel(executedAt) }}
-              </span>
-            }
-          } @else if (sendFailure(); as failure) {
-            <span class="status-pill" data-status="server-error">Failed</span>
-            <span class="response-meta">{{ failure.title }}</span>
           }
         </div>
+      }
+    </div>
 
-        <div class="response-actions">
-          @if (!response() && responseError()) {
-            <button
-              type="button"
-              class="response-close"
-              aria-label="Close"
-              title="Close"
-              (click)="closeResponsePanel()"
-            >
-              <app-icon name="close" [size]="14" />
-            </button>
-          }
+    @if (isStreaming() || isSending() || response() || responseError() || layout.compactEditor()) {
+      <app-resize-handle
+        [orientation]="layout.responsePlacement() === 'side' ? 'vertical' : 'horizontal'"
+        title="Drag to resize, double click to reset"
+        (resize)="resizeResponse($event)"
+        (reset)="layout.setResponseRatio(defaultResponseRatio)"
+      />
+    }
 
-          @if (response()) {
-            <div class="response-tabs">
+    @if (isStreaming()) {
+      <app-stream-panel
+        [style.flex-basis.%]="layout.responseRatio() * 100"
+        [protocol]="protocol()"
+        [requestPath]="requestPath()"
+        [environmentFileName]="selectedEnvironment()"
+      />
+    } @else if (isSending() || response() || responseError()) {
+      <section class="response-section" [style.flex-basis.%]="layout.responseRatio() * 100">
+        <header class="response-toolbar">
+          <div class="response-summary">
+            @if (isSending()) {
+              <span class="response-meta">Sending request…</span>
+            } @else if (response(); as current) {
+              <span class="status-pill" [attr.data-status]="statusClass(current)">
+                {{ current.Status }}
+              </span>
+              <span class="response-meta">{{ current.DurationMilliseconds }} ms</span>
+              <span class="response-meta">{{ formatSize(current.Size) }}</span>
+              @if (current.Truncated) {
+                <span class="response-warning">truncated</span>
+              }
+              @if (lastRunAt(); as executedAt) {
+                <span class="last-run" title="Last execution, from the history">
+                  <span class="last-run-prefix">Last run · </span>{{ lastRunLabel(executedAt) }}
+                </span>
+              }
+            } @else if (sendFailure(); as failure) {
+              <span class="status-pill" data-status="server-error">Failed</span>
+              <span class="response-meta">{{ failure.title }}</span>
+            }
+          </div>
+
+          <div class="response-actions">
+            @if (!response() && responseError()) {
               <button
                 type="button"
-                class="tab"
-                [class.active]="responseTab() === 'body'"
-                (click)="selectResponseTab('body')"
+                class="response-close"
+                aria-label="Close"
+                title="Close"
+                (click)="closeResponsePanel()"
               >
-                Body
+                <app-icon name="close" [size]="14" />
               </button>
-              <button
-                type="button"
-                class="tab"
-                [class.active]="responseTab() === 'headers'"
-                (click)="selectResponseTab('headers')"
-              >
-                Headers
-              </button>
-              @if (hasResponseScripts()) {
+            }
+
+            @if (response()) {
+              <div class="response-tabs">
                 <button
                   type="button"
                   class="tab"
-                  [class.active]="responseTab() === 'scripts'"
-                  (click)="selectResponseTab('scripts')"
+                  [class.active]="responseTab() === 'body'"
+                  (click)="selectResponseTab('body')"
                 >
-                  Scripts
+                  Body
                 </button>
-              }
-            </div>
-
-            <button
-              type="button"
-              class="response-close"
-              aria-label="Close response"
-              title="Close response"
-              (click)="closeResponsePanel()"
-            >
-              <app-icon name="close" [size]="14" />
-            </button>
-          }
-        </div>
-      </header>
-
-      @if (isSending()) {
-        <div class="response-loader" role="status" aria-live="polite">
-          <span class="loader-spinner" aria-hidden="true"></span>
-          <span class="loader-label">Waiting for the response…</span>
-        </div>
-      }
-
-      @if (sendFailure(); as failure) {
-        <div class="send-failure" role="alert">
-          <p class="send-failure-hint">{{ failure.hint }}</p>
-          @if (failure.details) {
-            <details class="send-failure-details">
-              <summary>Technical details</summary>
-              <code>{{ failure.details }}</code>
-            </details>
-          }
-        </div>
-      }
-
-      @if (response(); as current) {
-        @if (current.HistoryWarning) {
-          <p class="editor-message error">{{ current.HistoryWarning }}</p>
-        }
-        @if (responseTab() === 'body') {
-          <div class="response-body-container">
-            @if (responseViewers().length > 0) {
-              <div class="response-view-toggle" role="tablist" aria-label="Response view">
                 <button
                   type="button"
-                  role="tab"
-                  [class.active]="!activeViewer()"
-                  [attr.aria-selected]="!activeViewer()"
-                  (click)="selectedViewer.set(null)"
+                  class="tab"
+                  [class.active]="responseTab() === 'headers'"
+                  (click)="selectResponseTab('headers')"
                 >
-                  Default
+                  Headers
                 </button>
-                @for (viewer of responseViewers(); track viewerKey(viewer)) {
+                @if (hasResponseScripts()) {
                   <button
                     type="button"
-                    role="tab"
-                    [class.active]="activeViewer() === viewer"
-                    [attr.aria-selected]="activeViewer() === viewer"
-                    [title]="'Rendered by the ' + viewer.pluginId + ' plugin'"
-                    (click)="selectedViewer.set(viewerKey(viewer))"
+                    class="tab"
+                    [class.active]="responseTab() === 'scripts'"
+                    (click)="selectResponseTab('scripts')"
                   >
-                    {{ viewer.title }}
+                    Scripts
                   </button>
                 }
               </div>
-            }
-            @if (activeViewer(); as viewer) {
-              <app-plugin-frame
-                class="response-plugin-view"
-                [source]="viewer.url"
-                [pluginId]="viewer.pluginId"
-                [viewId]="viewer.id"
-                kind="response"
-                [data]="viewerData()"
-                [title]="viewer.title"
-              />
-            } @else if (awaitingLargeResponse()) {
-              <div class="large-response">
-                <p>
-                  This response is {{ formatSize(current.Size) }}.
-                  <span>Do you want to display its content?</span>
-                </p>
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [disabled]="isLoadingChunk()"
-                  (click)="displayLargeResponse()"
-                >
-                  {{ isLoadingChunk() ? 'Loading…' : 'Display content' }}
-                </button>
-              </div>
-            } @else if (isImageResponse()) {
-              <div class="response-image">
-                @if (imageUrl(); as source) {
-                  <img [src]="source" alt="Response image" />
-                } @else if (isLoadingImage()) {
-                  <p class="empty-panel">Loading image…</p>
-                } @else if (imageError(); as message) {
-                  <p class="empty-panel">{{ message }}</p>
-                }
-              </div>
-            } @else if (current.Encoding === 'base64') {
-              <p class="empty-panel">Binary response ({{ formatSize(current.Size) }}).</p>
-            } @else {
-              @if (isHtmlResponse()) {
-                <div class="response-view-toggle" role="tablist" aria-label="HTML view">
-                  <button
-                    type="button"
-                    role="tab"
-                    [class.active]="!htmlPreview()"
-                    [attr.aria-selected]="!htmlPreview()"
-                    (click)="htmlPreview.set(false)"
-                  >
-                    Source
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    [class.active]="htmlPreview()"
-                    [attr.aria-selected]="htmlPreview()"
-                    (click)="htmlPreview.set(true)"
-                  >
-                    Preview
-                  </button>
-                </div>
-              }
 
-              @if (isHtmlResponse() && htmlPreview()) {
-                <iframe
-                  class="response-preview"
-                  title="HTML preview"
-                  sandbox=""
-                  referrerpolicy="no-referrer"
-                  [srcdoc]="responseBody()"
-                ></iframe>
-              } @else {
-                <app-code-editor
-                  #responseEditor
-                  class="response-body"
-                  [value]="formattedResponseBody()"
-                  [lang]="responseLanguage()"
-                  [readOnly]="true"
-                />
-              }
-            }
-
-            @if (responseHasMore() && !isImageResponse() && !awaitingLargeResponse()) {
               <button
                 type="button"
-                class="add-button"
-                [disabled]="isLoadingChunk()"
-                (click)="loadMore()"
+                class="response-close"
+                aria-label="Close response"
+                title="Close response"
+                (click)="closeResponsePanel()"
               >
-                {{ isLoadingChunk() ? 'Loading…' : 'Load more' }}
+                <app-icon name="close" [size]="14" />
               </button>
             }
           </div>
-        } @else if (responseTab() === 'headers') {
-          <div class="response-headers">
-            @for (header of headerEntries(current); track header.name) {
-              <div class="response-header-row">
-                <span class="response-header-name">{{ header.name }}</span>
-                <span class="response-header-value">{{ header.value }}</span>
-                <button
-                  type="button"
-                  class="response-header-copy"
-                  [class.copied]="copiedHeader() === header.name"
-                  [attr.aria-label]="'Copy the value of ' + header.name"
-                  [title]="copiedHeader() === header.name ? 'Copied' : 'Copy value'"
-                  (click)="copyHeaderValue(header.name, header.value)"
-                >
-                  <app-icon
-                    [name]="copiedHeader() === header.name ? 'check' : 'copy'"
-                    [size]="13"
-                  />
-                </button>
-              </div>
-            } @empty {
-              <p class="empty-panel">No response headers.</p>
-            }
+        </header>
+
+        @if (isSending()) {
+          <div class="response-loader" role="status" aria-live="polite">
+            <span class="loader-spinner" aria-hidden="true"></span>
+            <span class="loader-label">Waiting for the response…</span>
           </div>
-        } @else {
-          <div class="response-scripts">
-            @for (entry of scriptOutcomes(current); track entry.label) {
-              <article class="script-outcome">
-                <h3>{{ entry.label }}</h3>
-                @if (entry.outcome.Error) {
-                  <p class="editor-message error">{{ entry.outcome.Error }}</p>
-                }
-                @if (entry.outcome.Tests?.length) {
-                  <ul class="script-tests">
-                    @for (test of entry.outcome.Tests; track $index) {
-                      <li [class.failed]="!test.Passed">
-                        <span class="script-test-state">
-                          {{ test.Passed ? 'PASS' : 'FAIL' }}
-                        </span>
-                        <span>{{ test.Name }}</span>
-                        @if (test.Error) {
-                          <span class="script-test-error">{{ test.Error }}</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-                @if (entry.outcome.Logs?.length) {
-                  <pre class="script-logs">{{ entry.outcome.Logs.join('\n') }}</pre>
-                }
-                @if (entry.outcome.EnvironmentError) {
-                  <p class="editor-message error">
-                    Environment not updated: {{ entry.outcome.EnvironmentError }}
-                  </p>
-                } @else if (entry.outcome.EnvironmentChanges?.length) {
-                  <ul class="script-environment">
-                    @for (change of entry.outcome.EnvironmentChanges; track $index) {
-                      <li>
-                        <span class="script-test-state">{{
-                          change.Removed ? 'UNSET' : 'SAVED'
-                        }}</span>
-                        <code>{{ change.Name }}</code>
-                        @if (change.Environment) {
-                          <span
-                            class="script-environment-target"
-                            [title]="change.Environment + '.yaml'"
-                          >
-                            in {{ change.EnvironmentName || change.Environment }}
-                          </span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-                @if (entry.outcome.CollectionError) {
-                  <p class="editor-message error">
-                    Collection not updated: {{ entry.outcome.CollectionError }}
-                  </p>
-                } @else if (entry.outcome.CollectionChanges?.length) {
-                  <ul class="script-environment">
-                    @for (change of entry.outcome.CollectionChanges; track $index) {
-                      <li>
-                        <span class="script-test-state">{{
-                          change.Removed ? 'UNSET' : 'SAVED'
-                        }}</span>
-                        <code>{{ change.Name }}</code>
-                        <span class="script-environment-target">
-                          in {{ change.Local ? 'collection.local.yaml' : 'collection.yaml' }}
-                        </span>
-                        @if (change.Local) {
-                          <span class="script-test-error">this machine only</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-              </article>
+        }
+
+        @if (sendFailure(); as failure) {
+          <div class="send-failure" role="alert">
+            <p class="send-failure-hint">{{ failure.hint }}</p>
+            @if (failure.details) {
+              <details class="send-failure-details">
+                <summary>Technical details</summary>
+                <code>{{ failure.details }}</code>
+              </details>
             }
           </div>
         }
-      }
-    </section>
-  }
+
+        @if (response(); as current) {
+          @if (current.HistoryWarning) {
+            <p class="editor-message error">{{ current.HistoryWarning }}</p>
+          }
+          @if (responseTab() === 'body') {
+            <div class="response-body-container">
+              @if (responseViewers().length > 0) {
+                <div class="response-view-toggle" role="tablist" aria-label="Response view">
+                  <button
+                    type="button"
+                    role="tab"
+                    [class.active]="!activeViewer()"
+                    [attr.aria-selected]="!activeViewer()"
+                    (click)="selectedViewer.set(null)"
+                  >
+                    Default
+                  </button>
+                  @for (viewer of responseViewers(); track viewerKey(viewer)) {
+                    <button
+                      type="button"
+                      role="tab"
+                      [class.active]="activeViewer() === viewer"
+                      [attr.aria-selected]="activeViewer() === viewer"
+                      [title]="'Rendered by the ' + viewer.pluginId + ' plugin'"
+                      (click)="selectedViewer.set(viewerKey(viewer))"
+                    >
+                      {{ viewer.title }}
+                    </button>
+                  }
+                </div>
+              }
+              @if (activeViewer(); as viewer) {
+                <app-plugin-frame
+                  class="response-plugin-view"
+                  [source]="viewer.url"
+                  [pluginId]="viewer.pluginId"
+                  [viewId]="viewer.id"
+                  kind="response"
+                  [data]="viewerData()"
+                  [title]="viewer.title"
+                />
+              } @else if (awaitingLargeResponse()) {
+                <div class="large-response">
+                  <p>
+                    This response is {{ formatSize(current.Size) }}.
+                    <span>Do you want to display its content?</span>
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="isLoadingChunk()"
+                    (click)="displayLargeResponse()"
+                  >
+                    {{ isLoadingChunk() ? 'Loading…' : 'Display content' }}
+                  </button>
+                </div>
+              } @else if (isImageResponse()) {
+                <div class="response-image">
+                  @if (imageUrl(); as source) {
+                    <img [src]="source" alt="Response image" />
+                  } @else if (isLoadingImage()) {
+                    <p class="empty-panel">Loading image…</p>
+                  } @else if (imageError(); as message) {
+                    <p class="empty-panel">{{ message }}</p>
+                  }
+                </div>
+              } @else if (current.Encoding === 'base64') {
+                <p class="empty-panel">Binary response ({{ formatSize(current.Size) }}).</p>
+              } @else {
+                @if (isHtmlResponse()) {
+                  <div class="response-view-toggle" role="tablist" aria-label="HTML view">
+                    <button
+                      type="button"
+                      role="tab"
+                      [class.active]="!htmlPreview()"
+                      [attr.aria-selected]="!htmlPreview()"
+                      (click)="htmlPreview.set(false)"
+                    >
+                      Source
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      [class.active]="htmlPreview()"
+                      [attr.aria-selected]="htmlPreview()"
+                      (click)="htmlPreview.set(true)"
+                    >
+                      Preview
+                    </button>
+                  </div>
+                }
+
+                @if (isHtmlResponse() && htmlPreview()) {
+                  <iframe
+                    class="response-preview"
+                    title="HTML preview"
+                    sandbox=""
+                    referrerpolicy="no-referrer"
+                    [srcdoc]="responseBody()"
+                  ></iframe>
+                } @else {
+                  <app-code-editor
+                    #responseEditor
+                    class="response-body"
+                    [value]="formattedResponseBody()"
+                    [lang]="responseLanguage()"
+                    [readOnly]="true"
+                  />
+                }
+              }
+
+              @if (responseHasMore() && !isImageResponse() && !awaitingLargeResponse()) {
+                <button
+                  type="button"
+                  class="add-button"
+                  [disabled]="isLoadingChunk()"
+                  (click)="loadMore()"
+                >
+                  {{ isLoadingChunk() ? 'Loading…' : 'Load more' }}
+                </button>
+              }
+            </div>
+          } @else if (responseTab() === 'headers') {
+            <div class="response-headers">
+              @for (header of headerEntries(current); track header.name) {
+                <div class="response-header-row">
+                  <span class="response-header-name">{{ header.name }}</span>
+                  <span class="response-header-value">{{ header.value }}</span>
+                  <button
+                    type="button"
+                    class="response-header-copy"
+                    [class.copied]="copiedHeader() === header.name"
+                    [attr.aria-label]="'Copy the value of ' + header.name"
+                    [title]="copiedHeader() === header.name ? 'Copied' : 'Copy value'"
+                    (click)="copyHeaderValue(header.name, header.value)"
+                  >
+                    <app-icon
+                      [name]="copiedHeader() === header.name ? 'check' : 'copy'"
+                      [size]="13"
+                    />
+                  </button>
+                </div>
+              } @empty {
+                <p class="empty-panel">No response headers.</p>
+              }
+            </div>
+          } @else {
+            <div class="response-scripts">
+              @for (entry of scriptOutcomes(current); track entry.label) {
+                <article class="script-outcome">
+                  <h3>{{ entry.label }}</h3>
+                  @if (entry.outcome.Error) {
+                    <p class="editor-message error">{{ entry.outcome.Error }}</p>
+                  }
+                  @if (entry.outcome.Tests?.length) {
+                    <ul class="script-tests">
+                      @for (test of entry.outcome.Tests; track $index) {
+                        <li [class.failed]="!test.Passed">
+                          <span class="script-test-state">
+                            {{ test.Passed ? 'PASS' : 'FAIL' }}
+                          </span>
+                          <span>{{ test.Name }}</span>
+                          @if (test.Error) {
+                            <span class="script-test-error">{{ test.Error }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (entry.outcome.Logs?.length) {
+                    <pre class="script-logs">{{ entry.outcome.Logs.join('\n') }}</pre>
+                  }
+                  @if (entry.outcome.EnvironmentError) {
+                    <p class="editor-message error">
+                      Environment not updated: {{ entry.outcome.EnvironmentError }}
+                    </p>
+                  } @else if (entry.outcome.EnvironmentChanges?.length) {
+                    <ul class="script-environment">
+                      @for (change of entry.outcome.EnvironmentChanges; track $index) {
+                        <li>
+                          <span class="script-test-state">{{
+                            change.Removed ? 'UNSET' : 'SAVED'
+                          }}</span>
+                          <code>{{ change.Name }}</code>
+                          @if (change.Environment) {
+                            <span
+                              class="script-environment-target"
+                              [title]="change.Environment + '.yaml'"
+                            >
+                              in {{ change.EnvironmentName || change.Environment }}
+                            </span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (entry.outcome.CollectionError) {
+                    <p class="editor-message error">
+                      Collection not updated: {{ entry.outcome.CollectionError }}
+                    </p>
+                  } @else if (entry.outcome.CollectionChanges?.length) {
+                    <ul class="script-environment">
+                      @for (change of entry.outcome.CollectionChanges; track $index) {
+                        <li>
+                          <span class="script-test-state">{{
+                            change.Removed ? 'UNSET' : 'SAVED'
+                          }}</span>
+                          <code>{{ change.Name }}</code>
+                          <span class="script-environment-target">
+                            in {{ change.Local ? 'collection.local.yaml' : 'collection.yaml' }}
+                          </span>
+                          @if (change.Local) {
+                            <span class="script-test-error">this machine only</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </article>
+              }
+            </div>
+          }
+        }
+      </section>
+    } @else if (layout.compactEditor()) {
+      <section
+        class="response-section response-empty"
+        [style.flex-basis.%]="layout.responseRatio() * 100"
+      >
+        <app-icon name="send" [size]="44" />
+        <p>Send the request to see the response here.</p>
+      </section>
+    }
+  </div>
 </section>
+
+<ng-template #urlRow>
+  <div class="url-row">
+    <div class="url-bar">
+      <div class="kind-picker">
+        <button
+          type="button"
+          class="kind-button"
+          [attr.data-method]="protocol() === Protocol.ProtocolHTTP ? method() : null"
+          [attr.data-protocol]="protocol()"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="isKindMenuOpen()"
+          title="Method and protocol"
+          (click)="toggleKindMenu($event)"
+        >
+          {{ kindLabel() }}
+          <app-icon name="chevron-down" [size]="12" />
+        </button>
+        @if (isKindMenuOpen()) {
+          <div class="kind-menu" role="menu" (click)="$event.stopPropagation()">
+            <p class="kind-menu-title">HTTP</p>
+            <div class="kind-menu-methods">
+              @for (httpMethod of httpMethods; track httpMethod) {
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  class="method-option"
+                  [attr.data-method]="httpMethod"
+                  [class.current]="protocol() === Protocol.ProtocolHTTP && method() === httpMethod"
+                  (click)="chooseMethod(httpMethod)"
+                >
+                  {{ httpMethod }}
+                </button>
+              }
+            </div>
+            <p class="kind-menu-title">Streaming</p>
+            <button
+              type="button"
+              role="menuitemradio"
+              class="stream-option"
+              [class.current]="protocol() === Protocol.ProtocolSSE"
+              (click)="chooseProtocol(Protocol.ProtocolSSE)"
+            >
+              <app-icon name="layers" [size]="14" />
+              <span><strong>Server-sent events</strong> {{ method() }} stream</span>
+            </button>
+            <button
+              type="button"
+              role="menuitemradio"
+              class="stream-option"
+              [class.current]="protocol() === Protocol.ProtocolWebSocket"
+              (click)="chooseProtocol(Protocol.ProtocolWebSocket)"
+            >
+              <app-icon name="switch" [size]="14" />
+              <span><strong>WebSocket</strong> two-way socket</span>
+            </button>
+          </div>
+        }
+      </div>
+
+      <app-variable-input
+        class="url-input"
+        [bare]="true"
+        [url]="true"
+        [multiline]="true"
+        [resizable]="true"
+        [height]="layout.urlHeight()"
+        [value]="urlInput()"
+        (valueChange)="updateUrl($event)"
+        (heightChange)="layout.setUrlHeight($event)"
+        (resetHeight)="layout.resetUrlHeight()"
+        placeholder="https://api.example.com/users"
+        ariaLabel="Request URL"
+      />
+      @if (missingVariables(); as missing) {
+        <a class="variable-warning" routerLink="/workspace/environments" [title]="missing.title">
+          <app-icon name="alert" [size]="13" />
+          {{ missing.label }}
+        </a>
+      }
+      @if (layout.compactEditor()) {
+        <div class="url-actions">
+          <div class="copy-as-picker">
+            <button
+              type="button"
+              class="icon-btn"
+              title="Copy the request as…"
+              aria-label="Copy the request as"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="isCopyMenuOpen()"
+              [disabled]="isLoading()"
+              (click)="toggleCopyMenu($event)"
+            >
+              <app-icon name="code" [size]="15" />
+            </button>
+            <ng-container *ngTemplateOutlet="copyMenu" />
+          </div>
+          <button
+            type="button"
+            class="icon-btn save-icon"
+            [class.dirty]="isDirty()"
+            [disabled]="!isDirty() || isSaving()"
+            (click)="save()"
+            [title]="(isDirty() ? 'Save request' : 'Saved') + ' (' + shortcuts.key('S') + ')'"
+            aria-label="Save request"
+          >
+            <app-icon name="save" [size]="15" />
+          </button>
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary send-button"
+      [disabled]="isLoading() || isSending()"
+      (click)="send()"
+      [title]="'Send request (' + shortcuts.key(shortcuts.enter) + ')'"
+    >
+      <app-icon name="send" [size]="14" />
+      {{ sendLabel() }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #copyMenu>
+  @if (isCopyMenuOpen()) {
+    <div class="copy-as-menu" role="menu" (click)="$event.stopPropagation()">
+      <p class="kind-menu-title">Copy as</p>
+      <button type="button" role="menuitem" class="stream-option" (click)="copyAsCurl()">
+        <app-icon name="code" [size]="14" />
+        <span><strong>cURL</strong> with headers and body</span>
+      </button>
+    </div>
+  }
+</ng-template>

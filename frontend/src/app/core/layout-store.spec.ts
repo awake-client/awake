@@ -38,3 +38,21 @@ describe('LayoutStore URL height', () => {
     expect(JSON.parse(localStorage.getItem('awake.layout') ?? '{}').urlHeight).toBeNull();
   });
 });
+
+describe('LayoutStore compact editor', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('puts the response beside the request while compact, and remembers it', () => {
+    const store = TestBed.inject(LayoutStore);
+    expect(store.compactEditor()).toBe(false);
+    expect(store.responsePlacement()).toBe('stacked');
+
+    store.setCompactEditor(true);
+    expect(store.responsePlacement()).toBe('side');
+    expect(store.editorLayout()).toBe('stacked');
+    expect(JSON.parse(localStorage.getItem('awake.layout') ?? '{}').compactEditor).toBe(true);
+
+    store.setCompactEditor(false);
+    expect(store.responsePlacement()).toBe('stacked');
+  });
+});

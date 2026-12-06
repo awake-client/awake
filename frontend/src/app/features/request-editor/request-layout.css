@@ -22,6 +22,101 @@
   border-left: 1px solid var(--color-border);
 }
 
+/* The panes wrapper only lays them out in the compact editor. */
+.editor-panes {
+  display: contents;
+}
+
+/* Compact editor, for small screens ------------------------------------------ */
+
+/* One header across the editor: method, URL, copy and save, then Send. The
+   request and the response sit side by side below it, with underlined tabs. */
+.request-editor.compact {
+  flex-direction: column;
+}
+
+.request-editor.compact .editor-panes {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+}
+
+.compact-toolbar {
+  padding: 12px 16px 4px;
+}
+
+.url-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  height: 36px;
+  padding: 0 6px 0 2px;
+}
+
+.save-icon.dirty {
+  color: var(--color-accent);
+}
+
+.request-editor.compact .request-section {
+  min-width: 320px;
+}
+
+.request-editor.compact .response-section,
+.request-editor.compact app-stream-panel {
+  min-width: min(320px, calc(100% - 320px));
+  max-width: calc(100% - 320px);
+}
+
+.request-editor.compact .tabs {
+  gap: 20px;
+  margin: 0 16px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  max-width: calc(100% - 32px);
+}
+
+/* Only the request tabs: the response keeps its own, smaller ones. */
+.request-editor.compact .tabs .tab {
+  height: 36px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+.request-editor.compact .tabs .tab.active {
+  background: transparent;
+  color: var(--color-text-strong);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.request-editor.compact .tab-panel {
+  padding: 14px 16px;
+}
+
+/* Before the first send, the response pane says what it is for. */
+.response-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.response-empty app-icon {
+  opacity: 0.5;
+}
+
+.response-empty p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 /* Body ---------------------------------------------------------------------- */
 
 .body-panel {
