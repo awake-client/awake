@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A guided setup on first launch: it picks the appearance, creates the first
+  workspace in a suggested folder (with a git repository and an optional
+  remote) or clones a team workspace, then offers to import collections.
+  Bruno and Postman are detected on the computer; the Bruno collections
+  opened recently are listed, ready to import, and Postman collections and
+  environments are downloaded with an API key that is used once and never
+  saved. The workspace picker links back to the setup.
+
+### Fixed
+
+- The sync status in the footer read "now ago"; it now reads "Just now",
+  then "5 min ago".
+
 ## [0.11.1] - 2026-12-06
 
 ### Added
