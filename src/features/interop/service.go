@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -54,14 +55,16 @@ type Source interface {
 
 // Service imports and exports workspace collections.
 type Service struct {
-	writer  Writer
-	source  Source
-	plugins PluginFormats
+	writer    Writer
+	source    Source
+	plugins   PluginFormats
+	postman   postmanAPI
+	discovery discoveryLocations
 }
 
 // NewService returns an interop service backed by writer and source.
 func NewService(writer Writer, source Source) *Service {
-	return &Service{writer: writer, source: source}
+	return &Service{writer: writer, source: source, postman: defaultPostmanAPI()}
 }
 
 // Import reads an OpenAPI, Postman or Bruno document and writes it into the
@@ -77,6 +80,12 @@ func (service *Service) Import(workspaceRoot string, sourcePath string, format F
 	if err != nil {
 		return ImportResult{}, err
 	}
+	return service.writeCollections(workspaceRoot, collections)
+}
+
+// writeCollections writes parsed collections into the collections of a
+// workspace. A collection that already exists receives the new requests.
+func (service *Service) writeCollections(workspaceRoot string, collections []Collection) (ImportResult, error) {
 	if len(collections) == 0 {
 		return ImportResult{}, ErrEmptyCollection
 	}
@@ -270,7 +279,7 @@ func (service *Service) writeEnvironments(workspaceRoot string, collectionPath s
 
 		err := service.writer.CreateEnvironment(workspaceRoot, collectionPath, fileName, cleaned)
 		if errors.Is(err, os.ErrExist) {
-			warnings = append(warnings, fmt.Sprintf("environment %s: %s/environments/%s.yaml already exists and was kept", environment.Name, collectionPath, fileName))
+			warnings = append(warnings, fmt.Sprintf("environment %s: %s already exists and was kept", environment.Name, path.Join(collectionPath, "environments", fileName+".yaml")))
 			continue
 		}
 		if err != nil {

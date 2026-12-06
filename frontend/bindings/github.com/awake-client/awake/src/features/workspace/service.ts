@@ -30,6 +30,23 @@ export function Open(rootPath: string): $CancellablePromise<$models.Configuratio
 }
 
 /**
+ * OpenOrCreate opens the workspace in rootPath, or creates one there when the
+ * folder has none, as in a repository cloned before it held a workspace.
+ */
+export function OpenOrCreate(rootPath: string, options: $models.CreateOptions): $CancellablePromise<$models.Configuration> {
+    return $Call.ByID(4094294602, rootPath, options);
+}
+
+/**
+ * SuggestLocation proposes a folder for a new workspace named name: a
+ * folder of Documents/Awake, or of Awake in the home folder when there is no
+ * Documents folder. The folder is free: it does not exist or is empty.
+ */
+export function SuggestLocation(name: string): $CancellablePromise<string> {
+    return $Call.ByID(1941862192, name);
+}
+
+/**
  * UpdateColor stores the color of the workspace in awake.yaml.
  */
 export function UpdateColor(rootPath: string, color: string): $CancellablePromise<$models.Configuration> {

@@ -15,6 +15,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * DetectApplications looks for Bruno and Postman on this computer, and for
+ * the Bruno collections opened recently. It only reads: nothing is imported.
+ */
+export function DetectApplications(): $CancellablePromise<$models.DetectedApplications> {
+    return $Call.ByID(2106141867);
+}
+
+/**
  * Export writes the workspace collections to destinationPath. OpenAPI and
  * Postman produce one file, or one file per collection when options asks for
  * it; Bruno produces a directory. Postman and Bruno also write the
@@ -30,6 +38,24 @@ export function Export(workspaceRoot: string, destinationPath: string, format: $
  */
 export function Import(workspaceRoot: string, sourcePath: string, format: $models.Format): $CancellablePromise<$models.ImportResult> {
     return $Call.ByID(3594296730, workspaceRoot, sourcePath, format);
+}
+
+/**
+ * ImportFromPostman downloads collections of a Postman account and writes
+ * them into a workspace. With withEnvironments, the environments of the
+ * account become environments of the workspace, as they are in Postman:
+ * secret values stay out of the files.
+ */
+export function ImportFromPostman(workspaceRoot: string, apiKey: string, collectionIDs: string[] | null, withEnvironments: boolean): $CancellablePromise<$models.ImportResult> {
+    return $Call.ByID(1903823636, workspaceRoot, apiKey, collectionIDs, withEnvironments);
+}
+
+/**
+ * ListPostmanCollections lists the collections an API key gives access to.
+ * The key is only used for this call: Awake does not keep it.
+ */
+export function ListPostmanCollections(apiKey: string): $CancellablePromise<$models.PostmanCloudCollection[] | null> {
+    return $Call.ByID(4109139468, apiKey);
 }
 
 /**

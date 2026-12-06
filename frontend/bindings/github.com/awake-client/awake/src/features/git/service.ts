@@ -15,6 +15,15 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * Clone copies the repository at url into directory, which must not exist
+ * or be empty. Credentials come from the git configuration of the computer,
+ * as for a clone in a terminal.
+ */
+export function Clone(url: string, directory: string): $CancellablePromise<void> {
+    return $Call.ByID(2086956405, url, directory);
+}
+
+/**
  * Commit stages every change and creates a commit.
  */
 export function Commit(workspaceRoot: string, message: string): $CancellablePromise<string> {

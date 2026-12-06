@@ -11,9 +11,13 @@ export {
 } from "./models.js";
 
 export type {
+    DetectedApplication,
+    DetectedApplications,
+    DetectedCollection,
     ExportOptions,
     ExportResult,
     ImportResult,
     PluginFormat,
-    PluginFormatList
+    PluginFormatList,
+    PostmanCloudCollection
 } from "./models.js";
