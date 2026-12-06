@@ -36,19 +36,6 @@
   white-space: nowrap;
 }
 
-.dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-text-subtle);
-}
-
-.picker.active .dot {
-  background: var(--color-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 22%, transparent);
-}
-
 .menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -252,11 +239,6 @@ hr {
 .picker.active[data-color] {
   background: color-mix(in srgb, var(--entity-color) 15%, transparent);
   color: var(--entity-color);
-}
-
-.picker.active[data-color] .dot {
-  background: var(--entity-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--entity-color) 24%, transparent);
 }
 
 .option-dot {

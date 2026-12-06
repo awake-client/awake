@@ -41,7 +41,6 @@ import {
       (click)="toggle()"
       (keydown)="handleKeydown($event)"
     >
-      <span class="dot" aria-hidden="true"></span>
       <span class="label">{{ selectedLabel() }}</span>
       <app-icon name="chevron-down" [size]="12" />
     </button>
