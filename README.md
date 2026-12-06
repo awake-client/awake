@@ -44,10 +44,23 @@ The script downloads the latest release, verifies its SHA-256 checksum, installs
 `curl -fsSL .../install.sh | sh -s -- --help` for details.
 
 Awake needs GTK4 and WebKitGTK 6.0 on Linux (Ubuntu 24.04+, Debian 13+ or
-equivalent). macOS builds are ad-hoc signed, so the installer clears the
-quarantine flag to let Gatekeeper run them.
+equivalent).
 
-Windows and manual downloads are available from
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/awake-client/awake/main/install.ps1 | iex
+```
+
+The script downloads the latest release, verifies its SHA-256 checksum and
+installs `awake.exe` into `%LOCALAPPDATA%\Programs\Awake`, with a Start menu
+shortcut and the folder on your user PATH. No administrator rights are needed,
+and Awake can update itself there. It takes `-Version`, `-Dir`, `-NoPath`,
+`-NoShortcut` and `-Uninstall`; pass them through a script block:
+`& ([scriptblock]::Create((irm .../install.ps1))) -Help`. Awake needs Microsoft
+Edge WebView2, included in Windows 11 and up-to-date Windows 10.
+
+Manual downloads are available from
 [Releases](https://github.com/awake-client/awake/releases). On macOS, open
 `awake-darwin-arm64.dmg` (Apple silicon) or `awake-darwin-amd64.dmg` (Intel)
 and drag Awake to Applications. The build is ad-hoc signed, not notarized: if
