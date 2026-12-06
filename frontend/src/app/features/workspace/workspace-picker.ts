@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import * as WorkspaceService from '@bindings/github.com/awake-client/awake/src/features/workspace/service';
 import {
   Configuration,
@@ -10,12 +10,13 @@ import {
 import { chooseDirectory } from '@core/dialogs';
 import { UpdateStore } from '@core/update-store';
 import { RecentWorkspace, WorkspaceStore } from '@core/workspace-store';
+import { isFirstLaunch } from '@features/setup/setup-state';
 import { Icon } from '@shared/icon';
 import { formatVersion } from '@shared/version-label';
 
 @Component({
   selector: 'app-workspace-picker',
-  imports: [FormsModule, Icon],
+  imports: [FormsModule, Icon, RouterLink],
   templateUrl: './workspace-picker.html',
   styleUrl: './workspace-picker.css',
 })
@@ -38,6 +39,9 @@ export class WorkspacePicker {
   async ngOnInit(): Promise<void> {
     const stored = this.workspaceStore.workspace();
     if (!stored) {
+      if (isFirstLaunch(this.recent().length > 0)) {
+        await this.router.navigate(['/setup']);
+      }
       return;
     }
 

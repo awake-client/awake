@@ -9,6 +9,11 @@ export const routes: Routes = [
       import('@features/workspace/workspace-picker').then((module) => module.WorkspacePicker),
   },
   {
+    path: 'setup',
+    loadComponent: () =>
+      import('@features/setup/first-run-setup').then((module) => module.FirstRunSetup),
+  },
+  {
     path: 'workspace',
     canActivate: [workspaceOpenGuard],
     loadComponent: () =>
