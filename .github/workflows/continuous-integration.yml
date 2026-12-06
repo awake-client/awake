@@ -17,6 +17,12 @@ jobs:
           cache: true
       - name: Check installer syntax
         run: sh -n install.sh
+      - name: Check Windows installer syntax
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
       - run: go test ./src/...
 
   frontend:
