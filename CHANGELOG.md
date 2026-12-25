@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opened recently are listed, ready to import, and Postman collections and
   environments are downloaded with an API key that is used once and never
   saved. The workspace picker links back to the setup.
+- Hovering the response time shows the network time, split between the headers
+  and the body, and the time Awake took to deserialize the body.
 
 ### Fixed
 
