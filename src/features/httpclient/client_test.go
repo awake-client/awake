@@ -307,6 +307,32 @@ func TestSendStoresLargeBodyAndReadsItInChunks(t *testing.T) {
 	}
 }
 
+func TestSendMeasuresTheBodyDownloadApartFromTheHeaders(t *testing.T) {
+	const bodyDelay = 100 * time.Millisecond
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.WriteHeader(http.StatusOK)
+		writer.(http.Flusher).Flush()
+		time.Sleep(bodyDelay)
+		_, _ = writer.Write([]byte("late"))
+	}))
+	defer server.Close()
+
+	service := newTestService(t, fakeSource{
+		request: domain.Request{Name: "Slow body", Method: domain.MethodGet, URL: server.URL},
+	})
+
+	response, err := service.Send(t.TempDir(), "collections/slow.yaml", "")
+	if err != nil {
+		t.Fatalf("send request: %v", err)
+	}
+	defer service.Close(response.ID)
+
+	// The client may see the headers slightly after the server flushed them.
+	if minimum := (bodyDelay / 2).Milliseconds(); response.DownloadMilliseconds < minimum {
+		t.Errorf("expected a download of at least %d ms, got %d", minimum, response.DownloadMilliseconds)
+	}
+}
+
 func TestSendEncodesBinaryResponseAsBase64(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "application/octet-stream")

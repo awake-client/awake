@@ -589,11 +589,13 @@ func (service *Service) captureResponse(httpResponse *http.Response, duration ti
 		}
 	}()
 
+	downloadStartedAt := time.Now()
 	limitedReader := io.LimitReader(httpResponse.Body, MaximumBodySize+1)
 	written, err := io.Copy(temporaryFile, limitedReader)
 	if err != nil {
 		return Response{}, fmt.Errorf("read response body: %w", err)
 	}
+	downloadDuration := time.Since(downloadStartedAt)
 
 	truncated := written > MaximumBodySize
 	if truncated {
@@ -631,6 +633,7 @@ func (service *Service) captureResponse(httpResponse *http.Response, duration ti
 		Status:               httpResponse.Status,
 		Headers:              httpResponse.Header,
 		DurationMilliseconds: duration.Milliseconds(),
+		DownloadMilliseconds: downloadDuration.Milliseconds(),
 		Size:                 written,
 		ContentType:          contentType,
 		Preview:              encodeBytes(preview, encoding),

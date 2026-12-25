@@ -62,6 +62,7 @@ import { CodeEditor, CodeLanguage, prettyJson } from '@shared/code-editor';
 import { DocumentationEditor } from '@shared/documentation-editor';
 import { DriftNotice } from './drift-notice';
 import { bodyDrift, parameterDrift } from './override-drift';
+import { describeResponseTiming } from './response-timing';
 import { describeSendFailure } from './send-failure';
 import { looksLikeMarkup, prettyMarkup } from '@shared/markup-format';
 import { ResizeHandle } from '@shared/resize-handle';
@@ -598,20 +599,40 @@ export class RequestEditor {
   });
 
   /** The response body, indented when it is JSON, XML or HTML. */
-  protected readonly formattedResponseBody = computed(() => {
-    const body = this.responseBody();
-    switch (this.responseLanguage()) {
-      case 'json':
-        return prettyJson(body);
-      case 'xml':
-        return prettyMarkup(body);
-      default:
-        return body;
-    }
-  });
+  protected readonly formattedResponseBody = computed(() => this.responseFormatting().text);
+
+  /** The formatted body, with the time Awake took to parse and indent it. */
+  private readonly responseFormatting = computed<{ text: string; milliseconds: number | null }>(
+    () => {
+      const body = this.responseBody();
+      const language = this.responseLanguage();
+      if (language !== 'json' && language !== 'xml') {
+        return { text: body, milliseconds: null };
+      }
+      const startedAt = performance.now();
+      const text = language === 'json' ? prettyJson(body) : prettyMarkup(body);
+      return { text, milliseconds: performance.now() - startedAt };
+    },
+  );
 
   /** Set when the response shown is the last run read from the history. */
   protected readonly lastRunAt = signal<string | null>(null);
+
+  /** Breakdown of the response time, shown when hovering it. */
+  protected readonly responseTiming = computed(() => {
+    const response = this.response();
+    if (!response) {
+      return '';
+    }
+    // Binary and partly loaded bodies are not parsed as a whole.
+    const isParsed = response.Encoding === 'utf-8' && !this.responseHasMore();
+    return describeResponseTiming({
+      headersMilliseconds: response.DurationMilliseconds,
+      // The history does not keep the download time.
+      downloadMilliseconds: this.lastRunAt() ? null : response.DownloadMilliseconds,
+      deserializationMilliseconds: isParsed ? this.responseFormatting().milliseconds : null,
+    });
+  });
 
   protected readonly isKindMenuOpen = signal(false);
   protected readonly isCopyMenuOpen = signal(false);
@@ -1324,6 +1345,7 @@ export class RequestEditor {
         Status: `${entry.StatusCode} ${STATUS_TEXTS[entry.StatusCode] ?? ''}`.trim(),
         Headers: exchange.ResponseHeaders,
         DurationMilliseconds: entry.DurationMilliseconds,
+        DownloadMilliseconds: 0,
         Size: entry.SizeBytes,
         ContentType: exchange.ResponseHeaders?.['Content-Type']?.[0] ?? '',
         Preview: exchange.ResponseBody,

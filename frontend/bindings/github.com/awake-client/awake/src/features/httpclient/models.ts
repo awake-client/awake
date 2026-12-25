@@ -43,7 +43,17 @@ export interface Response {
     "StatusCode": number;
     "Status": string;
     "Headers": { [_ in string]?: string[] | null } | null;
+
+    /**
+     * DurationMilliseconds runs from sending the request to receiving the
+     * response headers.
+     */
     "DurationMilliseconds": number;
+
+    /**
+     * DownloadMilliseconds is the time spent reading the body after them.
+     */
+    "DownloadMilliseconds": number;
     "Size": number;
     "ContentType": string;
     "Preview": string;

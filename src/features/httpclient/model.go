@@ -37,11 +37,15 @@ var (
 // Response describes an exchange. The body itself stays on disk and is read
 // through chunks, so a large payload never crosses the bridge at once.
 type Response struct {
-	ID                   string
-	StatusCode           int
-	Status               string
-	Headers              map[string][]string
+	ID         string
+	StatusCode int
+	Status     string
+	Headers    map[string][]string
+	// DurationMilliseconds runs from sending the request to receiving the
+	// response headers.
 	DurationMilliseconds int64
+	// DownloadMilliseconds is the time spent reading the body after them.
+	DownloadMilliseconds int64
 	Size                 int64
 	ContentType          string
 	Preview              string
