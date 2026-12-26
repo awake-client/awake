@@ -238,6 +238,14 @@
   margin-left: auto;
 }
 
+/* On the accent, danger or dimmed row, the muted grey of a key is unreadable:
+   it takes the color of the label instead. */
+.menu-item:hover:not(:disabled) kbd,
+.menu-item:disabled kbd {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  color: inherit;
+}
+
 .menu-item.danger {
   color: var(--color-danger);
 }

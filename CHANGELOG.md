@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The sync status in the footer read "now ago"; it now reads "Just now",
   then "5 min ago".
+- The shortcuts in the collection menu were hard to read on the highlighted
+  and disabled entries.
 
 ## [0.11.1] - 2026-12-06
 
