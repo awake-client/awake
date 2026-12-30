@@ -29,6 +29,9 @@ func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, env
 	if err != nil {
 		return "", err
 	}
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, false); err != nil {
+		return "", err
+	}
 	layers := variables.Maps(labeledLayers)
 
 	// The environment may choose the authentication of the request, as for
@@ -37,6 +40,9 @@ func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, env
 		return "", err
 	}
 	layers, _ = service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, false); err != nil {
+		return "", err
+	}
 
 	oauth2Token, err := service.oauth2Token(workspaceRoot, requestPath, environmentFileName, request, layers)
 	if err != nil {

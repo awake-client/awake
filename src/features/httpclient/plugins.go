@@ -28,6 +28,8 @@ var ErrPluginsUnavailable = errors.New("httpclient: plugins cannot run in this b
 type PluginHost interface {
 	BeforeRequest(workspaceRoot string, request *domain.Request, variables map[string]string, secretNames []string) []string
 	AfterResponse(workspaceRoot string, request domain.Request, response domain.ScriptResponse, variables map[string]string, secretNames []string) []string
+	// HooksReadSecrets reports whether a hook may read any keychain variable.
+	HooksReadSecrets(workspaceRoot string) bool
 	// DynamicValues computes the {{$name}} placeholders plugins provide,
 	// leaving out the names none of them knows.
 	DynamicValues(workspaceRoot string, names []string) (map[string]string, []string, error)
@@ -57,7 +59,7 @@ func (service *Service) runPluginsBeforeRequest(
 	}
 	merged := mergeLayers(layers)
 	before := maps.Clone(merged)
-	logs := service.plugins.BeforeRequest(workspaceRoot, request, merged, secretNames(labeledLayers))
+	logs := service.plugins.BeforeRequest(workspaceRoot, request, merged, variables.SecretNames(labeledLayers))
 	return withChangedValues(layers, before, merged), logs
 }
 
@@ -75,7 +77,7 @@ func (service *Service) runPluginsAfterResponse(
 	}
 	merged := mergeLayers(layers)
 	before := maps.Clone(merged)
-	logs := service.plugins.AfterResponse(workspaceRoot, request, scriptResponse(response), merged, secretNames(labeledLayers))
+	logs := service.plugins.AfterResponse(workspaceRoot, request, scriptResponse(response), merged, variables.SecretNames(labeledLayers))
 	return withChangedValues(layers, before, merged), logs
 }
 
@@ -144,22 +146,7 @@ func (service *Service) buildRequest(
 	return httpRequest, logs, nil
 }
 
-// secretNames lists the variables read from the keychain, which plugins only
-// see with the secrets permission.
-func secretNames(labeledLayers []variables.Layer) []string {
-	names := []string{}
-	for _, layer := range labeledLayers {
-		if !layer.Secret {
-			continue
-		}
-		for name := range layer.Values {
-			names = append(names, name)
-		}
-	}
-	return names
-}
-
-// secretValues returns the variables whose value comes from the keychain: the
+// secretValues returns the loaded variables whose value comes from the keychain: the
 // ones a secret layer sets and no later layer overrides.
 func secretValues(labeledLayers []variables.Layer) map[string]string {
 	values := map[string]string{}

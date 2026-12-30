@@ -125,6 +125,9 @@ func (service *Service) OpenStream(workspaceRoot string, requestPath string, env
 	if err != nil {
 		return Stream{}, err
 	}
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+		return Stream{}, err
+	}
 	layers := variables.Maps(labeledLayers)
 
 	if err := applyEnvironmentAuthentication(&request, layers); err != nil {
@@ -142,6 +145,9 @@ func (service *Service) OpenStream(workspaceRoot string, requestPath string, env
 		sendOptions{chain: []string{requestPath}},
 	)
 	service.saveEnvironmentChanges(workspaceRoot, requestPath, environmentFileName, &preRequestOutcome)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+		return Stream{}, err
+	}
 	layers, dynamicLogs, err := service.addPluginDynamicValues(workspaceRoot, request, layers)
 	if err != nil {
 		return Stream{}, err

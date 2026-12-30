@@ -39,6 +39,10 @@ func (service *Service) ResolveVariables(workspaceRoot string, requestPath strin
 	if err != nil {
 		return nil, err
 	}
+	// Reading every secret tells which ones have a value.
+	if err := variables.LoadSecrets(layers, variables.AllSecrets); err != nil {
+		return nil, err
+	}
 
 	merged := make(map[string]ResolvedVariable)
 	for _, layer := range layers {

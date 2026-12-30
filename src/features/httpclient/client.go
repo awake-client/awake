@@ -200,6 +200,9 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 	if err != nil {
 		return Response{}, err
 	}
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+		return Response{}, err
+	}
 	layers := variables.Maps(labeledLayers)
 
 	// The environment may choose the authentication of the request; the
@@ -213,6 +216,9 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 	layers, preRequestOutcome := service.runPreRequest(workspaceRoot, requestPath, environmentFileName, &request, layers, environments, options)
 	service.saveEnvironmentChanges(workspaceRoot, requestPath, environmentFileName, &preRequestOutcome)
 	service.saveCollectionChanges(workspaceRoot, requestPath, &preRequestOutcome)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+		return Response{}, err
+	}
 	layers, dynamicLogs, err := service.addPluginDynamicValues(workspaceRoot, request, layers)
 	if err != nil {
 		return Response{}, err
@@ -496,6 +502,9 @@ func (environments scriptEnvironments) ResolveEnvironment(name string) (domain.S
 	}
 	layers, err := environments.service.source.LoadVariableLayers(environments.workspaceRoot, environments.requestPath, fileName)
 	if err != nil {
+		return domain.ScriptEnvironment{}, err
+	}
+	if err := variables.LoadSecrets(layers, variables.AllSecrets); err != nil {
 		return domain.ScriptEnvironment{}, err
 	}
 	return domain.ScriptEnvironment{

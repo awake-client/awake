@@ -207,11 +207,17 @@ type fakePluginHost struct {
 	dynamicNames        []string
 	usedSecrets         []string
 	baseURL             string
+	hooksReadSecrets    bool
+	// addedHeader is the value of a header the hook adds.
+	addedHeader string
 }
 
 func (host *fakePluginHost) BeforeRequest(_ string, request *domain.Request, values map[string]string, secretNames []string) []string {
 	host.secretNames = secretNames
 	request.Headers = append(request.Headers, domain.Header{Name: "X-Hook", Value: "before", Enabled: true})
+	if host.addedHeader != "" {
+		request.Headers = append(request.Headers, domain.Header{Name: "X-Added", Value: host.addedHeader, Enabled: true})
+	}
 	if host.baseURL != "" {
 		values["baseUrl"] = host.baseURL
 	}
@@ -220,6 +226,10 @@ func (host *fakePluginHost) BeforeRequest(_ string, request *domain.Request, val
 
 func (host *fakePluginHost) AfterResponse(_ string, _ domain.Request, response domain.ScriptResponse, _ map[string]string, _ []string) []string {
 	return []string{"[hook] after " + strconv.Itoa(response.StatusCode)}
+}
+
+func (host *fakePluginHost) HooksReadSecrets(string) bool {
+	return host.hooksReadSecrets
 }
 
 func (host *fakePluginHost) DynamicValues(_ string, names []string) (map[string]string, []string, error) {
