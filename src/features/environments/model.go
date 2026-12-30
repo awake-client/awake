@@ -33,7 +33,7 @@ var (
 )
 
 var (
-	fileNamePattern   = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
+	fileNamePattern   = regexp.MustCompile(`^[\p{Ll}\p{Lo}\p{Lm}\p{N}][\p{Ll}\p{Lo}\p{Lm}\p{M}\p{N}_-]*$`)
 	variableNameRegex = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	// A reference holds no space nor comma, so a list of them stays readable.
 	referencePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*://[^\s,]+$`)

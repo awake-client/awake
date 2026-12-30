@@ -514,6 +514,17 @@ func TestApplyLocalChangesRejectsInvalidNames(t *testing.T) {
 	}
 }
 
+func TestFileNamesAcceptEveryAlphabet(t *testing.T) {
+	for name, valid := range map[string]bool{
+		"production": true, "мой-тест": true, "生产": true, "بيئة-الإنتاج": true,
+		"Production": false, "../production": false, "a/b": false, "a.b": false, "": false, "-a": false,
+	} {
+		if err := validateFileName(name); (err == nil) != valid {
+			t.Errorf("%q: got %v", name, err)
+		}
+	}
+}
+
 func TestCloneCopiesSharedAndLocalFiles(t *testing.T) {
 	workspaceRoot := t.TempDir()
 	writeEnvironmentFile(t, workspaceRoot, "production.yaml", "name: Production\ncolor: red\nvariables:\n  baseUrl: https://example.com\nsecretVariables:\n  - apiToken\n")

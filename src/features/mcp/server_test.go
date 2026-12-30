@@ -190,6 +190,8 @@ func TestSlugify(t *testing.T) {
 		"Billing API":  "billing-api",
 		"  Users  v2 ": "users-v2",
 		"Équipe!":      "equipe",
+		"Мой тест":     "мой-тест",
+		"生产 环境":        "生产-环境",
 		"!!!":          "",
 	}
 	for name, expected := range cases {

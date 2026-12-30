@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/awake-client/awake/src/domain"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -157,15 +158,24 @@ func describeWriteError(path string, err error) error {
 }
 
 // slugify turns a display name into a directory name with the rule of the
-// interface: accents and symbols removed, lower case, words joined by dashes.
+// interface: lower case, words joined by dashes, accents removed from Latin
+// letters. Other alphabets keep their letters.
 func slugify(name string) string {
+	var letters strings.Builder
+	afterLatin := false
+	for _, character := range norm.NFKD.String(name) {
+		if character >= 0x300 && character <= 0x36f && afterLatin {
+			continue
+		}
+		afterLatin = unicode.Is(unicode.Latin, character)
+		letters.WriteRune(character)
+	}
+
 	var builder strings.Builder
 	dash := false
-	for _, character := range strings.ToLower(norm.NFKD.String(name)) {
+	for _, character := range strings.ToLower(norm.NFC.String(letters.String())) {
 		switch {
-		case character >= 0x300 && character <= 0x36f:
-			// A combining accent, left over from its letter.
-		case character >= 'a' && character <= 'z', character >= '0' && character <= '9':
+		case unicode.In(character, unicode.L, unicode.M, unicode.N):
 			builder.WriteRune(character)
 			dash = false
 		case builder.Len() > 0 && !dash:
