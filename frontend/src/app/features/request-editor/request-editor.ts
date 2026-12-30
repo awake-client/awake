@@ -36,6 +36,7 @@ import {
   ScriptOutcome,
 } from '@bindings/github.com/awake-client/awake/src/domain/models';
 import { Bitwarden } from '@core/bitwarden';
+import { CopyPreferences } from '@core/copy-preferences';
 import { EnvironmentStore } from '@core/environment-store';
 import { OAuth2Actions } from '../oauth2/oauth2-actions';
 import {
@@ -278,6 +279,7 @@ export class RequestEditor {
     documentation: 'Docs',
     history: 'History',
   };
+  protected readonly copyPreferences = inject(CopyPreferences);
   protected readonly copyFormats: {
     format: CopyFormat;
     label: string;
@@ -1573,12 +1575,13 @@ export class RequestEditor {
       const rootPath = this.workspaceStore.rootPath() ?? '';
       const path = this.requestPath();
       const environment = this.environmentStore.selected();
+      const included = this.copyPreferences.includesCredentials();
       const text = await this.bitwarden.withVault(() =>
-        HTTPClientService.CopyAs(rootPath, path, environment, format),
+        HTTPClientService.CopyAs(rootPath, path, environment, format, included),
       );
       await copyText(text);
       this.errorMessage.set(null);
-      this.statusMessage.set(`${label} copied`);
+      this.statusMessage.set(included ? `${label} copied` : `${label} copied without credentials`);
     } catch (error) {
       this.errorMessage.set(describeError(error));
     }

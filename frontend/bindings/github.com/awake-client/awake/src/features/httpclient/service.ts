@@ -36,9 +36,12 @@ export function CloseStream(identifier: string): $CancellablePromise<void> {
  * beforeRequest hooks of plugins, which save nothing, are. An OAuth 2
  * token is obtained as for Send, so a flow that needs the user must be
  * authorized first.
+ * 
+ * Without credentials, placeholders such as YOUR_TOKEN take their place and no
+ * secret is read, as buildRequestWithoutCredentials explains.
  */
-export function CopyAs(workspaceRoot: string, requestPath: string, environmentFileName: string, format: $models.CopyFormat): $CancellablePromise<string> {
-    return $Call.ByID(1301026246, workspaceRoot, requestPath, environmentFileName, format);
+export function CopyAs(workspaceRoot: string, requestPath: string, environmentFileName: string, format: $models.CopyFormat, includesCredentials: boolean): $CancellablePromise<string> {
+    return $Call.ByID(1301026246, workspaceRoot, requestPath, environmentFileName, format, includesCredentials);
 }
 
 /**

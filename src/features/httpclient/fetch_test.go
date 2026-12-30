@@ -55,7 +55,7 @@ console.log(await response.text());
 	}
 	for _, test := range tests {
 		t.Run(string(test.format), func(t *testing.T) {
-			text, err := newServiceWithStore(source, nil, nil).CopyAs("", "users.yaml", "", test.format)
+			text, err := newServiceWithStore(source, nil, nil).CopyAs("", "users.yaml", "", test.format, true)
 			if err != nil {
 				t.Fatalf("CopyAs returned an error: %v", err)
 			}
@@ -68,7 +68,7 @@ console.log(await response.text());
 
 func TestCopyAsRefusesAnUnknownFormat(t *testing.T) {
 	service := newServiceWithStore(fakeSource{request: domain.Request{Method: "GET", URL: "https://example.com"}}, nil, nil)
-	if _, err := service.CopyAs("", "users.yaml", "", "other"); err == nil {
+	if _, err := service.CopyAs("", "users.yaml", "", "other", true); err == nil {
 		t.Error("expected an error")
 	}
 }

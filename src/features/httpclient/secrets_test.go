@@ -102,7 +102,7 @@ func TestCopyAsCurlIgnoresTheSecretsOfScripts(t *testing.T) {
 		layers: []variables.Layer{secretLayer(&read)},
 	})
 
-	if _, err := service.CopyAs(t.TempDir(), "collections/secrets.yaml", "", CopyFormatCurl); err != nil {
+	if _, err := service.CopyAs(t.TempDir(), "collections/secrets.yaml", "", CopyFormatCurl, true); err != nil {
 		t.Fatalf("copy as curl: %v", err)
 	}
 	if !slices.Equal(read, []string{"token"}) {

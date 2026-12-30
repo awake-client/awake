@@ -130,3 +130,15 @@ func TestUnreadSecretsHideTheValuesTheyOverride(t *testing.T) {
 		t.Errorf("expected no unread secret, got %v", unread)
 	}
 }
+
+func TestEffectiveSecretNamesLeavesOutOverriddenSecrets(t *testing.T) {
+	layers := []Layer{
+		{Values: map[string]string{"token": "default"}},
+		SecretLayer("secret", keychain("token", "region"), nil),
+		{Values: map[string]string{"region": "eu"}},
+		{Values: map[string]string{"password": "hunter2"}, Secret: true},
+	}
+	if names := EffectiveSecretNames(layers); !reflect.DeepEqual(names, []string{"password", "token"}) {
+		t.Errorf("unexpected names %v", names)
+	}
+}

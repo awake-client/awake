@@ -118,7 +118,7 @@ func TestCopyAsCurlIncludesThePluginSignature(t *testing.T) {
 	}})
 	SetPluginHost(service, &fakePluginHost{dynamic: map[string]string{"$stamp": "today"}})
 
-	command, err := service.CopyAs("/workspace", "signed.yaml", "", CopyFormatCurl)
+	command, err := service.CopyAs("/workspace", "signed.yaml", "", CopyFormatCurl, true)
 	if err != nil {
 		t.Fatalf("copy as curl: %v", err)
 	}

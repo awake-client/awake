@@ -1135,6 +1135,17 @@
           >
         </button>
       }
+      <label
+        class="copy-credentials"
+        title="Otherwise, placeholders such as YOUR_TOKEN take their place"
+      >
+        <input
+          type="checkbox"
+          [checked]="copyPreferences.includesCredentials()"
+          (change)="copyPreferences.setIncludesCredentials(!copyPreferences.includesCredentials())"
+        />
+        Include tokens and credentials
+      </label>
     </div>
   }
 </ng-template>

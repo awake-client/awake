@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/awake-client/awake/src/domain"
 	"github.com/awake-client/awake/src/shared/variables"
 )
 
@@ -27,43 +28,25 @@ const (
 // beforeRequest hooks of plugins, which save nothing, are. An OAuth 2
 // token is obtained as for Send, so a flow that needs the user must be
 // authorized first.
-func (service *Service) CopyAs(workspaceRoot string, requestPath string, environmentFileName string, format CopyFormat) (string, error) {
+//
+// Without credentials, placeholders such as YOUR_TOKEN take their place and no
+// secret is read, as buildRequestWithoutCredentials explains.
+func (service *Service) CopyAs(workspaceRoot string, requestPath string, environmentFileName string, format CopyFormat, includesCredentials bool) (string, error) {
 	request, err := service.source.LoadRequest(workspaceRoot, requestPath)
 	if err != nil {
 		return "", err
 	}
-
 	labeledLayers, err := service.source.LoadVariableLayers(workspaceRoot, requestPath, environmentFileName)
 	if err != nil {
 		return "", err
 	}
-	layers := variables.Maps(labeledLayers)
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, false); err != nil {
-		return "", err
-	}
 
-	// The environment may choose the authentication of the request, as for
-	// Send. Pre-request scripts are skipped, since they may save variables.
-	if err := applyEnvironmentAuthentication(&request, layers); err != nil {
-		return "", err
+	var httpRequest *http.Request
+	if includesCredentials {
+		httpRequest, err = service.buildRequestToCopy(workspaceRoot, requestPath, environmentFileName, request, labeledLayers)
+	} else {
+		httpRequest, err = service.buildRequestWithoutCredentials(request, labeledLayers)
 	}
-	layers, _ = service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, false); err != nil {
-		return "", err
-	}
-
-	oauth2Token, err := service.oauth2Token(workspaceRoot, requestPath, environmentFileName, request, layers)
-	if err != nil {
-		return "", err
-	}
-
-	// Plugins compute their placeholders and sign the request, so the copy
-	// reproduces what Send would put on the wire.
-	layers, _, err = service.addPluginDynamicValues(workspaceRoot, request, layers)
-	if err != nil {
-		return "", err
-	}
-	httpRequest, _, err := service.buildRequest(context.Background(), workspaceRoot, request, layers, secretValues(labeledLayers), oauth2Token)
 	if err != nil {
 		return "", err
 	}
@@ -78,6 +61,43 @@ func (service *Service) CopyAs(workspaceRoot string, requestPath string, environ
 	default:
 		return "", fmt.Errorf("unknown copy format %q", format)
 	}
+}
+
+func (service *Service) buildRequestToCopy(
+	workspaceRoot string,
+	requestPath string,
+	environmentFileName string,
+	request domain.Request,
+	labeledLayers []variables.Layer,
+) (*http.Request, error) {
+	layers := variables.Maps(labeledLayers)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, false); err != nil {
+		return nil, err
+	}
+
+	// The environment may choose the authentication of the request, as for
+	// Send. Pre-request scripts are skipped, since they may save variables.
+	if err := applyEnvironmentAuthentication(&request, layers); err != nil {
+		return nil, err
+	}
+	layers, _ = service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, false); err != nil {
+		return nil, err
+	}
+
+	oauth2Token, err := service.oauth2Token(workspaceRoot, requestPath, environmentFileName, request, layers)
+	if err != nil {
+		return nil, err
+	}
+
+	// Plugins compute their placeholders and sign the request, so the copy
+	// reproduces what Send would put on the wire.
+	layers, _, err = service.addPluginDynamicValues(workspaceRoot, request, layers)
+	if err != nil {
+		return nil, err
+	}
+	httpRequest, _, err := service.buildRequest(context.Background(), workspaceRoot, request, layers, secretValues(labeledLayers), oauth2Token)
+	return httpRequest, err
 }
 
 func readRequestBody(httpRequest *http.Request) (string, error) {

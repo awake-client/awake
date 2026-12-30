@@ -1,6 +1,9 @@
 package variables
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 // Secret is a variable a layer declares without its value.
 type Secret struct {
@@ -93,4 +96,20 @@ func UnreadSecrets(layers []Layer) []string {
 		}
 	}
 	return sortedNames(unread)
+}
+
+// EffectiveSecretNames lists, sorted, the variables whose value is a secret:
+// those a secret layer holds or declares, and no stronger layer overrides.
+func EffectiveSecretNames(layers []Layer) []string {
+	names := map[string]bool{}
+	for _, layer := range layers {
+		for name := range layer.Values {
+			names[name] = layer.Secret
+		}
+		for _, secret := range layer.declared {
+			names[secret.Name] = true
+		}
+	}
+	maps.DeleteFunc(names, func(_ string, isSecret bool) bool { return !isSecret })
+	return slices.Sorted(maps.Keys(names))
 }
