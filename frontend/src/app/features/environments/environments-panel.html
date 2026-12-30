@@ -41,7 +41,7 @@
       <h2>Available</h2>
 
       @if (environments().length === 0) {
-        <p class="list-empty">No environment yet.</p>
+        <app-empty-state icon="globe" heading="No environment yet" [compact]="true" />
       } @else {
         <ul>
           @for (environment of environments(); track environment.FileName) {

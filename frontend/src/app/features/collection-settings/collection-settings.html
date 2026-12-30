@@ -122,93 +122,111 @@
         }
 
         @case ('variables') {
-          <p class="hint">
-            Default values for every request of the {{ isFolder() ? 'folder' : 'collection' }}. An
-            environment variable with the same name takes precedence.
-          </p>
-          <div class="rows">
-            @for (variable of variables(); track $index) {
-              <div class="row">
-                <input
-                  class="input mono"
-                  type="text"
-                  [value]="variable.name"
-                  (input)="updateVariable($index, 'name', inputValue($event))"
-                  placeholder="apiVersion"
-                  spellcheck="false"
-                />
-                <app-variable-input
-                  [value]="variable.value"
-                  (valueChange)="updateVariable($index, 'value', $event)"
-                  placeholder="v2"
-                  ariaLabel="Variable value"
-                />
-                <button
-                  type="button"
-                  class="icon-btn danger"
-                  title="Remove variable"
-                  aria-label="Remove variable"
-                  (click)="removeVariable($index)"
-                >
-                  <app-icon name="trash" [size]="14" />
-                </button>
-              </div>
-            } @empty {
-              <p class="hint">No variable yet.</p>
-            }
-          </div>
-          <button type="button" class="btn btn-sm add" (click)="addVariable()">
-            <app-icon name="plus" [size]="14" />
-            Add variable
-          </button>
+          @if (variables().length === 0) {
+            <app-empty-state icon="code" heading="No variable yet">
+              Default values for every request of the {{ isFolder() ? 'folder' : 'collection' }}. An
+              environment variable with the same name takes precedence.
+              <button type="button" class="btn btn-sm" (click)="addVariable()">
+                <app-icon name="plus" [size]="14" />
+                Add variable
+              </button>
+            </app-empty-state>
+          } @else {
+            <p class="hint">
+              Default values for every request of the {{ isFolder() ? 'folder' : 'collection' }}. An
+              environment variable with the same name takes precedence.
+            </p>
+            <div class="rows">
+              @for (variable of variables(); track $index) {
+                <div class="row">
+                  <input
+                    class="input mono"
+                    type="text"
+                    [value]="variable.name"
+                    (input)="updateVariable($index, 'name', inputValue($event))"
+                    placeholder="apiVersion"
+                    spellcheck="false"
+                  />
+                  <app-variable-input
+                    [value]="variable.value"
+                    (valueChange)="updateVariable($index, 'value', $event)"
+                    placeholder="v2"
+                    ariaLabel="Variable value"
+                  />
+                  <button
+                    type="button"
+                    class="icon-btn danger"
+                    title="Remove variable"
+                    aria-label="Remove variable"
+                    (click)="removeVariable($index)"
+                  >
+                    <app-icon name="trash" [size]="14" />
+                  </button>
+                </div>
+              }
+            </div>
+            <button type="button" class="btn btn-sm add" (click)="addVariable()">
+              <app-icon name="plus" [size]="14" />
+              Add variable
+            </button>
+          }
         }
 
         @case ('headers') {
-          <p class="hint">
-            Default headers for every request of the {{ isFolder() ? 'folder' : 'collection' }}. A
-            header of the same name on a request overrides them.
-          </p>
-          <div class="rows">
-            @for (header of headers(); track $index) {
-              <div class="row header-row">
-                <input
-                  type="checkbox"
-                  [checked]="header.Enabled"
-                  (change)="updateHeader($index, 'Enabled', isChecked($event))"
-                  aria-label="Enable header"
-                />
-                <input
-                  class="input mono"
-                  type="text"
-                  [value]="header.Name"
-                  (input)="updateHeader($index, 'Name', inputValue($event))"
-                  placeholder="Header-Name"
-                  spellcheck="false"
-                />
-                <app-variable-input
-                  [value]="header.Value"
-                  (valueChange)="updateHeader($index, 'Value', $event)"
-                  placeholder="value"
-                  ariaLabel="Header value"
-                />
-                <button
-                  type="button"
-                  class="icon-btn danger"
-                  title="Remove header"
-                  aria-label="Remove header"
-                  (click)="removeHeader($index)"
-                >
-                  <app-icon name="trash" [size]="14" />
-                </button>
-              </div>
-            } @empty {
-              <p class="hint">No header yet.</p>
-            }
-          </div>
-          <button type="button" class="btn btn-sm add" (click)="addHeader()">
-            <app-icon name="plus" [size]="14" />
-            Add header
-          </button>
+          @if (headers().length === 0) {
+            <app-empty-state icon="menu" heading="No header yet">
+              Default headers for every request of the {{ isFolder() ? 'folder' : 'collection' }}. A
+              header of the same name on a request overrides them.
+              <button type="button" class="btn btn-sm" (click)="addHeader()">
+                <app-icon name="plus" [size]="14" />
+                Add header
+              </button>
+            </app-empty-state>
+          } @else {
+            <p class="hint">
+              Default headers for every request of the {{ isFolder() ? 'folder' : 'collection' }}. A
+              header of the same name on a request overrides them.
+            </p>
+            <div class="rows">
+              @for (header of headers(); track $index) {
+                <div class="row header-row">
+                  <input
+                    type="checkbox"
+                    [checked]="header.Enabled"
+                    (change)="updateHeader($index, 'Enabled', isChecked($event))"
+                    aria-label="Enable header"
+                  />
+                  <input
+                    class="input mono"
+                    type="text"
+                    [value]="header.Name"
+                    (input)="updateHeader($index, 'Name', inputValue($event))"
+                    placeholder="Header-Name"
+                    spellcheck="false"
+                  />
+                  <app-variable-input
+                    [value]="header.Value"
+                    (valueChange)="updateHeader($index, 'Value', $event)"
+                    placeholder="value"
+                    ariaLabel="Header value"
+                  />
+                  <button
+                    type="button"
+                    class="icon-btn danger"
+                    title="Remove header"
+                    aria-label="Remove header"
+                    (click)="removeHeader($index)"
+                  >
+                    <app-icon name="trash" [size]="14" />
+                  </button>
+                </div>
+              }
+            </div>
+            <button type="button" class="btn btn-sm add" (click)="addHeader()">
+              <app-icon name="plus" [size]="14" />
+              Add header
+            </button>
+          }
         }
 
         @case ('authentication') {

@@ -33,6 +33,7 @@ import { HiddenCollectionsStore } from '@core/hidden-collections';
 import { Prompt } from '@core/prompt';
 import { Shortcuts } from '@core/shortcuts';
 import { TabsStore } from '@core/tabs-store';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 
 const ROW_HEIGHT = 28;
@@ -77,7 +78,7 @@ interface TreeRow {
  */
 @Component({
   selector: 'app-collection-tree',
-  imports: [ScrollingModule, Icon],
+  imports: [ScrollingModule, EmptyState, Icon],
   templateUrl: './collection-tree.html',
   styleUrl: './collection-tree.css',
 })

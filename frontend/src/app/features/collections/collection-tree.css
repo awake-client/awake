@@ -99,17 +99,9 @@
   color: var(--color-danger);
 }
 
+/* The list below keeps the rest of the height. */
 .tree-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 8px 18px;
-  color: var(--color-text-muted);
-}
-
-.tree-empty p {
-  margin: 0;
+  flex: none;
 }
 
 /* Rows --------------------------------------------------------------------- */

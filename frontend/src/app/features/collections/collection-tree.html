@@ -80,13 +80,13 @@
 }
 
 @if (!isLoading() && rows().length === 0 && !errorMessage()) {
-  <div class="tree-empty">
-    <p>No collection yet.</p>
+  <app-empty-state class="tree-empty" icon="box" heading="No collection yet" [compact]="true">
+    A collection groups the requests of one API.
     <button type="button" class="btn btn-sm" (click)="create('collection')">
       <app-icon name="plus" [size]="14" />
       New collection
     </button>
-  </div>
+  </app-empty-state>
 }
 
 <cdk-virtual-scroll-viewport class="tree-viewport" role="tree" [itemSize]="rowHeight">

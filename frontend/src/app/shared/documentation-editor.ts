@@ -1,4 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { EmptyState } from './empty-state';
+import { Icon } from './icon';
 import { MarkdownView } from './markdown-view';
 
 type DocumentationMode = 'write' | 'preview';
@@ -10,7 +12,7 @@ type DocumentationMode = 'write' | 'preview';
  */
 @Component({
   selector: 'app-documentation-editor',
-  imports: [MarkdownView],
+  imports: [EmptyState, Icon, MarkdownView],
   template: `
     <div class="header">
       <span class="field-label">{{ label() }}</span>
@@ -50,7 +52,12 @@ type DocumentationMode = 'write' | 'preview';
         @if (value().trim()) {
           <app-markdown-view [source]="value()" />
         } @else {
-          <p class="empty">Nothing documented yet.</p>
+          <app-empty-state icon="file" heading="Nothing documented yet">
+            <button type="button" class="btn btn-sm" (click)="chosenMode.set('write')">
+              <app-icon name="pencil" [size]="14" />
+              Write
+            </button>
+          </app-empty-state>
         }
       </div>
     }

@@ -131,12 +131,6 @@ h2 {
   color: var(--color-text-muted);
 }
 
-.list-empty {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--color-text-muted);
-}
-
 .new-environment {
   align-self: flex-start;
   margin-top: 4px;

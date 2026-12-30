@@ -56,9 +56,3 @@
   background: var(--color-surface);
   overflow: auto;
 }
-
-.empty {
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--text-base);
-}

@@ -18,6 +18,7 @@ import { OAuth2Actions } from '../oauth2/oauth2-actions';
 import { ColorPicker } from '@shared/color-picker';
 import { DocumentationEditor } from '@shared/documentation-editor';
 import { applyEnvironmentAuthentication } from '@shared/environment-authentication';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { VariableInput } from '@shared/variable-input';
 
@@ -39,6 +40,7 @@ interface VariableRow {
     AuthEditor,
     ColorPicker,
     DocumentationEditor,
+    EmptyState,
     Icon,
     OAuth2Actions,
     RouterLink,
