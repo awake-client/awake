@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { VariableInfo, VariableStore } from '@core/variable-store';
 import { snapUrlLines, URL_FIELD, URL_FIELD_MAXIMUM, URL_FIELD_ONE_LINE } from './url-field';
+import { describePathValues } from './path-parameters';
 import { translate } from '@core/translations';
 import { translateBackendText } from '@core/backend-texts';
 
@@ -238,6 +239,8 @@ export class VariableInput {
   readonly masked = input(false);
   /** Highlights path parameters and the query, for a request URL. */
   readonly url = input(false);
+  /** Values of the :name placeholders of the URL, shown in the tooltip. */
+  readonly pathValues = input<Readonly<Record<string, string>>>({});
   /** Wraps long values and grows vertically instead of scrolling sideways. */
   readonly multiline = input(false);
   /** Number of lines shown before a multiline field scrolls. */
@@ -351,11 +354,20 @@ export class VariableInput {
 
   protected readonly sourceLabel = translateBackendText;
 
-  /** The resolved text, or which variables are missing. */
+  /** The resolved text, or which variables are missing, then the path values. */
   protected readonly tooltip = computed(() => {
     if (this.masked()) {
       return '';
     }
+    const pathValues = this.url()
+      ? describePathValues(this.value(), this.pathValues(), translate('empty')).map((line) =>
+          this.store.preview(line),
+        )
+      : [];
+    return [this.variablesTooltip(), pathValues.join('\n')].filter(Boolean).join('\n\n');
+  });
+
+  private readonly variablesTooltip = computed(() => {
     const references = this.store.references(this.value());
     if (references.length === 0) {
       return '';

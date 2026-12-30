@@ -68,3 +68,12 @@ export function replaceUrlPlaceholders(
   }
   return result + url.slice(cursor);
 }
+
+/** One line per placeholder of a URL with its value, or with empty without one. */
+export function describePathValues(
+  url: string,
+  values: Readonly<Record<string, string>>,
+  empty: string,
+): string[] {
+  return pathParameterNames(url).map((name) => `:${name} = ${values[name]?.trim() || empty}`);
+}

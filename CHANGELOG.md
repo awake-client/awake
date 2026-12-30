@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Hovering the URL of a request shows the value of each `:name` placeholder.
 - The lists of scopes, locations and assistant models can be searched, and
   follow the theme.
 - The response has no close button anymore: sending again replaces it.

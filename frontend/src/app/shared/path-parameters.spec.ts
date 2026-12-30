@@ -1,4 +1,9 @@
-import { pathParameterNames, replaceUrlPlaceholders, urlPlaceholders } from './path-parameters';
+import {
+  describePathValues,
+  pathParameterNames,
+  replaceUrlPlaceholders,
+  urlPlaceholders,
+} from './path-parameters';
 
 describe('urlPlaceholders', () => {
   it('reads path segments and whole query values', () => {
@@ -23,5 +28,16 @@ describe('urlPlaceholders', () => {
     expect(
       replaceUrlPlaceholders('/a/:x?b=:y', (placeholder) => placeholder.name.toUpperCase()),
     ).toBe('/a/X?b=Y');
+  });
+});
+
+describe('describePathValues', () => {
+  it('lists each placeholder once with its value', () => {
+    const url = 'https://a.test/:user/days?start=:start&start=:start&prm=:prm';
+    expect(describePathValues(url, { user: '42', start: ' ', prm: '{{prm}}' }, 'empty')).toEqual([
+      ':user = 42',
+      ':start = empty',
+      ':prm = {{prm}}',
+    ]);
   });
 });

@@ -454,6 +454,16 @@ export class RequestEditor {
     this.bodySource() === 'local' ? (this.localBody() ?? emptyBody()) : this.body(),
   );
   /** The parameters the request sends, for the tab count. */
+  /** The value sent for each :name of the URL, local when overridden. */
+  protected readonly sentPathValues = computed<Record<string, string>>(() => {
+    const local = this.localParameters() !== null ? this.localPathParameters() : null;
+    return Object.fromEntries(
+      this.pathNames().map((name) => [
+        name,
+        valueOf(local, name) ?? valueOf(this.pathParameters(), name) ?? '',
+      ]),
+    );
+  });
   /**
    * The URL as it will be sent: variables resolved (secrets masked), path
    * parameters filled in and enabled query parameters appended. Shown only
@@ -461,15 +471,12 @@ export class RequestEditor {
    */
   protected readonly resolvedUrl = computed(() => {
     const raw = this.url().trim();
-    const local = this.localParameters() !== null;
+    const pathValues = this.sentPathValues();
     const encode = (text: string) =>
       encodeURIComponent(this.variableStore.preview(text)).replace(/%E2%80%A2/g, '•');
 
     let resolved = replaceUrlPlaceholders(raw, (placeholder) => {
-      const value =
-        (local ? valueOf(this.localPathParameters(), placeholder.name) : undefined) ??
-        valueOf(this.pathParameters(), placeholder.name) ??
-        '';
+      const value = pathValues[placeholder.name] ?? '';
       return value.trim() === '' ? ':' + placeholder.name : encode(value);
     });
     resolved = this.variableStore.preview(resolved);
