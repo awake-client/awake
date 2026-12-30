@@ -38,16 +38,20 @@ func (repository *Repository) States(workspaceRoot string, scope string, environ
 	return states, nil
 }
 
-// Values returns every stored secret of the environment. Missing values are
-// omitted so the variable resolver can report the name that the request uses.
-func (repository *Repository) Values(workspaceRoot string, scope string, environmentFileName string) (map[string]string, error) {
+// Values returns the stored values of the named secrets of the environment.
+// Missing values are omitted so the variable resolver can report the name that
+// the request uses.
+func (repository *Repository) Values(workspaceRoot string, scope string, environmentFileName string, names []string) (map[string]string, error) {
 	context, err := repository.loadContext(workspaceRoot, scope, environmentFileName)
 	if err != nil {
 		return nil, err
 	}
 
-	values := make(map[string]string, len(context.names))
-	for _, name := range context.names {
+	values := make(map[string]string, len(names))
+	for _, name := range names {
+		if err := context.requireDeclared(name); err != nil {
+			return nil, err
+		}
 		value, found, err := repository.keychain.Get(context.service, context.account(name))
 		if err != nil {
 			return nil, err

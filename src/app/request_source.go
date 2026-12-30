@@ -113,7 +113,8 @@ func isRequestEntry(entryPath string) bool {
 // collection or folder given by its directory path, from the weakest to the
 // strongest: the workspace, the variables of its collection, the global
 // environment and then the environment of the same name declared by the
-// collection, each followed by its local overrides and its secrets.
+// collection, each followed by its local overrides and its secrets. Secrets are
+// only declared: variables.LoadSecrets reads the ones that are needed.
 func (source requestSource) LoadVariableLayers(workspaceRoot string, requestPath string, environmentFileName string) ([]variables.Layer, error) {
 	if !isRequestEntry(requestPath) {
 		// The scopes of a directory are those of a request placed in it.
@@ -195,11 +196,9 @@ func (source requestSource) LoadVariableLayers(workspaceRoot string, requestPath
 		}
 
 		if source.secrets != nil {
-			secretValues, err := source.secrets.Values(workspaceRoot, scope, environmentFileName)
-			if err != nil {
-				return nil, err
-			}
-			layers = append(layers, variables.Layer{Source: "secret", Values: secretValues, Secret: true})
+			layers = append(layers, variables.SecretLayer("secret", resolved.SecretNames(), func(names []string) (map[string]string, error) {
+				return source.secrets.Values(workspaceRoot, scope, environmentFileName, names)
+			}))
 		}
 	}
 

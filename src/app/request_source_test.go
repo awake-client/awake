@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/awake-client/awake/src/domain"
+	"github.com/awake-client/awake/src/features/secrets"
 	"github.com/awake-client/awake/src/features/workspace"
 	"github.com/awake-client/awake/src/shared/variables"
 )
@@ -390,5 +391,52 @@ func TestLoadVariableLayersPrefersLocalCollectionVariables(t *testing.T) {
 	}
 	if !foundLocal {
 		t.Errorf("expected a collection (local) layer, got %+v", layers)
+	}
+}
+
+// recordingKeychain holds one value for every secret and records the accounts
+// it is asked for.
+type recordingKeychain struct {
+	accounts []string
+}
+
+func (keychain *recordingKeychain) Get(_ string, account string) (string, bool, error) {
+	keychain.accounts = append(keychain.accounts, account)
+	return "stored", true, nil
+}
+
+func (*recordingKeychain) Set(string, string, string) error { return nil }
+
+func (*recordingKeychain) Delete(string, string) error { return nil }
+
+func TestLoadVariableLayersReadsSecretsOnDemand(t *testing.T) {
+	root := t.TempDir()
+	if _, err := workspace.NewService().Create(root, workspace.CreateOptions{Name: "Secrets", Mode: workspace.ModeTeam}); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+	environment := "name: Staging\nsecretVariables:\n  - token\n  - password\n"
+	if err := os.WriteFile(filepath.Join(root, "environments", "staging.yaml"), []byte(environment), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	keychain := &recordingKeychain{}
+	source := requestSource{secrets: secrets.NewRepository(keychain)}
+	layers, err := source.LoadVariableLayers(root, "collections/billing/list.yaml", "staging")
+	if err != nil {
+		t.Fatalf("load layers: %v", err)
+	}
+	if len(keychain.accounts) != 0 {
+		t.Errorf("expected no secret to be read yet, got %v", keychain.accounts)
+	}
+
+	if err := variables.LoadSecrets(layers, func(name string) bool { return name == "token" }); err != nil {
+		t.Fatalf("load secrets: %v", err)
+	}
+	if len(keychain.accounts) != 1 || keychain.accounts[0] != "staging/token" {
+		t.Errorf("expected only the token to be read, got %v", keychain.accounts)
+	}
+	result, err := variables.Interpolate("{{token}}", variables.Maps(layers)...)
+	if err != nil || result != "stored" {
+		t.Errorf("unexpected token %q, %v", result, err)
 	}
 }

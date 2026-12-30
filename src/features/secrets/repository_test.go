@@ -57,7 +57,7 @@ func TestServiceStoresAndReportsSecrets(t *testing.T) {
 		t.Errorf("unexpected second secret: %+v", states[1])
 	}
 
-	values, err := repository.Values(workspaceRoot, "", "development")
+	values, err := repository.Values(workspaceRoot, "", "development", []string{"apiToken", "webhookSecret"})
 	if err != nil {
 		t.Fatalf("secret values: %v", err)
 	}
@@ -87,6 +87,9 @@ func TestServiceRejectsUndeclaredSecret(t *testing.T) {
 	err := repository.Set(workspaceRoot, "", "development", "unknown", "value")
 	if !errors.Is(err, ErrSecretNotDeclared) {
 		t.Fatalf("expected ErrSecretNotDeclared, got %v", err)
+	}
+	if _, err := repository.Values(workspaceRoot, "", "development", []string{"unknown"}); !errors.Is(err, ErrSecretNotDeclared) {
+		t.Errorf("expected ErrSecretNotDeclared when reading, got %v", err)
 	}
 }
 
@@ -124,11 +127,11 @@ func TestKeychainSeparatesEnvironments(t *testing.T) {
 		t.Fatalf("set production secret: %v", err)
 	}
 
-	development, err := repository.Values(workspaceRoot, "", "development")
+	development, err := repository.Values(workspaceRoot, "", "development", []string{"apiToken"})
 	if err != nil {
 		t.Fatalf("development values: %v", err)
 	}
-	production, err := repository.Values(workspaceRoot, "", "production")
+	production, err := repository.Values(workspaceRoot, "", "production", []string{"apiToken"})
 	if err != nil {
 		t.Fatalf("production values: %v", err)
 	}
@@ -180,11 +183,11 @@ func TestKeychainSeparatesCollectionScopes(t *testing.T) {
 		t.Fatalf("set collection secret: %v", err)
 	}
 
-	global, err := repository.Values(workspaceRoot, "", "development")
+	global, err := repository.Values(workspaceRoot, "", "development", []string{"apiToken"})
 	if err != nil {
 		t.Fatalf("global values: %v", err)
 	}
-	billing, err := repository.Values(workspaceRoot, "collections/billing", "development")
+	billing, err := repository.Values(workspaceRoot, "collections/billing", "development", []string{"apiToken"})
 	if err != nil {
 		t.Fatalf("collection values: %v", err)
 	}
@@ -192,7 +195,7 @@ func TestKeychainSeparatesCollectionScopes(t *testing.T) {
 		t.Fatalf("scopes must not share secrets: global %v, billing %v", global, billing)
 	}
 
-	if _, err := repository.Values(workspaceRoot, "../outside", "development"); err == nil {
+	if _, err := repository.Values(workspaceRoot, "../outside", "development", []string{"apiToken"}); err == nil {
 		t.Fatal("expected an invalid scope to be rejected")
 	}
 }
@@ -212,7 +215,7 @@ func TestCopyStoresTheSecretsOfAClone(t *testing.T) {
 		t.Fatalf("copy secrets: %v", err)
 	}
 
-	values, err := repository.Values(workspaceRoot, "", "development-copy")
+	values, err := repository.Values(workspaceRoot, "", "development-copy", []string{"apiToken"})
 	if err != nil {
 		t.Fatalf("secret values: %v", err)
 	}
@@ -236,7 +239,7 @@ func TestMoveFollowsARenamedEnvironment(t *testing.T) {
 		t.Fatalf("move secrets: %v", err)
 	}
 
-	values, err := repository.Values(workspaceRoot, "", "dev")
+	values, err := repository.Values(workspaceRoot, "", "dev", []string{"apiToken"})
 	if err != nil {
 		t.Fatalf("secret values: %v", err)
 	}
