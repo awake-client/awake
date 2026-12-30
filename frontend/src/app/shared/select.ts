@@ -19,6 +19,8 @@ export interface SelectOption {
   label: string;
   /** Secondary text, such as the raw value written to the file. */
   hint?: string;
+  /** How many items the choice holds, at the end of its row. */
+  count?: number;
 }
 
 /** Where the popup opens: under the trigger, or above it near the bottom. */
@@ -145,6 +147,9 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
               <span class="label">{{ option.label }}</span>
               @if (option.hint) {
                 <span class="hint">{{ option.hint }}</span>
+              }
+              @if (option.count !== undefined) {
+                <span class="count" [class.zero]="option.count === 0">{{ option.count }}</span>
               }
             </li>
           }
@@ -292,6 +297,21 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
     .option .hint {
       margin-left: auto;
       padding-left: 16px;
+    }
+    .option .count {
+      flex: 0 0 auto;
+      min-width: 20px;
+      margin-left: auto;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .option .hint + .count {
+      margin-left: 0;
+    }
+    .option .count.zero {
+      color: var(--color-text-subtle);
     }
   `,
 })

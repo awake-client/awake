@@ -68,6 +68,18 @@ describe('Select', () => {
     expect(chosen).toEqual([]);
   });
 
+  it('shows the counts, zero included', async () => {
+    const { fixture, element } = await render(true);
+    expect(element.querySelector('.count')).toBeNull();
+    fixture.componentRef.setInput('options', [
+      { value: '', label: 'Global', count: 2 },
+      { value: 'dogs', label: 'Dogs API', count: 0 },
+    ]);
+    await fixture.whenStable();
+    const counts = [...element.querySelectorAll('.count')].map((count) => count.textContent);
+    expect(counts).toEqual(['2', '0']);
+  });
+
   it('keeps working without a search field', async () => {
     const { element, trigger, chosen, press, labels } = await render(false);
     expect(element.querySelector('.search')).toBeNull();

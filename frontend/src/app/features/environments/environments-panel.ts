@@ -27,13 +27,19 @@ export class EnvironmentsPanel {
   /** Empty for the global environments, else the collection or folder being edited. */
   protected readonly scope = signal('');
   private readonly scopes = signal<SelectOption[]>([]);
+  /** Number of environments by scope, null until they are read. */
+  private readonly counts = signal<Map<string, number> | null>(null);
   protected readonly scopeOptions = computed(() => {
     const options = [{ value: '', label: 'Global' }, ...this.scopes()];
     const scope = this.scope();
     // Named after its folder until the collections are read.
-    return options.some((option) => option.value === scope)
+    const known = options.some((option) => option.value === scope)
       ? options
       : [...options, { value: scope, label: scope.split('/').at(-1) ?? scope }];
+    const counts = this.counts();
+    return counts
+      ? known.map((option) => ({ ...option, count: counts.get(option.value) ?? 0 }))
+      : known;
   });
   /** True when the scope is a folder of a collection, not a collection itself. */
   protected readonly isFolderScope = computed(() => this.scope().split('/').length > 2);
@@ -142,6 +148,11 @@ export class EnvironmentsPanel {
       this.environments.set((await EnvironmentsService.List(rootPath, this.scope())) ?? []);
       const global = this.scope() ? ((await EnvironmentsService.List(rootPath, '')) ?? []) : [];
       this.globalNames.set(new Set(global.map((environment) => environment.FileName)));
+      const counts = new Map<string, number>();
+      for (const { Scope } of (await EnvironmentsService.ListAll(rootPath)) ?? []) {
+        counts.set(Scope, (counts.get(Scope) ?? 0) + 1);
+      }
+      this.counts.set(counts);
     } catch (error) {
       this.errorMessage.set(error instanceof Error ? error.message : String(error));
     }
