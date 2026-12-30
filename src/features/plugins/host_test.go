@@ -87,6 +87,27 @@ func TestHostGivesSecretVariablesToPluginsWithThePermission(t *testing.T) {
 	}
 }
 
+func TestHostReportsWhetherHooksReadSecrets(t *testing.T) {
+	cases := []struct {
+		name     string
+		replaced string
+		with     string
+		expected bool
+	}{
+		{"hooks without the permission", "", "", false},
+		{"hooks with the permission", "main: dist/plugin.js\n", "main: dist/plugin.js\npermissions: [secrets]\n", true},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			fixture := newHostFixture(t)
+			fixture.installPlugin(strings.Replace(hookManifest, test.replaced, test.with, 1), hookBundle)
+			if reads := fixture.host.HooksReadSecrets(testWorkspaceRoot); reads != test.expected {
+				t.Errorf("expected %v, got %v", test.expected, reads)
+			}
+		})
+	}
+}
+
 func TestHostStopsRunningAPluginMovedToAnUnapprovedCommit(t *testing.T) {
 	fixture := newHostFixture(t)
 	fixture.installPlugin(hookManifest, hookBundle)

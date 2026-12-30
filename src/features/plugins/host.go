@@ -123,6 +123,15 @@ func (host *Host) AfterResponse(workspaceRoot string, request domain.Request, re
 	return logs
 }
 
+// HooksReadSecrets reports whether an enabled plugin with a request hook has
+// the secrets permission, so its hook may read any secret.
+func (host *Host) HooksReadSecrets(workspaceRoot string) bool {
+	return slices.ContainsFunc(host.loaded(workspaceRoot).plugins, func(plugin *loadedPlugin) bool {
+		manifest := plugin.runtime.Manifest()
+		return len(manifest.Contributes.Hooks) > 0 && manifest.HasPermission(PermissionSecrets)
+	})
+}
+
 // DynamicValues computes the {{$name}} placeholders enabled plugins provide.
 // Names no plugin provides are left out, so interpolation reports them as
 // missing.
