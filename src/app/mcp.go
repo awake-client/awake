@@ -250,8 +250,8 @@ type mcpSender struct {
 	client *httpclient.Service
 }
 
-func (adapter mcpSender) Send(path string, environment string, maxBodyBytes int) (mcp.Response, error) {
-	response, err := adapter.client.Send(adapter.root, path, environment)
+func (adapter mcpSender) Send(path string, environment string, agent string, maxBodyBytes int) (mcp.Response, error) {
+	response, err := httpclient.SendForAgent(adapter.client, adapter.root, path, environment, agent)
 	if err != nil {
 		if errors.Is(err, httpclient.ErrOAuth2AuthorizationRequired) {
 			return mcp.Response{}, errors.New("this request uses OAuth 2 with a browser login: open it in Awake and click Authorize in browser first")

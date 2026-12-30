@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS history (
 	duration_milliseconds INTEGER NOT NULL,
 	size_bytes INTEGER NOT NULL,
 	environment TEXT NOT NULL DEFAULT '',
-	executed_at TEXT NOT NULL
+	executed_at TEXT NOT NULL,
+	agent TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS history_by_id ON history(id DESC);
 CREATE INDEX IF NOT EXISTS history_by_request ON history(request_path, id DESC);
@@ -86,8 +87,8 @@ func (service *Service) Record(workspaceRoot string, entry domain.HistoryEntry) 
 	result, err := transaction.Exec(`
 INSERT INTO history (
 	request_path, request_name, method, url, status_code,
-	duration_milliseconds, size_bytes, environment, executed_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	duration_milliseconds, size_bytes, environment, executed_at, agent
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		entry.RequestPath,
 		entry.RequestName,
 		entry.Method,
@@ -97,6 +98,7 @@ INSERT INTO history (
 		entry.SizeBytes,
 		entry.Environment,
 		entry.ExecutedAt,
+		entry.Agent,
 	)
 	if err != nil {
 		return fmt.Errorf("insert history entry: %w", err)
@@ -133,7 +135,7 @@ INSERT INTO history (
 // List returns history entries from newest to oldest. Pass a zero beforeID for
 // the first page and the last seen identifier for the next one.
 func (service *Service) List(workspaceRoot string, limit int, beforeID int64) ([]domain.HistoryEntry, error) {
-	return service.list(workspaceRoot, "", limit, beforeID)
+	return service.list(workspaceRoot, nil, nil, limit, beforeID)
 }
 
 // ListForRequest returns the executions of one request, newest first.
@@ -141,10 +143,11 @@ func (service *Service) ListForRequest(workspaceRoot string, requestPath string,
 	if requestPath == "" {
 		return []domain.HistoryEntry{}, nil
 	}
-	return service.list(workspaceRoot, requestPath, limit, beforeID)
+	return service.list(workspaceRoot, []string{`request_path = ?`}, []any{requestPath}, limit, beforeID)
 }
 
-func (service *Service) list(workspaceRoot string, requestPath string, limit int, beforeID int64) ([]domain.HistoryEntry, error) {
+// list returns one page of the entries that meet every condition.
+func (service *Service) list(workspaceRoot string, conditions []string, arguments []any, limit int, beforeID int64) ([]domain.HistoryEntry, error) {
 	if limit <= 0 {
 		limit = defaultPageSize
 	}
@@ -159,15 +162,8 @@ func (service *Service) list(workspaceRoot string, requestPath string, limit int
 
 	query := `SELECT
 	id, request_path, request_name, method, url, status_code,
-	duration_milliseconds, size_bytes, environment, executed_at
+	duration_milliseconds, size_bytes, environment, executed_at, agent
 FROM history`
-	arguments := make([]any, 0, 3)
-	conditions := make([]string, 0, 2)
-
-	if requestPath != "" {
-		conditions = append(conditions, `request_path = ?`)
-		arguments = append(arguments, requestPath)
-	}
 	if beforeID > 0 {
 		conditions = append(conditions, `id < ?`)
 		arguments = append(arguments, beforeID)
@@ -199,6 +195,7 @@ FROM history`
 			&entry.SizeBytes,
 			&entry.Environment,
 			&entry.ExecutedAt,
+			&entry.Agent,
 		); err != nil {
 			return nil, fmt.Errorf("scan history entry: %w", err)
 		}
@@ -280,7 +277,7 @@ func (service *Service) Entry(workspaceRoot string, identifier int64) (domain.Hi
 	var entry domain.HistoryEntry
 	err = database.QueryRow(`SELECT
 	id, request_path, request_name, method, url, status_code,
-	duration_milliseconds, size_bytes, environment, executed_at
+	duration_milliseconds, size_bytes, environment, executed_at, agent
 FROM history WHERE id = ?`, identifier).Scan(
 		&entry.ID,
 		&entry.RequestPath,
@@ -292,6 +289,7 @@ FROM history WHERE id = ?`, identifier).Scan(
 		&entry.SizeBytes,
 		&entry.Environment,
 		&entry.ExecutedAt,
+		&entry.Agent,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.HistoryEntry{}, ErrEntryNotFound
@@ -427,8 +425,38 @@ func (service *Service) databaseFor(workspaceRoot string) (*sql.DB, error) {
 		database.Close()
 		return nil, fmt.Errorf("create history schema: %w", err)
 	}
+	if err := addAgentColumn(database); err != nil {
+		database.Close()
+		return nil, err
+	}
 
 	service.databases[root] = database
 
 	return database, nil
+}
+
+// addAgentColumn upgrades a history created before agents were recorded. The
+// interface and an MCP server may open it at the same time, so losing that
+// race is not an error.
+func addAgentColumn(database *sql.DB) error {
+	exists := func() (bool, error) {
+		var count int
+		err := database.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('history') WHERE name = 'agent'`).Scan(&count)
+		return count > 0, err
+	}
+
+	found, err := exists()
+	if err != nil {
+		return fmt.Errorf("read history columns: %w", err)
+	}
+	if found {
+		return nil
+	}
+	if _, err := database.Exec(`ALTER TABLE history ADD COLUMN agent TEXT NOT NULL DEFAULT ''`); err != nil {
+		if found, checkErr := exists(); checkErr == nil && found {
+			return nil
+		}
+		return fmt.Errorf("upgrade history schema: %w", err)
+	}
+	return nil
 }

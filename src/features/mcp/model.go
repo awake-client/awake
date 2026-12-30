@@ -102,8 +102,9 @@ type Variable struct {
 
 // Sender sends requests exactly as the Send button does.
 type Sender interface {
-	// Send sends a request and returns at most maxBodyBytes of its body.
-	Send(path string, environment string, maxBodyBytes int) (Response, error)
+	// Send sends a request in the name of an agent and returns at most
+	// maxBodyBytes of its body.
+	Send(path string, environment string, agent string, maxBodyBytes int) (Response, error)
 	Variables(path string, environment string) ([]Variable, error)
 }
 

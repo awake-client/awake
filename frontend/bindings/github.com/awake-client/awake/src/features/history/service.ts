@@ -14,6 +14,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as domain$0 from "../../domain/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 /**
  * Clear removes every history entry of a workspace.
  */
@@ -44,6 +48,13 @@ export function Entry(workspaceRoot: string, identifier: number): $CancellablePr
 }
 
 /**
+ * Facets returns what the recorded entries can be filtered by.
+ */
+export function Facets(workspaceRoot: string): $CancellablePromise<$models.Facets> {
+    return $Call.ByID(1275273000, workspaceRoot);
+}
+
+/**
  * List returns history entries from newest to oldest. Pass a zero beforeID for
  * the first page and the last seen identifier for the next one.
  */
@@ -71,4 +82,12 @@ export function Record(workspaceRoot: string, entry: domain$0.HistoryEntry): $Ca
  */
 export function RenameRequests(workspaceRoot: string, $from: string, to: string): $CancellablePromise<void> {
     return $Call.ByID(1989441520, workspaceRoot, $from, to);
+}
+
+/**
+ * Search returns the entries that match a filter, newest first. Pass a zero
+ * beforeID for the first page and the last seen identifier for the next one.
+ */
+export function Search(workspaceRoot: string, filter: $models.Filter, limit: number, beforeID: number): $CancellablePromise<domain$0.HistoryEntry[] | null> {
+    return $Call.ByID(367206832, workspaceRoot, filter, limit, beforeID);
 }

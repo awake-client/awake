@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/awake-client/awake/src/domain"
@@ -13,6 +14,9 @@ const (
 	// MaxBodyBytes is the largest body preview a call can ask for.
 	MaxBodyBytes = 256 * 1024
 	maskedValue  = "•••"
+	// unknownAgent stands for a client that does not give its name.
+	unknownAgent       = "MCP"
+	maxAgentNameLength = 64
 )
 
 type sendInput struct {
@@ -63,11 +67,11 @@ func (tools *tools) registerSend(server *sdk.Server) {
 	}, tools.sendRequest)
 }
 
-func (tools *tools) sendRequest(_ context.Context, _ *sdk.CallToolRequest, input sendInput) (*sdk.CallToolResult, sendOutput, error) {
+func (tools *tools) sendRequest(_ context.Context, call *sdk.CallToolRequest, input sendInput) (*sdk.CallToolResult, sendOutput, error) {
 	environment := tools.environmentOrDefault(input.Environment)
 	limit := clampLimit(input.MaxBodyBytes, defaultBodyBytes, MaxBodyBytes)
 
-	response, err := tools.sender.Send(input.Path, environment, limit)
+	response, err := tools.sender.Send(input.Path, environment, agentName(call), limit)
 	if err != nil {
 		return nil, sendOutput{}, describeEntryError(input.Path, err)
 	}
@@ -92,6 +96,21 @@ func (tools *tools) sendRequest(_ context.Context, _ *sdk.CallToolRequest, input
 		output.BodyTruncated = output.BodyTruncated || cut
 	}
 	return nil, output, nil
+}
+
+// agentName returns the name the client gave when it connected, such as
+// claude-code.
+func agentName(call *sdk.CallToolRequest) string {
+	client := call.ClientInfo()
+	if client == nil {
+		return unknownAgent
+	}
+	name := strings.Join(strings.Fields(client.Name), " ")
+	if name == "" {
+		return unknownAgent
+	}
+	name, _ = truncateText(name, maxAgentNameLength)
+	return name
 }
 
 func toScriptOutput(outcome domain.ScriptOutcome) *scriptOutput {

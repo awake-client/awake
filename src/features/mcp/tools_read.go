@@ -95,6 +95,7 @@ type historyEntryOutput struct {
 	DurationMs  int64  `json:"durationMs"`
 	Environment string `json:"environment"`
 	ExecutedAt  string `json:"executedAt"`
+	Agent       string `json:"agent,omitempty" jsonschema:"agent that sent the request, absent when it was sent from Awake"`
 }
 
 type historyOutput struct {
@@ -279,6 +280,7 @@ func (tools *tools) listHistory(_ context.Context, _ *sdk.CallToolRequest, input
 			DurationMs:  entry.DurationMilliseconds,
 			Environment: entry.Environment,
 			ExecutedAt:  entry.ExecutedAt,
+			Agent:       entry.Agent,
 		})
 	}
 	return nil, output, nil
@@ -302,6 +304,7 @@ func (tools *tools) getHistoryEntry(_ context.Context, _ *sdk.CallToolRequest, i
 		DurationMs:  entry.DurationMilliseconds,
 		Environment: entry.Environment,
 		ExecutedAt:  entry.ExecutedAt,
+		Agent:       entry.Agent,
 	}}
 	if exchange := entry.Exchange; exchange != nil {
 		responseBody, cut := truncateText(exchange.ResponseBody, historyBodyLimit)

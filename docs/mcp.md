@@ -63,7 +63,7 @@ on. No restart of the agent is needed either way.
 | `get_request` | `path` | `path`, `request` (file fields), `inheritedAuthentication?: {type, from}` when the request inherits it |
 | `list_environments` | — | `environments: [{fileName, name, scope, private}]`, `default` |
 | `get_variables` | `requestPath`, `environment?` | `environment`, `variables: [{name, value, source}]` |
-| `list_history` | `requestPath?`, `limit?` (20) | `entries: [{id, requestPath, method, url, statusCode, durationMs, environment, executedAt}]` |
+| `list_history` | `requestPath?`, `limit?` (20) | `entries: [{id, requestPath, method, url, statusCode, durationMs, environment, executedAt, agent?}]`. `agent` names the agent that sent the request, and is absent when it was sent from Awake. |
 | `get_history_entry` | `id` | the entry and its `exchange`: request and response headers and bodies (64 KiB at most each) |
 
 ### Send
@@ -74,7 +74,7 @@ on. No restart of the agent is needed either way.
 
 A request is sent exactly as with the Send button: variables, inherited
 authentication, `authType` and `grantType` environment variables, OAuth 2
-tokens and scripts apply, and the exchange is added to the history. The
+tokens and scripts apply, and the exchange is added to the history, under the name of the agent. The
 authorization code grant needs a browser: authorize the request in Awake first.
 
 ### Write

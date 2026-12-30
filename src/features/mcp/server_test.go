@@ -37,6 +37,12 @@ func (*fakeWorkspace) Guide() string              { return "# Guide" }
 type fakeSender struct {
 	Sender
 	environment string
+	agent       string
+}
+
+func (fake *fakeSender) Send(_ string, _ string, agent string, _ int) (Response, error) {
+	fake.agent = agent
+	return Response{StatusCode: 200, Headers: map[string][]string{}}, nil
 }
 
 func (fake *fakeSender) Variables(_ string, environment string) ([]Variable, error) {
@@ -182,6 +188,17 @@ func TestTruncateTextKeepsWholeCharacters(t *testing.T) {
 	}
 	if text, cut := truncateText("short", 10); text != "short" || cut {
 		t.Errorf("unexpected truncation: %q", text)
+	}
+}
+
+func TestSendNamesTheAgent(t *testing.T) {
+	sender := &fakeSender{}
+	session := connect(t, &fakeWorkspace{}, sender, Options{})
+	if result, _ := call(t, session, "send_request", map[string]any{"path": "collections/a.yaml"}); result.IsError {
+		t.Fatalf("send: %+v", result.Content)
+	}
+	if sender.agent != "test" {
+		t.Errorf("expected the name of the client, got %q", sender.agent)
 	}
 }
 

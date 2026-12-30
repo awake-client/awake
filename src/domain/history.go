@@ -12,6 +12,9 @@ type HistoryEntry struct {
 	SizeBytes            int64
 	Environment          string
 	ExecutedAt           string
+	// Agent names the coding agent that sent the request through the MCP
+	// server. It is empty for a request sent from the interface.
+	Agent string
 	// Exchange holds what was sent and received. Lists leave it empty; it is
 	// loaded for a single entry.
 	Exchange *HistoryExchange

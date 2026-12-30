@@ -5,3 +5,12 @@ import * as Service from "./service.js";
 export {
     Service
 };
+
+export {
+    Origin
+} from "./models.js";
+
+export type {
+    Facets,
+    Filter
+} from "./models.js";

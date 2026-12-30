@@ -180,6 +180,17 @@ func (service *Service) Send(workspaceRoot string, requestPath string, environme
 	})
 }
 
+// SendForAgent sends a request for a coding agent, whose name is kept in the
+// history. It is a package function rather than a service method, so the
+// interface cannot send in the name of an agent.
+func SendForAgent(service *Service, workspaceRoot string, requestPath string, environmentFileName string, agent string) (Response, error) {
+	return service.send(workspaceRoot, requestPath, environmentFileName, sendOptions{
+		chain:         []string{requestPath},
+		recordHistory: true,
+		agent:         agent,
+	})
+}
+
 // sendOptions adjust one exchange. A script that runs another request uses
 // them to bound the nested exchange and to keep it out of the history.
 type sendOptions struct {
@@ -190,6 +201,8 @@ type sendOptions struct {
 	chain []string
 	// recordHistory writes the exchange to the request history.
 	recordHistory bool
+	// agent names the coding agent sending the request, if any.
+	agent string
 }
 
 func (service *Service) send(workspaceRoot string, requestPath string, environmentFileName string, options sendOptions) (Response, error) {
@@ -282,7 +295,7 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 	service.saveEnvironmentChanges(workspaceRoot, requestPath, environmentFileName, &response.PostResponseOutcome)
 	service.saveCollectionChanges(workspaceRoot, requestPath, &response.PostResponseOutcome)
 	if options.recordHistory {
-		response.HistoryWarning = service.recordHistory(workspaceRoot, requestPath, environmentFileName, request, sent, response)
+		response.HistoryWarning = service.recordHistory(workspaceRoot, requestPath, environmentFileName, options.agent, request, sent, response)
 	}
 
 	return response, nil
@@ -576,7 +589,7 @@ func (service *Service) oauth2Token(
 	)
 }
 
-func (service *Service) recordHistory(workspaceRoot string, requestPath string, environmentFileName string, request domain.Request, sent sentRequest, response Response) string {
+func (service *Service) recordHistory(workspaceRoot string, requestPath string, environmentFileName string, agent string, request domain.Request, sent sentRequest, response Response) string {
 	if service.recorder == nil {
 		return ""
 	}
@@ -590,6 +603,7 @@ func (service *Service) recordHistory(workspaceRoot string, requestPath string, 
 		DurationMilliseconds: response.DurationMilliseconds,
 		SizeBytes:            response.Size,
 		Environment:          environmentFileName,
+		Agent:                agent,
 		Exchange:             exchangeOf(sent, response),
 	})
 	if err != nil {
