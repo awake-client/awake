@@ -66,7 +66,7 @@ func TestValuesReadsAReferenceOnceApproved(t *testing.T) {
 		t.Error("an unapproved reference must not be read")
 	}
 
-	if err := repository.ApproveReferences(workspaceRoot, []string{testReference}); err != nil {
+	if err := repository.ApproveReferences(workspaceRoot, []ChosenReference{{Reference: testReference}}); err != nil {
 		t.Fatalf("approve: %v", err)
 	}
 	values, err := repository.Values(workspaceRoot, "", "development", names)
@@ -81,7 +81,7 @@ func TestValuesReadsAReferenceOnceApproved(t *testing.T) {
 func TestApprovalCoversOneReferenceOfOneWorkspaceFolder(t *testing.T) {
 	workspaceRoot := createReferenceWorkspace(t, testReference)
 	repository := newReferenceRepository(t, &fakeReferenceReader{values: map[string]string{testReference: "from-vault"}})
-	if err := repository.ApproveReferences(workspaceRoot, []string{testReference}); err != nil {
+	if err := repository.ApproveReferences(workspaceRoot, []ChosenReference{{Reference: testReference}}); err != nil {
 		t.Fatalf("approve: %v", err)
 	}
 
@@ -113,7 +113,7 @@ func TestReferencesDoNotFallBackToTheKeychain(t *testing.T) {
 	}
 	// A personal reference, kept out of git.
 	writeTestEnvironment(t, workspaceRoot, "development.local.yaml", "secretReferences:\n  apiToken: "+testReference+"\n")
-	if err := repository.ApproveReferences(workspaceRoot, []string{testReference}); err != nil {
+	if err := repository.ApproveReferences(workspaceRoot, []ChosenReference{{Reference: testReference}}); err != nil {
 		t.Fatalf("approve: %v", err)
 	}
 
@@ -138,14 +138,41 @@ func TestValuesRefusesAnUnknownPasswordManager(t *testing.T) {
 	reference := "unknown://item/password"
 	workspaceRoot := createReferenceWorkspace(t, reference)
 	repository := newReferenceRepository(t, &fakeReferenceReader{})
-	if err := repository.ApproveReferences(workspaceRoot, []string{reference}); err != nil {
+	if err := repository.ApproveReferences(workspaceRoot, []ChosenReference{{Reference: reference}}); err != nil {
 		t.Fatalf("approve: %v", err)
 	}
 
 	if _, err := repository.Values(workspaceRoot, "", "development", []string{"apiToken"}); !errors.Is(err, ErrUnsupportedReference) {
 		t.Errorf("expected ErrUnsupportedReference, got %v", err)
 	}
-	if err := repository.ApproveReferences(workspaceRoot, []string{"not a reference"}); !errors.Is(err, ErrInvalidReference) {
+	if err := repository.ApproveReferences(workspaceRoot, []ChosenReference{{Reference: "not a reference"}}); !errors.Is(err, ErrInvalidReference) {
 		t.Errorf("expected ErrInvalidReference, got %v", err)
+	}
+}
+
+func TestApprovalKeepsTheLabelOfAChosenReference(t *testing.T) {
+	workspaceRoot := createReferenceWorkspace(t, testReference)
+	repository := newReferenceRepository(t, &fakeReferenceReader{})
+	label := func() string {
+		states, err := repository.States(workspaceRoot, "", "development")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, state := range states {
+			if state.Name == "apiToken" {
+				return state.Label
+			}
+		}
+		return ""
+	}
+
+	// Approving again without a label, as a failed request offers, keeps it.
+	for _, chosen := range []ChosenReference{{Reference: testReference}, {Reference: testReference, Label: "account · Password"}, {Reference: testReference}} {
+		if err := repository.ApproveReferences(workspaceRoot, []ChosenReference{chosen}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if label() != "account · Password" {
+		t.Errorf("unexpected label %q", label())
 	}
 }

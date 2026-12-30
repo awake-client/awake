@@ -7,5 +7,6 @@ export {
 };
 
 export type {
+    ChosenReference,
     SecretState
 } from "./models.js";

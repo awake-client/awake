@@ -36,6 +36,7 @@ import { CommandPalette } from '@features/command-palette/command-palette';
 import { NewEntryDialog } from '@features/new-entry/new-entry-dialog';
 import { BitwardenDialog } from '@shared/bitwarden-dialog';
 import { SettingsPage } from '@features/settings/settings-page';
+import { BitwardenPicker } from '@shared/bitwarden-picker';
 import { ConfirmationDialog } from '@shared/confirmation-dialog';
 import { Icon, IconName } from '@shared/icon';
 import { PromptDialog } from '@shared/prompt-dialog';
@@ -87,6 +88,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     CommandPalette,
     NewEntryDialog,
     BitwardenDialog,
+    BitwardenPicker,
     ConfirmationDialog,
     PromptDialog,
     TokenViewerDialog,

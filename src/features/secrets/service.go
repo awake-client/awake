@@ -28,7 +28,7 @@ func (service *Service) SetSecret(workspaceRoot string, scope string, environmen
 
 // ApproveReferences allows the workspace to read the references to password
 // managers on this computer. The interface calls it once the user agreed.
-func (service *Service) ApproveReferences(workspaceRoot string, references []string) error {
+func (service *Service) ApproveReferences(workspaceRoot string, references []ChosenReference) error {
 	return service.repository.ApproveReferences(workspaceRoot, references)
 }
 

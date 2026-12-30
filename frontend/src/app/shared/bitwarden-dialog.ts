@@ -1,6 +1,17 @@
-import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
-import { Bitwarden } from '@core/bitwarden';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { CancellablePromise } from '@wailsio/runtime';
+import { Bitwarden, describeVaultError } from '@core/bitwarden';
 import { Icon } from './icon';
+import { KEEP_UNLOCKED_OPTIONS } from './keep-unlocked';
 
 /**
  * Asks to unlock the Bitwarden vault, with the master password or through the
@@ -22,47 +33,56 @@ import { Icon } from './icon';
             <span class="badge" aria-hidden="true"><app-icon name="lock" [size]="16" /></span>
             <div class="text">
               <h2 id="bitwarden-title">Unlock Bitwarden</h2>
-              <p>A secret is kept in your Bitwarden vault.</p>
-              <label class="field">
-                <span class="field-label">Master password</span>
-                <input
-                  #input
-                  type="password"
-                  autocomplete="off"
-                  [disabled]="isBusy()"
-                  [value]="password()"
-                  (input)="password.set(inputValue($event))"
-                />
-              </label>
-              @if (errorMessage(); as text) {
-                <p class="error" role="alert">{{ text }}</p>
+              @if (isWaitingForApp()) {
+                <p role="status">
+                  Approve in the Bitwarden app, with Touch ID or Windows Hello. It can take a few
+                  seconds to appear.
+                </p>
+              } @else {
+                <p>A secret is kept in your Bitwarden vault.</p>
+                <label class="field">
+                  <span class="field-label">Master password</span>
+                  <input
+                    #input
+                    type="password"
+                    autocomplete="off"
+                    [disabled]="isBusy()"
+                    [value]="password()"
+                    (input)="password.set(inputValue($event))"
+                  />
+                </label>
+                @if (errorMessage(); as text) {
+                  <p class="error" role="alert">{{ text }}</p>
+                }
               }
-              <p class="note">
-                Awake hands the password to the Bitwarden command line client and does not keep it.
-                The vault locks again after 15 minutes without use. A session opened in a terminal
-                ends.
-              </p>
+              <p class="note">{{ note() }}</p>
             </div>
           </div>
           <footer>
-            <button
-              type="button"
-              class="btn"
-              title="With Touch ID or Windows Hello; the Bitwarden app must be open"
-              [disabled]="isBusy()"
-              (click)="unlockWithApp()"
-            >
-              Use the Bitwarden app
-            </button>
+            @if (isWaitingForApp()) {
+              <button type="button" class="btn" (click)="stopAttempt()">Use the password</button>
+            } @else {
+              <button
+                type="button"
+                class="btn"
+                title="With Touch ID or Windows Hello; the Bitwarden app must be open"
+                [disabled]="isBusy()"
+                (click)="unlockWithApp()"
+              >
+                Use the Bitwarden app
+              </button>
+            }
             <span class="spacer"></span>
             <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
-            <button
-              type="submit"
-              class="btn btn-primary"
-              [disabled]="isBusy() || password() === ''"
-            >
-              {{ isBusy() ? 'Unlocking…' : 'Unlock' }}
-            </button>
+            @if (!isWaitingForApp()) {
+              <button
+                type="submit"
+                class="btn btn-primary"
+                [disabled]="isBusy() || password() === ''"
+              >
+                {{ isBusy() ? 'Unlocking…' : 'Unlock' }}
+              </button>
+            }
           </footer>
         </form>
       }
@@ -162,8 +182,12 @@ import { Icon } from './icon';
 export class BitwardenDialog {
   protected readonly bitwarden = inject(Bitwarden);
   protected readonly password = signal('');
-  protected readonly isBusy = signal(false);
+  /** The attempt in progress, if any. */
+  private readonly attempt = signal<CancellablePromise<void> | null>(null);
+  protected readonly isBusy = computed(() => this.attempt() !== null);
+  protected readonly isWaitingForApp = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly note = signal('');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
 
@@ -171,14 +195,18 @@ export class BitwardenDialog {
     effect(() => {
       const isAsking = this.bitwarden.isAsking() !== null;
       const dialog = this.dialog().nativeElement;
-      this.password.set('');
-      this.errorMessage.set(null);
-      if (isAsking && !dialog.open) {
-        dialog.showModal();
-        setTimeout(() => this.input()?.nativeElement.focus());
-      } else if (!isAsking && dialog.open) {
-        dialog.close();
-      }
+      untracked(() => {
+        this.stopAttempt();
+        this.password.set('');
+        this.errorMessage.set(null);
+        if (isAsking && !dialog.open) {
+          dialog.showModal();
+          this.focusPassword();
+          void this.applyChoices();
+        } else if (!isAsking && dialog.open) {
+          dialog.close();
+        }
+      });
     });
   }
 
@@ -186,43 +214,82 @@ export class BitwardenDialog {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected unlock(): Promise<void> {
+  protected async unlock(): Promise<void> {
     const password = this.password();
-    return password === ''
-      ? Promise.resolve()
-      : this.attempt(() => this.bitwarden.unlock(password));
+    if (password !== '' && !this.isBusy()) {
+      await this.run(this.bitwarden.unlock(password));
+    }
   }
 
-  protected unlockWithApp(): Promise<void> {
-    return this.attempt(() => this.bitwarden.unlockWithApp());
+  protected async unlockWithApp(): Promise<void> {
+    if (!this.isBusy()) {
+      this.isWaitingForApp.set(true);
+      await this.run(this.bitwarden.unlockWithApp());
+    }
+  }
+
+  /** Gives up on the attempt in progress, to type the password instead. */
+  protected stopAttempt(): void {
+    void this.attempt()?.cancel();
+    this.attempt.set(null);
+    this.isWaitingForApp.set(false);
+    this.focusPassword();
   }
 
   protected cancel(): void {
+    this.stopAttempt();
     this.bitwarden.answer(false);
   }
 
-  private async attempt(unlock: () => Promise<void>): Promise<void> {
-    if (this.isBusy()) {
-      return;
-    }
+  /** Starts with the app when it unlocked the vault the last time. */
+  private async applyChoices(): Promise<void> {
     const asked = this.bitwarden.isAsking();
-    this.isBusy.set(true);
-    this.errorMessage.set(null);
     try {
-      await unlock();
-      // The user may have cancelled, or another request asked, meanwhile.
-      if (this.bitwarden.isAsking() === asked) {
-        this.bitwarden.answer(true);
+      const status = await this.bitwarden.status();
+      this.note.set(
+        KEEP_UNLOCKED_OPTIONS.find((option) => option.value === status.KeepUnlocked)?.note ?? '',
+      );
+      if (
+        status.UnlocksWithApp &&
+        this.bitwarden.isAsking() === asked &&
+        this.password() === '' &&
+        this.errorMessage() === null
+      ) {
+        await this.unlockWithApp();
       }
     } catch (error) {
-      this.errorMessage.set(describeError(error));
-    } finally {
-      this.isBusy.set(false);
+      this.errorMessage.set(describeVaultError(error));
     }
   }
-}
 
-function describeError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/^bitwarden: /, '');
+  private async run(attempt: CancellablePromise<void>): Promise<void> {
+    this.attempt.set(attempt);
+    this.errorMessage.set(null);
+    let failure: string | null = null;
+    try {
+      await attempt;
+    } catch (error) {
+      failure = describeVaultError(error);
+    }
+    // Given up meanwhile: another attempt or nobody waits for this one.
+    if (this.attempt() !== attempt) {
+      if (failure === null) {
+        // It succeeded too late to be cancelled.
+        void this.bitwarden.endUse();
+      }
+      return;
+    }
+    this.attempt.set(null);
+    this.isWaitingForApp.set(false);
+    if (failure === null) {
+      this.bitwarden.answer(true);
+    } else {
+      this.errorMessage.set(failure);
+      this.focusPassword();
+    }
+  }
+
+  private focusPassword(): void {
+    setTimeout(() => this.input()?.nativeElement.focus());
+  }
 }

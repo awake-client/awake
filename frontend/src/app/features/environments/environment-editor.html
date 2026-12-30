@@ -253,25 +253,19 @@
           </div>
 
           @if (hasReference(secretName)) {
-            <input
-              type="text"
-              class="secret-value"
-              [name]="'secretReference-' + secretName"
-              [ngModel]="secretReferences()[secretName]"
-              (ngModelChange)="updateReference(secretName, $event)"
-              placeholder="bitwarden://<item id>/password"
-              [attr.aria-label]="'Reference of ' + secretName"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <button
-              type="button"
-              class="ghost-button"
-              [disabled]="!referenceState(secretName).approvable"
-              (click)="approveReference(secretName)"
-            >
-              Approve
-            </button>
+            <span class="secret-source" [title]="secretReferences()[secretName]">
+              <app-icon name="key" [size]="12" />
+              <span>{{ referenceLabel(secretName) }}</span>
+            </span>
+            @if (referenceState(secretName).approvable) {
+              <button type="button" class="ghost-button" (click)="approveReference(secretName)">
+                Approve
+              </button>
+            } @else {
+              <button type="button" class="ghost-button" (click)="chooseReference(secretName)">
+                Change…
+              </button>
+            }
             <button
               type="button"
               class="icon-button"
@@ -302,10 +296,10 @@
             <button
               type="button"
               class="icon-button"
-              title="Read the value from a password manager instead"
-              (click)="updateReference(secretName, '')"
+              title="Read the value from your Bitwarden vault instead"
+              (click)="chooseReference(secretName)"
             >
-              Use reference
+              Choose from Bitwarden…
             </button>
           }
           <button

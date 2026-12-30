@@ -13,6 +13,7 @@ import * as EnvironmentsService from '@bindings/github.com/awake-client/awake/sr
 import { Environment } from '@bindings/github.com/awake-client/awake/src/features/environments/models';
 import * as SecretsService from '@bindings/github.com/awake-client/awake/src/features/secrets/service';
 import { SecretState } from '@bindings/github.com/awake-client/awake/src/features/secrets/models';
+import { Bitwarden } from '@core/bitwarden';
 import { Confirmation } from '@core/confirmation';
 import { EnvironmentStore } from '@core/environment-store';
 import { Prompt } from '@core/prompt';
@@ -56,6 +57,7 @@ export class EnvironmentEditor {
   private readonly environmentStore = inject(EnvironmentStore);
   private readonly confirmation = inject(Confirmation);
   private readonly prompt = inject(Prompt);
+  private readonly bitwarden = inject(Bitwarden);
 
   /** Empty for a global environment, else the collection defining it. */
   readonly scope = input('');
@@ -79,11 +81,13 @@ export class EnvironmentEditor {
   protected readonly secretStates = signal<SecretState[]>([]);
   protected readonly secretValues = signal<Record<string, string>>({});
   /**
-   * References to a password manager, by secret name. An empty one is still to
-   * be typed; a secret without an entry is kept in the keychain.
+   * References to a password manager, by secret name; a secret without an
+   * entry is kept in the keychain.
    */
   protected readonly secretReferences = signal<Record<string, string>>({});
-  /** References as last loaded, to approve only those the user typed. */
+  /** Names of the references chosen since the editor opened, by reference. */
+  private readonly chosenLabels = signal<Record<string, string>>({});
+  /** References as last loaded, to approve only those the user chose. */
   private savedReferences: Record<string, string> = {};
   protected readonly newSecretName = signal('');
   protected readonly isLoading = signal(false);
@@ -201,8 +205,24 @@ export class EnvironmentEditor {
     return Object.hasOwn(this.secretReferences(), name);
   }
 
-  protected updateReference(name: string, reference: string): void {
-    this.secretReferences.update((references) => ({ ...references, [name]: reference }));
+  protected async chooseReference(name: string): Promise<void> {
+    const chosen = await this.bitwarden.choose();
+    if (!chosen) {
+      return;
+    }
+    this.chosenLabels.update((labels) => ({ ...labels, [chosen.reference]: chosen.label }));
+    this.secretReferences.update((references) => ({ ...references, [name]: chosen.reference }));
+  }
+
+  /** Names what a reference points to, or shows it when its name is unknown. */
+  protected referenceLabel(name: string): string {
+    const reference = this.secretReferences()[name] ?? '';
+    const state = this.secretStates().find((entry) => entry.Name === name);
+    return (
+      this.chosenLabels()[reference] ||
+      (state?.Reference === reference ? state.Label : '') ||
+      reference
+    );
   }
 
   protected useKeychain(name: string): void {
@@ -246,7 +266,7 @@ export class EnvironmentEditor {
 
     this.errorMessage.set(null);
     try {
-      await SecretsService.ApproveReferences(rootPath, [reference]);
+      await SecretsService.ApproveReferences(rootPath, [{ Reference: reference, Label: '' }]);
       await this.loadSecretStates();
     } catch (error) {
       this.errorMessage.set(describeError(error));
@@ -307,14 +327,16 @@ export class EnvironmentEditor {
         await EnvironmentsService.Save(rootPath, this.scope(), targetFileName, environment);
         await EnvironmentsService.SaveLocal(rootPath, this.scope(), targetFileName, localVariables);
       }
-      // Typing a reference is allowing it; those that came with the file
+      // Choosing a reference is allowing it; those that came with the file
       // still wait for an approval.
-      const typed = Object.entries(environment.SecretReferences ?? {}).flatMap(
+      const chosen = Object.entries(environment.SecretReferences ?? {}).flatMap(
         ([name, reference]) =>
-          reference && reference !== this.savedReferences[name] ? [reference] : [],
+          reference && reference !== this.savedReferences[name]
+            ? [{ Reference: reference, Label: this.chosenLabels()[reference] ?? '' }]
+            : [],
       );
-      if (typed.length > 0) {
-        await SecretsService.ApproveReferences(rootPath, typed);
+      if (chosen.length > 0) {
+        await SecretsService.ApproveReferences(rootPath, chosen);
       }
       notifyEnvironmentsChanged();
       this.saved.emit();

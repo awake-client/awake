@@ -56,7 +56,11 @@ func newServices() (*services, error) {
 	if err != nil {
 		return nil, err
 	}
-	vault := bitwarden.NewVault()
+	vaultSettingsPath, err := bitwarden.DefaultSettingsPath()
+	if err != nil {
+		return nil, err
+	}
+	vault := bitwarden.NewVault(vaultSettingsPath, keychain)
 	secretRepository.ConnectReferences(secrets.NewReferenceApprovals(approvalsPath), map[string]secrets.ReferenceReader{
 		bitwarden.Scheme: vault,
 	})

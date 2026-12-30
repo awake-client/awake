@@ -949,7 +949,10 @@ export class RequestEditor {
 
   /** Allows the workspace to read the listed secrets, then sends again. */
   protected async approveReferences(): Promise<void> {
-    const references = this.unapprovedReferences().map((entry) => entry.reference);
+    const references = this.unapprovedReferences().map(({ reference }) => ({
+      Reference: reference,
+      Label: '',
+    }));
     try {
       await SecretsService.ApproveReferences(this.workspaceStore.rootPath() ?? '', references);
     } catch (error) {

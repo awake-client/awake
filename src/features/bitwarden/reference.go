@@ -21,6 +21,12 @@ type reference struct {
 	customField string
 }
 
+// escapeFieldName writes a name so that it holds no space or comma, which
+// references do not accept.
+func escapeFieldName(name string) string {
+	return strings.ReplaceAll(url.PathEscape(name), ",", "%2C")
+}
+
 func parseReference(text string) (reference, error) {
 	path, found := strings.CutPrefix(text, Scheme+"://")
 	itemID, value, hasValue := strings.Cut(path, "/")

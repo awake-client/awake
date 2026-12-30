@@ -41,7 +41,7 @@ func (repository *Repository) ConnectReferences(approvals *ReferenceApprovals, r
 func (repository *Repository) readReferences(workspaceRoot string, context environmentContext, names []string) (map[string]string, error) {
 	refused := []string{}
 	for _, name := range names {
-		approved, err := repository.isApproved(workspaceRoot, context, context.references[name])
+		approved, _, err := repository.approvalOf(workspaceRoot, context, context.references[name])
 		if err != nil {
 			return nil, err
 		}
@@ -70,9 +70,10 @@ func (repository *Repository) readReferences(workspaceRoot string, context envir
 	return values, nil
 }
 
-func (repository *Repository) isApproved(workspaceRoot string, context environmentContext, reference string) (bool, error) {
+// approvalOf reports whether a reference is approved, and its label.
+func (repository *Repository) approvalOf(workspaceRoot string, context environmentContext, reference string) (bool, string, error) {
 	if repository.approvals == nil {
-		return false, nil
+		return false, "", nil
 	}
-	return repository.approvals.IsApproved(workspaceRoot, context.workspaceID, reference)
+	return repository.approvals.Find(workspaceRoot, context.workspaceID, reference)
 }

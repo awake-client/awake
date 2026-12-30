@@ -19,7 +19,7 @@ import * as $models from "./models.js";
  * ApproveReferences allows the workspace to read the references to password
  * managers on this computer. The interface calls it once the user agreed.
  */
-export function ApproveReferences(workspaceRoot: string, references: string[] | null): $CancellablePromise<void> {
+export function ApproveReferences(workspaceRoot: string, references: $models.ChosenReference[] | null): $CancellablePromise<void> {
     return $Call.ByID(2542486938, workspaceRoot, references);
 }
 

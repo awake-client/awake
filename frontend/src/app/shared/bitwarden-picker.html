@@ -1,0 +1,86 @@
+<dialog
+  #dialog
+  class="picker"
+  aria-labelledby="bitwarden-picker-title"
+  (cancel)="$event.preventDefault(); cancel()"
+>
+  @if (bitwarden.isChoosing()) {
+    <header>
+      <h2 id="bitwarden-picker-title">Choose from Bitwarden</h2>
+      <button type="button" class="icon-btn" aria-label="Close" (click)="cancel()">
+        <app-icon name="close" [size]="15" />
+      </button>
+    </header>
+
+    @if (errorMessage(); as message) {
+      <div class="state">
+        <p class="error" role="alert">{{ message }}</p>
+        <button type="button" class="btn" (click)="load()">Try again</button>
+      </div>
+    } @else if (items() === null) {
+      <p class="state" role="status">Reading the names of your items…</p>
+    } @else {
+      <div class="search">
+        <app-icon name="search" [size]="14" />
+        <input
+          #search
+          type="text"
+          placeholder="Search by name or username"
+          aria-label="Search your items"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="query()"
+          (input)="query.set(inputValue($event))"
+        />
+      </div>
+      <ul class="items">
+        @for (item of shown(); track item.ID) {
+          <li>
+            <button
+              type="button"
+              class="item"
+              [attr.aria-expanded]="opened() === item.ID"
+              (click)="toggle(item)"
+            >
+              <app-icon
+                [name]="opened() === item.ID ? 'chevron-down' : 'chevron-right'"
+                [size]="12"
+              />
+              <span class="item-name">{{ item.Name }}</span>
+              <span class="item-username">{{ item.Username }}</span>
+            </button>
+            @if (opened() === item.ID) {
+              <div class="values">
+                @for (value of item.Values; track value.Reference) {
+                  <button type="button" class="btn" (click)="choose(item, value)">
+                    {{ value.Label }}
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="state">
+            No item matches. Synchronize Bitwarden in Settings if it is a new one.
+          </li>
+        }
+      </ul>
+      @if (hiddenCount() > 0) {
+        <p class="more">{{ hiddenCount() }} more: type a more precise search.</p>
+      }
+    }
+
+    <form class="paste" (submit)="$event.preventDefault(); usePasted()">
+      <input
+        type="text"
+        placeholder="Or paste a reference: bitwarden://…"
+        aria-label="Reference"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="pasted()"
+        (input)="pasted.set(inputValue($event))"
+      />
+      <button type="submit" class="btn" [disabled]="!pastedIsValid()">Use</button>
+    </form>
+  }
+</dialog>

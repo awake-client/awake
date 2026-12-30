@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -19,7 +20,13 @@ const (
 	sessionVariable    = "BW_SESSION"
 	passwordVariable   = "AWAKE_BW_PASSWORD"
 	noInteraction      = "BW_NOINTERACTION"
+	debugLog           = "BITWARDENCLI_DEBUG"
+	structuredOutput   = "BW_RESPONSE"
 	passwordPromptText = "Master password"
+
+	// logWindow is how much of the log is searched, enough for a line cut
+	// between two writes.
+	logWindow = 1000
 
 	outputWaitDelay = 2 * time.Second
 )
@@ -56,7 +63,8 @@ func (systemRunner) run(operationContext context.Context, environment map[string
 	var output bytes.Buffer
 	command.Stdout = &output
 	// Without a terminal nobody can answer a prompt: bw is stopped there.
-	command.Stderr = &promptWatcher{onPrompt: cancel}
+	watcher := &logWatcher{onPrompt: cancel}
+	command.Stderr = watcher
 	err = command.Run()
 	if operationContext.Err() != nil {
 		return "", operationContext.Err()
@@ -64,6 +72,9 @@ func (systemRunner) run(operationContext context.Context, environment map[string
 	if output.Len() > 0 {
 		// A failure is described in the response.
 		return output.String(), nil
+	}
+	if watcher.minimumAppVersion != "" {
+		return "", appUnreachableError{minimumVersion: watcher.minimumAppVersion}
 	}
 	return "", err
 }
@@ -79,7 +90,7 @@ func commandEnvironment(inherited []string, binary string, added map[string]stri
 			path += string(os.PathListSeparator) + value
 			continue
 		}
-		if name == sessionVariable || name == noInteraction {
+		if name == sessionVariable || name == noInteraction || name == debugLog || name == structuredOutput {
 			continue
 		}
 		result = append(result, entry)
@@ -91,19 +102,25 @@ func commandEnvironment(inherited []string, binary string, added map[string]stri
 	return result
 }
 
-// promptWatcher calls onPrompt when bw asks for the master password.
-type promptWatcher struct {
-	seen     string
-	onPrompt func()
+var minimumAppVersionPattern = regexp.MustCompile(`requires Bitwarden Desktop (\d[\d.]*\d) or newer`)
+
+// logWatcher reads the log of bw: it calls onPrompt when bw asks for the
+// master password, and finds why the Bitwarden app could not be reached.
+type logWatcher struct {
+	seen              string
+	onPrompt          func()
+	minimumAppVersion string
 }
 
-func (watcher *promptWatcher) Write(content []byte) (int, error) {
+func (watcher *logWatcher) Write(content []byte) (int, error) {
 	watcher.seen += string(content)
+	if match := minimumAppVersionPattern.FindStringSubmatch(watcher.seen); match != nil {
+		watcher.minimumAppVersion = match[1]
+	}
 	if strings.Contains(watcher.seen, passwordPromptText) {
 		watcher.onPrompt()
 	}
-	// Enough to find a prompt split between two writes.
-	if extra := len(watcher.seen) - len(passwordPromptText); extra > 0 {
+	if extra := len(watcher.seen) - logWindow; extra > 0 {
 		watcher.seen = watcher.seen[extra:]
 	}
 	return len(content), nil

@@ -38,7 +38,7 @@ func (repository *Repository) States(workspaceRoot string, scope string, environ
 		}
 		state := SecretState{Name: name, IsSet: found, Reference: context.references[name]}
 		if state.Reference != "" {
-			if state.IsApproved, err = repository.isApproved(workspaceRoot, context, state.Reference); err != nil {
+			if state.IsApproved, state.Label, err = repository.approvalOf(workspaceRoot, context, state.Reference); err != nil {
 				return nil, err
 			}
 		}
@@ -170,7 +170,7 @@ func accountPrefix(scope string, environmentFileName string) string {
 
 // ApproveReferences allows the workspace to read the references on this
 // computer.
-func (repository *Repository) ApproveReferences(workspaceRoot string, references []string) error {
+func (repository *Repository) ApproveReferences(workspaceRoot string, references []ChosenReference) error {
 	configuration, err := workspace.NewRepository(workspaceRoot).Load()
 	if err != nil {
 		return fmt.Errorf("load workspace for secrets: %w", err)

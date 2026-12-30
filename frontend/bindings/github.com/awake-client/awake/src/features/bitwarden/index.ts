@@ -6,6 +6,12 @@ export {
     Service
 };
 
+export {
+    KeepUnlocked
+} from "./models.js";
+
 export type {
+    ItemSummary,
+    ItemValue,
     Status
 } from "./models.js";

@@ -31,7 +31,17 @@ type SecretState struct {
 	// Reference tells where a password manager keeps the value, which is then
 	// used instead of the one in the keychain. It is empty for the others.
 	Reference string
+	// Label names what Reference points to, such as "api account · Password",
+	// when the reference was chosen on this computer.
+	Label string
 	// IsApproved reports whether the user allowed this workspace to read
 	// Reference.
 	IsApproved bool
+}
+
+// ChosenReference is a reference the user allows the workspace to read.
+type ChosenReference struct {
+	Reference string
+	// Label names what it points to; it may be empty.
+	Label string
 }

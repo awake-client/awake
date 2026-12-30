@@ -66,3 +66,13 @@ func TestCommandEnvironmentFindsNodeBesideTheCommand(t *testing.T) {
 		t.Errorf("unexpected environment %v", environment)
 	}
 }
+
+func TestRunTellsWhichVersionOfTheAppIsNeeded(t *testing.T) {
+	installFakeCommand(t, `printf 'Error: Biometric unlock requires Bitwarden Desktop 2026.9.0 or newer. Timed out\n' >&2; echo '? Master password: ' >&2; exec sleep 20`)
+
+	_, err := systemRunner{}.run(context.Background(), nil, "unlock")
+	var unreachable appUnreachableError
+	if !errors.As(err, &unreachable) || unreachable.minimumVersion != "2026.9.0" {
+		t.Errorf("expected the version, got %v", err)
+	}
+}

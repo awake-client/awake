@@ -35,6 +35,7 @@ type referenceApproval struct {
 	WorkspaceRoot string    `yaml:"workspaceRoot"`
 	WorkspaceID   string    `yaml:"workspaceId"`
 	Reference     string    `yaml:"reference"`
+	Label         string    `yaml:"label,omitempty"`
 	ApprovedAt    time.Time `yaml:"approvedAt"`
 }
 
@@ -64,21 +65,25 @@ func DefaultApprovalsPath() (string, error) {
 	return filepath.Join(configurationDirectory, "awake", "secrets", approvalsFileName), nil
 }
 
-// IsApproved reports whether the user allowed the workspace to read exactly
-// this reference.
-func (store *ReferenceApprovals) IsApproved(workspaceRoot string, workspaceID string, reference string) (bool, error) {
+// Find reports whether the user allowed the workspace to read exactly this
+// reference, and the label they chose it under.
+func (store *ReferenceApprovals) Find(workspaceRoot string, workspaceID string, reference string) (bool, string, error) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
 	content, err := store.read()
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
-	return content.contains(canonicalRoot(workspaceRoot), workspaceID, reference), nil
+	approval := content.find(canonicalRoot(workspaceRoot), workspaceID, reference)
+	if approval == nil {
+		return false, "", nil
+	}
+	return true, approval.Label, nil
 }
 
 // Approve allows the workspace to read the references.
-func (store *ReferenceApprovals) Approve(workspaceRoot string, workspaceID string, references []string) error {
+func (store *ReferenceApprovals) Approve(workspaceRoot string, workspaceID string, references []ChosenReference) error {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
@@ -87,30 +92,35 @@ func (store *ReferenceApprovals) Approve(workspaceRoot string, workspaceID strin
 		return err
 	}
 	root := canonicalRoot(workspaceRoot)
-	for _, reference := range references {
-		if !environments.IsSecretReference(reference) {
-			return fmt.Errorf("%w: %q", ErrInvalidReference, reference)
+	for _, chosen := range references {
+		if !environments.IsSecretReference(chosen.Reference) {
+			return fmt.Errorf("%w: %q", ErrInvalidReference, chosen.Reference)
 		}
-		if content.contains(root, workspaceID, reference) {
+		if approval := content.find(root, workspaceID, chosen.Reference); approval != nil {
+			if chosen.Label != "" {
+				approval.Label = chosen.Label
+			}
 			continue
 		}
 		content.Approvals = append(content.Approvals, referenceApproval{
 			WorkspaceRoot: root,
 			WorkspaceID:   workspaceID,
-			Reference:     reference,
+			Reference:     chosen.Reference,
+			Label:         chosen.Label,
 			ApprovedAt:    time.Now().UTC().Truncate(time.Second),
 		})
 	}
 	return store.write(content)
 }
 
-func (content approvalsFile) contains(workspaceRoot string, workspaceID string, reference string) bool {
-	for _, approval := range content.Approvals {
+func (content approvalsFile) find(workspaceRoot string, workspaceID string, reference string) *referenceApproval {
+	for index := range content.Approvals {
+		approval := &content.Approvals[index]
 		if approval.WorkspaceRoot == workspaceRoot && approval.WorkspaceID == workspaceID && approval.Reference == reference {
-			return true
+			return approval
 		}
 	}
-	return false
+	return nil
 }
 
 func (store *ReferenceApprovals) read() (approvalsFile, error) {

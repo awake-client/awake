@@ -10,27 +10,50 @@
           </span>
         } @else if (current.Unlocked) {
           <span class="row-label">Unlocked</span>
-          <span class="row-hint">Locks after 15 minutes without use.</span>
+          <span class="row-hint">Requests read their secrets without asking.</span>
         } @else {
           <span class="row-label">Locked</span>
           <span class="row-hint">Awake asks to unlock it when a request needs it.</span>
         }
       </span>
       @if (current.Unlocked) {
-        <button
-          type="button"
-          class="btn"
-          title="Download the changes made on other devices"
-          [disabled]="isSynchronizing()"
-          (click)="synchronize()"
-        >
-          {{ isSynchronizing() ? 'Synchronizing…' : 'Synchronize' }}
-        </button>
-        <button type="button" class="btn" (click)="lock()">Lock</button>
-      } @else if (current.Installed) {
-        <button type="button" class="btn" (click)="unlock()">Unlock…</button>
+        <button type="button" class="btn" (click)="lock()">Lock now</button>
       }
     </div>
+
+    @if (current.Installed) {
+      <div class="row">
+        <span class="row-text">
+          <span class="row-label">Ask to unlock</span>
+          @if (current.KeepUnlocked === keepAfterRestart) {
+            <span class="row-hint warning">
+              <app-icon name="alert" [size]="12" />
+              The session is stored in the keychain of this computer. On Windows, any program you
+              run can read it.
+            </span>
+          } @else {
+            <span class="row-hint">How often to ask for Touch ID or the master password.</span>
+          }
+        </span>
+        <app-select
+          class="choice"
+          ariaLabel="Ask to unlock"
+          [options]="keepOptions"
+          [value]="current.KeepUnlocked"
+          (valueChange)="setKeepUnlocked($event)"
+        />
+      </div>
+
+      <div class="row">
+        <span class="row-text">
+          <span class="row-label">Synchronize</span>
+          <span class="row-hint">Download the items added or changed on other devices.</span>
+        </span>
+        <button type="button" class="btn" [disabled]="isSynchronizing()" (click)="synchronize()">
+          {{ isSynchronizing() ? 'Synchronizing…' : 'Synchronize' }}
+        </button>
+      </div>
+    }
   </div>
 }
 @if (errorMessage(); as message) {
