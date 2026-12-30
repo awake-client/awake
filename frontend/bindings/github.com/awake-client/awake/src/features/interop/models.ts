@@ -48,6 +48,11 @@ export interface ExportOptions {
  */
 export interface ExportResult {
     "Paths": string[] | null;
+
+    /**
+     * Warnings lists what the format could not hold.
+     */
+    "Warnings": string[] | null;
 }
 
 /**
@@ -74,6 +79,11 @@ export enum Format {
      * YAML form.
      */
     FormatBruno = "bruno",
+
+    /**
+     * FormatYaak is a Yaak export, holding one or several workspaces.
+     */
+    FormatYaak = "yaak",
 };
 
 /**

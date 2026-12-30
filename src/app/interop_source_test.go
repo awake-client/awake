@@ -1,8 +1,13 @@
 package app
 
 import (
+	"errors"
+	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
+
+	"github.com/awake-client/awake/src/domain"
 )
 
 func TestLoadCollectionEnvironmentsMergesLocalOverridesAndHidesSecrets(t *testing.T) {
@@ -43,5 +48,37 @@ variables:
 	}
 	if len(environment.SecretVariables) != 1 || environment.SecretVariables[0] != "token" {
 		t.Errorf("unexpected secret variables: %+v", environment.SecretVariables)
+	}
+}
+
+func TestInteropKeepsFolderSettings(t *testing.T) {
+	workspaceRoot := t.TempDir()
+	adapter := interopAdapter{}
+	folder := domain.Collection{
+		Name:           "Orders & co",
+		Variables:      map[string]string{"page": "1"},
+		Headers:        []domain.Header{{Name: "X-Folder", Value: "1", Enabled: true}},
+		Authentication: &domain.Authentication{Type: domain.AuthenticationNone},
+		Documentation:  "All orders",
+	}
+	if err := adapter.CreateCollection(workspaceRoot, "collections/shop", domain.Collection{Name: "Shop", Headers: folder.Headers}); err != nil {
+		t.Fatalf("create collection: %v", err)
+	}
+	if err := adapter.CreateFolder(workspaceRoot, "collections/shop/orders", folder); err != nil {
+		t.Fatalf("create folder: %v", err)
+	}
+	if err := adapter.CreateFolder(workspaceRoot, "collections/shop/orders", domain.Collection{Name: "Other"}); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("expected an existing folder to be kept, got %v", err)
+	}
+
+	// A folder whose settings are invalid is exported without them.
+	writeFile(t, filepath.Join(workspaceRoot, "collections", "shop", "broken", "folder.yaml"), "order: []\n")
+
+	snapshots, err := adapter.LoadCollections(workspaceRoot)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if len(snapshots) != 1 || len(snapshots[0].Headers) != 1 || !reflect.DeepEqual(snapshots[0].Folders["orders"], folder) {
+		t.Errorf("unexpected snapshots: %+v", snapshots)
 	}
 }

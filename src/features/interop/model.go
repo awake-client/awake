@@ -1,5 +1,5 @@
-// Package interop converts workspace collections to and from OpenAPI, Postman
-// and Bruno documents.
+// Package interop converts workspace collections to and from OpenAPI, Postman,
+// Bruno and Yaak documents.
 package interop
 
 import (
@@ -19,6 +19,8 @@ const (
 	// FormatBruno is a Bruno collection directory, in .bru or OpenCollection
 	// YAML form.
 	FormatBruno Format = "bruno"
+	// FormatYaak is a Yaak export, holding one or several workspaces.
+	FormatYaak Format = "yaak"
 )
 
 var (
@@ -33,6 +35,7 @@ type Collection struct {
 	Name           string
 	Documentation  string
 	Variables      map[string]string
+	Headers        []domain.Header
 	Authentication *domain.Authentication
 	Requests       []Request
 	Folders        []Folder
@@ -54,10 +57,13 @@ type Environment struct {
 
 // Folder groups requests inside a collection.
 type Folder struct {
-	Name          string
-	Documentation string
-	Requests      []Request
-	Folders       []Folder
+	Name           string
+	Documentation  string
+	Variables      map[string]string
+	Headers        []domain.Header
+	Authentication *domain.Authentication
+	Requests       []Request
+	Folders        []Folder
 }
 
 // Request pairs a request with the name it should be stored under.
@@ -77,4 +83,6 @@ type ImportResult struct {
 // ExportResult lists the files and directories an export wrote.
 type ExportResult struct {
 	Paths []string
+	// Warnings lists what the format could not hold.
+	Warnings []string
 }

@@ -14,10 +14,11 @@ type fakeWriter struct {
 	collections  []string
 	requests     map[string]domain.Request
 	environments map[string]Environment
+	folders      map[string]domain.Collection
 }
 
 func newFakeWriter() *fakeWriter {
-	return &fakeWriter{requests: map[string]domain.Request{}, environments: map[string]Environment{}}
+	return &fakeWriter{requests: map[string]domain.Request{}, environments: map[string]Environment{}, folders: map[string]domain.Collection{}}
 }
 
 func (writer *fakeWriter) CreateEnvironment(_ string, scope string, fileName string, environment Environment) error {
@@ -27,6 +28,11 @@ func (writer *fakeWriter) CreateEnvironment(_ string, scope string, fileName str
 
 func (writer *fakeWriter) CreateCollection(_ string, relativePath string, _ domain.Collection) error {
 	writer.collections = append(writer.collections, relativePath)
+	return nil
+}
+
+func (writer *fakeWriter) CreateFolder(_ string, relativePath string, folder domain.Collection) error {
+	writer.folders[relativePath] = folder
 	return nil
 }
 

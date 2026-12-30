@@ -40,6 +40,16 @@ func (interopAdapter) CreateRequest(workspaceRoot string, relativePath string, r
 	return collections.NewRepository(workspaceRoot).CreateRequest(relativePath, request)
 }
 
+func (interopAdapter) CreateFolder(workspaceRoot string, relativePath string, folder domain.Collection) error {
+	repository := collections.NewRepository(workspaceRoot)
+	if err := repository.CreateFolder(relativePath, folder.Name); errors.Is(err, collections.ErrEntryExists) {
+		return os.ErrExist
+	} else if err != nil {
+		return err
+	}
+	return repository.UpdateCollection(relativePath, folder)
+}
+
 func (interopAdapter) LoadCollections(workspaceRoot string) ([]interop.CollectionSnapshot, error) {
 	repository := collections.NewRepository(workspaceRoot)
 
@@ -57,6 +67,7 @@ func (interopAdapter) LoadCollections(workspaceRoot string) ([]interop.Collectio
 		snapshot := interop.CollectionSnapshot{
 			Name:     entry.Name,
 			Requests: []interop.RequestSnapshot{},
+			Folders:  map[string]domain.Collection{},
 		}
 
 		metadata, err := repository.LoadCollection(entry.Path)
@@ -67,10 +78,11 @@ func (interopAdapter) LoadCollections(workspaceRoot string) ([]interop.Collectio
 			snapshot.Name = metadata.Name
 			snapshot.Documentation = metadata.Documentation
 			snapshot.Variables = metadata.Variables
+			snapshot.Headers = metadata.Headers
 			snapshot.Authentication = metadata.Authentication
 		}
 
-		if err := collectRequests(repository, entry.Path, entry.Path, &snapshot.Requests); err != nil {
+		if err := collectRequests(repository, entry.Path, entry.Path, &snapshot); err != nil {
 			return nil, err
 		}
 
@@ -133,7 +145,7 @@ func collectRequests(
 	repository *collections.Repository,
 	collectionPath string,
 	directoryPath string,
-	requests *[]interop.RequestSnapshot,
+	snapshot *interop.CollectionSnapshot,
 ) error {
 	entries, err := repository.List(directoryPath)
 	if err != nil {
@@ -147,14 +159,22 @@ func collectRequests(
 				return err
 			}
 
-			*requests = append(*requests, interop.RequestSnapshot{
+			snapshot.Requests = append(snapshot.Requests, interop.RequestSnapshot{
 				RelativePath: strings.TrimPrefix(entry.Path, collectionPath+"/"),
 				Request:      request,
 			})
 			continue
 		}
 
-		if err := collectRequests(repository, collectionPath, entry.Path, requests); err != nil {
+		folder, err := repository.LoadCollection(entry.Path)
+		switch {
+		case err == nil:
+			snapshot.Folders[strings.TrimPrefix(entry.Path, collectionPath+"/")] = folder
+		case !errors.Is(err, domain.ErrInvalidCollection):
+			return err
+		}
+		// An unreadable folder.yaml does not prevent exporting the requests.
+		if err := collectRequests(repository, collectionPath, entry.Path, snapshot); err != nil {
 			return err
 		}
 	}

@@ -55,12 +55,18 @@ func detectDocumentFormat(path string, content []byte) Format {
 	case strings.HasSuffix(lowerPath, ".yaml"), strings.HasSuffix(lowerPath, ".yml"):
 		return FormatOpenAPI
 	case strings.HasSuffix(lowerPath, ".json"):
+		if strings.Contains(string(content), `"yaakSchema"`) {
+			return FormatYaak
+		}
 		if strings.Contains(string(content), `"item"`) && strings.Contains(string(content), `"info"`) {
 			return FormatPostman
 		}
 		return FormatOpenAPI
 	}
 
+	if strings.Contains(string(content), `"yaakSchema"`) {
+		return FormatYaak
+	}
 	if strings.Contains(string(content), `"openapi"`) {
 		return FormatOpenAPI
 	}

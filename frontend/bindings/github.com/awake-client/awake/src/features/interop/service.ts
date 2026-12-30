@@ -23,17 +23,17 @@ export function DetectApplications(): $CancellablePromise<$models.DetectedApplic
 }
 
 /**
- * Export writes the workspace collections to destinationPath. OpenAPI and
- * Postman produce one file, or one file per collection when options asks for
- * it; Bruno produces a directory. Postman and Bruno also write the
- * environments of each collection.
+ * Export writes the workspace collections to destinationPath. OpenAPI,
+ * Postman and Yaak produce one file, or one file per collection when options
+ * asks for it; Bruno produces a directory. Postman, Bruno and Yaak also write
+ * the environments of each collection.
  */
 export function Export(workspaceRoot: string, destinationPath: string, format: $models.Format, options: $models.ExportOptions): $CancellablePromise<$models.ExportResult> {
     return $Call.ByID(3502346905, workspaceRoot, destinationPath, format, options);
 }
 
 /**
- * Import reads an OpenAPI, Postman or Bruno document and writes it into the
+ * Import reads an OpenAPI, Postman, Bruno or Yaak document and writes it into the
  * collections of a workspace. An empty format is detected from the file.
  */
 export function Import(workspaceRoot: string, sourcePath: string, format: $models.Format): $CancellablePromise<$models.ImportResult> {

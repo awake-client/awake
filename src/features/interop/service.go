@@ -17,6 +17,9 @@ import (
 type Writer interface {
 	CreateCollection(workspaceRoot string, relativePath string, collection domain.Collection) error
 	CreateRequest(workspaceRoot string, relativePath string, request domain.Request) error
+	// CreateFolder creates a folder with its settings. It returns
+	// os.ErrExist rather than replace those of an existing folder.
+	CreateFolder(workspaceRoot string, relativePath string, folder domain.Collection) error
 	// CreateEnvironment writes an environment of a collection, scope being
 	// the collection path. It returns os.ErrExist rather than replace one.
 	CreateEnvironment(workspaceRoot string, scope string, fileName string, environment Environment) error
@@ -27,9 +30,13 @@ type CollectionSnapshot struct {
 	Name           string
 	Documentation  string
 	Variables      map[string]string
+	Headers        []domain.Header
 	Authentication *domain.Authentication
 	Requests       []RequestSnapshot
-	Environments   []Environment
+	// Folders holds the settings of the folders, by path relative to the
+	// collection directory.
+	Folders      map[string]domain.Collection
+	Environments []Environment
 }
 
 // ExportOptions tunes how an export is written.
@@ -67,7 +74,7 @@ func NewService(writer Writer, source Source) *Service {
 	return &Service{writer: writer, source: source, postman: defaultPostmanAPI()}
 }
 
-// Import reads an OpenAPI, Postman or Bruno document and writes it into the
+// Import reads an OpenAPI, Postman, Bruno or Yaak document and writes it into the
 // collections of a workspace. An empty format is detected from the file.
 func (service *Service) Import(workspaceRoot string, sourcePath string, format Format) (ImportResult, error) {
 	var collections []Collection
@@ -100,6 +107,7 @@ func (service *Service) writeCollections(workspaceRoot string, collections []Col
 		if err := service.writer.CreateCollection(workspaceRoot, collectionPath, domain.Collection{
 			Name:           collection.Name,
 			Variables:      collection.Variables,
+			Headers:        collection.Headers,
 			Authentication: collection.Authentication,
 			Documentation:  collection.Documentation,
 		}); err != nil && !errors.Is(err, os.ErrExist) {
@@ -131,10 +139,10 @@ func (service *Service) writeCollections(workspaceRoot string, collections []Col
 	return result, nil
 }
 
-// Export writes the workspace collections to destinationPath. OpenAPI and
-// Postman produce one file, or one file per collection when options asks for
-// it; Bruno produces a directory. Postman and Bruno also write the
-// environments of each collection.
+// Export writes the workspace collections to destinationPath. OpenAPI,
+// Postman and Yaak produce one file, or one file per collection when options
+// asks for it; Bruno produces a directory. Postman, Bruno and Yaak also write
+// the environments of each collection.
 func (service *Service) Export(workspaceRoot string, destinationPath string, format Format, options ExportOptions) (ExportResult, error) {
 	snapshots, err := service.source.LoadCollections(workspaceRoot)
 	if err != nil {
@@ -167,6 +175,9 @@ func (service *Service) Export(workspaceRoot string, destinationPath string, for
 	case FormatPostman:
 		return exportPostman(destinationPath, collections, options)
 
+	case FormatYaak:
+		return exportYaak(destinationPath, collections, options)
+
 	case FormatBruno:
 		paths, err := WriteBrunoDirectory(destinationPath, collections)
 		if err != nil {
@@ -177,6 +188,30 @@ func (service *Service) Export(workspaceRoot string, destinationPath string, for
 	default:
 		return ExportResult{}, ErrUnsupportedFormat
 	}
+}
+
+func exportYaak(destinationPath string, collections []Collection, options ExportOptions) (ExportResult, error) {
+	var warnings []string
+	write := func(collections []Collection) ([]byte, error) {
+		content, lost, err := WriteYaak(collections)
+		warnings = append(warnings, lost...)
+		return content, err
+	}
+
+	var result ExportResult
+	var err error
+	if options.SplitCollections {
+		result, err = writeExportDocuments(destinationPath, ".yaak.json", collections, func(collection Collection) ([]byte, error) {
+			return write([]Collection{collection})
+		})
+	} else {
+		var content []byte
+		if content, err = write(collections); err == nil {
+			result, err = writeExportFile(destinationPath, ".json", content)
+		}
+	}
+	result.Warnings = warnings
+	return result, err
 }
 
 func exportPostman(destinationPath string, collections []Collection, options ExportOptions) (ExportResult, error) {
@@ -232,6 +267,8 @@ func readCollections(sourcePath string, format Format) ([]Collection, error) {
 	switch format {
 	case FormatPostman:
 		return ReadPostman(content)
+	case FormatYaak:
+		return ReadYaak(content)
 	case FormatOpenAPI:
 		return ReadOpenAPI(content)
 	case FormatBruno:
@@ -351,9 +388,23 @@ func (service *Service) writeFolder(
 	}
 
 	usedFolders := map[string]int{}
+	if strings.Count(directoryPath, "/") == 1 {
+		// A collection keeps its environments in this directory.
+		usedFolders["environments"] = 1
+	}
 	for _, folder := range folders {
 		folderName := uniqueName(usedFolders, slugify(folder.Name), "folder")
 		folderPath := directoryPath + "/" + folderName
+
+		if err := service.writer.CreateFolder(workspaceRoot, folderPath, domain.Collection{
+			Name:           folder.Name,
+			Variables:      folder.Variables,
+			Headers:        folder.Headers,
+			Authentication: folder.Authentication,
+			Documentation:  folder.Documentation,
+		}); err != nil && !errors.Is(err, os.ErrExist) {
+			return written, warnings, fmt.Errorf("create folder %s: %w", folderPath, err)
+		}
 
 		folderWritten, folderWarnings, err := service.writeFolder(workspaceRoot, folderPath, folder.Requests, folder.Folders)
 		if err != nil {
@@ -372,6 +423,7 @@ func snapshotCollection(snapshot CollectionSnapshot) Collection {
 		Name:           snapshot.Name,
 		Documentation:  snapshot.Documentation,
 		Variables:      snapshot.Variables,
+		Headers:        snapshot.Headers,
 		Authentication: snapshot.Authentication,
 		Environments:   snapshot.Environments,
 		Folders:        []Folder{},
@@ -386,7 +438,25 @@ func snapshotCollection(snapshot CollectionSnapshot) Collection {
 	}
 
 	collection.Requests, collection.Folders = builder.result()
+	describeFolders(collection.Folders, snapshot.Folders, "")
 	return collection
+}
+
+// describeFolders gives folders, still named after their directories, their
+// name and their settings.
+func describeFolders(folders []Folder, settings map[string]domain.Collection, parent string) {
+	for index := range folders {
+		folder := &folders[index]
+		relativePath := path.Join(parent, folder.Name)
+		describeFolders(folder.Folders, settings, relativePath)
+		if found, ok := settings[relativePath]; ok {
+			folder.Name = found.Name
+			folder.Documentation = found.Documentation
+			folder.Variables = found.Variables
+			folder.Headers = found.Headers
+			folder.Authentication = found.Authentication
+		}
+	}
 }
 
 type folderTree struct {
