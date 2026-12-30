@@ -159,7 +159,8 @@ import { EnvironmentEditor } from './environment-editor';
       flex: 0 1 auto;
       min-height: 0;
       overflow-y: auto;
-      padding: 14px 22px 20px;
+      --editor-gutter: 22px;
+      padding: 14px 22px 0;
     }
   `,
 })

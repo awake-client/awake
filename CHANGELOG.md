@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The response has no close button anymore: sending again replaces it.
 - The menu of the collection tree no longer has Move up and Move down: drag a row,
   or press Alt with an arrow key.
+- The variables and secrets of an environment are one list. The lock of a
+  variable moves its value to the keychain when the environment is saved, along
+  with its local override; opening the lock never writes the secret in the file.
+- The bar that saves, clones or deletes an environment stays in view.
 - The settings open as a page over the workspace, sorted in categories:
   Appearance, Request editor, Sending and Bitwarden.
 - Sending a request reads only the secrets it uses from the keychain, and

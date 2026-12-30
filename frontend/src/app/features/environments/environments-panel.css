@@ -2,12 +2,14 @@
   display: block;
   height: 100%;
   overflow: auto;
-  padding: 24px;
+  /* No padding at the bottom, for the bar of the editor to reach it. */
+  padding: 24px 24px 0;
 }
 
 .environments {
   max-width: 1100px;
   margin: 0 auto;
+  padding-bottom: 24px;
 }
 
 .environments-header {
@@ -68,6 +70,11 @@ code {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+}
+
+.environment-editor {
+  --editor-gutter: 16px;
+  padding-bottom: 0;
 }
 
 h2 {

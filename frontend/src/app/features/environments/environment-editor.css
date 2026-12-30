@@ -9,6 +9,7 @@ code {
 }
 
 .editor-message {
+  flex: 1 0 100%;
   margin: 0;
   font-size: var(--text-base);
 }
@@ -90,8 +91,7 @@ input:focus {
   border-color: var(--color-accent);
 }
 
-.variable-rows,
-.secret-rows {
+.variable-rows {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -99,22 +99,97 @@ input:focus {
 
 .variable-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(160px, 2fr) auto;
+  grid-template-columns: minmax(120px, 1fr) minmax(160px, 2fr) 84px;
+  align-items: center;
   gap: 6px;
 }
 
-.reserved-note {
+.row-note {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 6px;
   margin: -2px 0 4px;
   font-size: var(--text-sm);
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
-.reserved-note app-icon {
+.row-note app-icon {
+  flex: 0 0 auto;
   color: var(--color-accent);
+}
+
+.row-note.warning,
+.row-note.warning app-icon {
+  color: var(--color-warning);
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.lock.locked {
+  color: var(--color-accent);
+}
+
+.secret-menu-anchor {
+  position: relative;
+}
+
+.secret-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.secret-menu.up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.secret-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.secret-menu button:hover:not(:disabled) {
+  background: var(--color-active);
+}
+
+.secret-menu button:disabled {
+  color: var(--color-text-subtle);
+  cursor: default;
 }
 
 .reserved-add {
@@ -134,42 +209,15 @@ input:focus {
   font-family: var(--font-mono);
 }
 
-.secret-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-}
-
-.secret-row {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(140px, 1.4fr) auto auto auto auto;
-  gap: 6px;
-  align-items: center;
-}
-
-.secret-row > .icon-button:last-child {
-  grid-column: -2;
-}
-
-.secret-identity {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.secret-name {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .secret-source {
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
+  min-height: 33px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   color: var(--color-text);
 }
 
@@ -184,18 +232,39 @@ input:focus {
   white-space: nowrap;
 }
 
-.secret-state {
+.secret-source small {
+  flex: 0 0 auto;
+  margin-left: auto;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
-.secret-state.set {
+.secret-source small.set {
   color: var(--color-success);
 }
 
+.secret-source .btn {
+  margin-left: auto;
+}
+
+input[readonly] {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+/* Always in view: the container gives its padding, which the bar covers. */
 .editor-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  margin: 0 calc(-1 * var(--editor-gutter, 0px));
+  padding: 12px var(--editor-gutter, 0px);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
   gap: 8px;
 }
 
@@ -233,33 +302,9 @@ input:focus {
   background: var(--color-background);
 }
 
-.icon-button {
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  padding: 6px 8px;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.icon-button:hover {
-  color: var(--color-danger);
-  border-color: var(--color-border);
-}
-
-.icon-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 @media (max-width: 720px) {
-  .variable-row,
-  .secret-row {
+  .variable-row {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .secret-row > .icon-button:last-child {
-    grid-column: auto;
   }
 }
 

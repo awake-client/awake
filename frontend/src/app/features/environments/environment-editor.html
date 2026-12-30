@@ -1,10 +1,3 @@
-@if (errorMessage(); as text) {
-  <p class="editor-message error">{{ text }}</p>
-}
-@if (message(); as text) {
-  <p class="editor-message success">{{ text }}</p>
-}
-
 <p class="editor-file">
   <code>{{ filePath() }}</code>
   @if (targetFileName() && targetFileName() !== fileName()) {
@@ -78,7 +71,8 @@
 
   @if (variables().length === 0) {
     <app-empty-state icon="code" heading="No variable yet" [compact]="true">
-      Requests use a variable by its name between double braces.
+      Requests use a variable by its name between double braces. Lock one to keep its value in the
+      keychain.
       <button type="button" class="btn btn-sm" (click)="addVariable()">
         <app-icon name="plus" [size]="14" />
         Add variable
@@ -93,11 +87,53 @@
             [name]="'variableName' + $index"
             [ngModel]="variable.name"
             (ngModelChange)="updateVariable($index, 'name', $event)"
+            [readonly]="variable.isSecret && variable.isDeclared"
+            [title]="
+              variable.isSecret && variable.isDeclared
+                ? 'To rename a saved secret, remove it and add it again'
+                : ''
+            "
             placeholder="baseUrl"
             autocomplete="off"
             spellcheck="false"
           />
-          @if (reserved(variable.name); as definition) {
+          @if (variable.isSecret) {
+            @if (variable.reference) {
+              <span class="secret-source" [title]="variable.reference">
+                <app-icon name="key" [size]="12" />
+                <span>{{ referenceLabel(variable) }}</span>
+                @if (referenceState(variable).approvable) {
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    (click)="approveReference(variable.name)"
+                  >
+                    Approve
+                  </button>
+                } @else {
+                  <small [class.set]="referenceState(variable).ready">
+                    {{ referenceState(variable).label }}
+                  </small>
+                }
+              </span>
+            } @else if (localReference(variable); as reference) {
+              <span class="secret-source" [title]="reference">
+                <app-icon name="key" [size]="12" />
+                <span>Replaced by your local file</span>
+              </span>
+            } @else {
+              <app-secret-input
+                [value]="variable.value"
+                (valueChange)="updateVariable($index, 'value', $event)"
+                [placeholder]="
+                  secretIsSet(variable)
+                    ? '•••••••• stored, type to replace'
+                    : 'No value on this computer yet'
+                "
+                [ariaLabel]="'Value of the secret ' + variable.name"
+              />
+            }
+          } @else if (reserved(variable.name); as definition) {
             <app-select
               [class.overridden]="localNames().has(variable.name.trim())"
               [options]="selectOptions(definition)"
@@ -121,18 +157,95 @@
               spellcheck="false"
             />
           }
-          <button
-            type="button"
-            class="icon-button"
-            title="Remove variable"
-            (click)="removeVariable($index)"
-          >
-            Remove
-          </button>
+          <div class="row-actions">
+            @if (variable.isSecret) {
+              <div class="secret-menu-anchor">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  title="More"
+                  [attr.aria-label]="'More actions for ' + variable.name"
+                  aria-haspopup="menu"
+                  [attr.aria-expanded]="openMenu() === $index"
+                  (click)="toggleMenu($event, $index)"
+                >
+                  <app-icon name="more" [size]="15" />
+                </button>
+                @if (openMenu() === $index) {
+                  <div class="secret-menu" role="menu" [class.up]="menuOpensUp()">
+                    <button type="button" role="menuitem" (click)="chooseReference($index)">
+                      <app-icon name="key" [size]="14" />
+                      {{ variable.reference ? 'Choose another item…' : 'Choose from Bitwarden…' }}
+                    </button>
+                    @if (variable.reference) {
+                      <button type="button" role="menuitem" (click)="useKeychain($index)">
+                        <app-icon name="lock" [size]="14" />
+                        Keep in the keychain instead
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        role="menuitem"
+                        [disabled]="!secretIsSet(variable)"
+                        (click)="clearSecret(variable.name)"
+                      >
+                        <app-icon name="trash" [size]="14" />
+                        Clear the stored value
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @if (!reserved(variable.name)) {
+              <button
+                type="button"
+                class="icon-btn lock"
+                [class.locked]="variable.isSecret"
+                [attr.aria-pressed]="variable.isSecret"
+                [attr.aria-label]="'Secret: ' + variable.name"
+                [title]="
+                  variable.isSecret
+                    ? 'Secret, kept out of the file. Click to make it a plain variable'
+                    : 'Written in the file. Click to make it secret'
+                "
+                (click)="toggleSecret($index)"
+              >
+                <app-icon [name]="variable.isSecret ? 'lock' : 'unlock'" [size]="15" />
+              </button>
+            }
+            <button
+              type="button"
+              class="icon-btn danger"
+              title="Remove variable"
+              [attr.aria-label]="'Remove ' + variable.name"
+              (click)="removeVariable($index)"
+            >
+              <app-icon name="trash" [size]="14" />
+            </button>
+          </div>
           @if (reserved(variable.name); as definition) {
-            <p class="reserved-note">
+            <p class="row-note">
               <app-icon name="key" [size]="12" />
               {{ definition.description }}
+            </p>
+          } @else if (wasShared(variable)) {
+            <p class="row-note warning">
+              <app-icon name="alert" [size]="12" />
+              This value was in a file git tracks. If it was committed, change it: the history keeps
+              it.
+            </p>
+          } @else if (!variable.isSecret && variable.replaced?.row?.isSecret) {
+            <p class="row-note">
+              <app-icon name="alert" [size]="12" />
+              The secret was not copied here. What you type is written in clear in the file.
+            </p>
+          } @else if (looksLikeSecret(variable)) {
+            <p class="row-note">
+              This name looks like a secret.
+              <button type="button" class="link-button" (click)="toggleSecret($index)">
+                Keep it in the keychain
+              </button>
             </p>
           }
         </div>
@@ -207,18 +320,39 @@
                 spellcheck="false"
               />
             }
-            <button
-              type="button"
-              class="icon-button"
-              title="Remove override"
-              (click)="removeVariable($index, 'local')"
-            >
-              Remove
-            </button>
+            <div class="row-actions">
+              @if (!reserved(variable.name)) {
+                <button
+                  type="button"
+                  class="icon-btn lock"
+                  title="Written in the local file. Click to keep it in the keychain instead"
+                  [attr.aria-label]="'Make ' + variable.name + ' secret'"
+                  (click)="lockLocal($index)"
+                >
+                  <app-icon name="unlock" [size]="15" />
+                </button>
+              }
+              <button
+                type="button"
+                class="icon-btn danger"
+                title="Remove override"
+                [attr.aria-label]="'Remove the override of ' + variable.name"
+                (click)="removeVariable($index, 'local')"
+              >
+                <app-icon name="trash" [size]="14" />
+              </button>
+            </div>
             @if (reserved(variable.name); as definition) {
-              <p class="reserved-note">
+              <p class="row-note">
                 <app-icon name="key" [size]="12" />
                 {{ definition.description }}
+              </p>
+            } @else if (looksLikeSecret(variable)) {
+              <p class="row-note">
+                This name looks like a secret.
+                <button type="button" class="link-button" (click)="lockLocal($index)">
+                  Keep it in the keychain
+                </button>
               </p>
             }
           </div>
@@ -228,112 +362,12 @@
   </article>
 }
 
-<article class="editor-section">
-  <header class="section-header">
-    <h2>Secrets</h2>
-  </header>
-
-  <div class="secret-add">
-    <input
-      type="text"
-      name="newSecretName"
-      [ngModel]="newSecretName()"
-      (ngModelChange)="newSecretName.set($event)"
-      placeholder="apiToken"
-      autocomplete="off"
-      spellcheck="false"
-    />
-    <button type="button" class="ghost-button" (click)="addSecretName()">Declare secret</button>
-  </div>
-
-  @if (secretNames().length === 0) {
-    <app-empty-state icon="key" heading="No secret declared yet" [compact]="true">
-      Name one above, then store its value or choose it from Bitwarden.
-    </app-empty-state>
-  } @else {
-    <div class="secret-rows">
-      @for (secretName of secretNames(); track secretName) {
-        <div class="secret-row">
-          <div class="secret-identity">
-            <span class="secret-name">{{ secretName }}</span>
-            @if (hasReference(secretName)) {
-              <span class="secret-state" [class.set]="referenceState(secretName).ready">
-                {{ referenceState(secretName).label }}
-              </span>
-            } @else if (localReference(secretName); as reference) {
-              <span class="secret-state" [title]="reference">Replaced by your local file</span>
-            } @else {
-              <span class="secret-state" [class.set]="secretIsSet(secretName)">
-                {{ secretIsSet(secretName) ? 'Stored' : 'Not stored' }}
-              </span>
-            }
-          </div>
-
-          @if (hasReference(secretName)) {
-            <span class="secret-source" [title]="secretReferences()[secretName]">
-              <app-icon name="key" [size]="12" />
-              <span>{{ referenceLabel(secretName) }}</span>
-            </span>
-            @if (referenceState(secretName).approvable) {
-              <button type="button" class="ghost-button" (click)="approveReference(secretName)">
-                Approve
-              </button>
-            } @else {
-              <button type="button" class="ghost-button" (click)="chooseReference(secretName)">
-                Change…
-              </button>
-            }
-            <button
-              type="button"
-              class="icon-button"
-              title="Keep the value in the keychain of this computer instead"
-              (click)="useKeychain(secretName)"
-            >
-              Use keychain
-            </button>
-          } @else {
-            <app-secret-input
-              class="secret-value"
-              [value]="secretValues()[secretName] ?? ''"
-              (valueChange)="updateSecretValue(secretName, $event)"
-              placeholder="New value"
-              [ariaLabel]="'Value of ' + secretName"
-            />
-            <button type="button" class="ghost-button" (click)="storeSecret(secretName)">
-              Store
-            </button>
-            <button
-              type="button"
-              class="icon-button"
-              [disabled]="!secretIsSet(secretName)"
-              (click)="clearSecret(secretName)"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              class="icon-button"
-              title="Read the value from your Bitwarden vault instead"
-              (click)="chooseReference(secretName)"
-            >
-              Choose from Bitwarden…
-            </button>
-          }
-          <button
-            type="button"
-            class="icon-button"
-            title="Stop declaring this secret"
-            (click)="removeSecretName(secretName)"
-          >
-            Remove
-          </button>
-        </div>
-      }
-    </div>
-  }
-</article>
-
 <footer class="editor-actions">
+  @if (errorMessage(); as text) {
+    <p class="editor-message error" role="alert">{{ text }}</p>
+  } @else if (message(); as text) {
+    <p class="editor-message success" role="status">{{ text }}</p>
+  }
   <button type="button" class="btn btn-danger" (click)="deleteEnvironment()">
     <app-icon name="trash" [size]="14" />
     Delete

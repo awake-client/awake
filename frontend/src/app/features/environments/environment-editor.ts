@@ -29,13 +29,19 @@ import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { Select, SelectOption } from '@shared/select';
 import { SecretInput } from '@shared/secret-input';
-import { isSecretReference } from '@shared/secret-reference';
 import { slugify } from '@shared/slug';
-
-interface VariableRow {
-  name: string;
-  value: string;
-}
+import {
+  CollectedVariables,
+  VariableRow,
+  collectVariables,
+  inSavedOrder,
+  lockLocalRow,
+  lockRow,
+  looksLikeSecret,
+  plainRow,
+  savedRows,
+  unlockRow,
+} from './variable-rows';
 
 /** Shared variables live in the tracked file, local ones on this machine. */
 type VariableList = 'shared' | 'local';
@@ -44,7 +50,7 @@ type VariableList = 'shared' | 'local';
 export const ENVIRONMENTS_CHANGED_EVENT = 'awake:environments-changed';
 
 /**
- * Edits one environment: its name, color, variables and secrets, and offers
+ * Edits one environment: its name, color and variables, secret or not, and offers
  * to clone or delete it. Used by the environments page and the edit dialog.
  */
 @Component({
@@ -52,6 +58,10 @@ export const ENVIRONMENTS_CHANGED_EVENT = 'awake:environments-changed';
   imports: [FormsModule, Icon, ColorPicker, EmptyState, SecretInput, Select],
   templateUrl: './environment-editor.html',
   styleUrl: './environment-editor.css',
+  host: {
+    '(document:click)': 'openMenu.set(null)',
+    '(keydown.escape)': 'closeMenu($event)',
+  },
 })
 export class EnvironmentEditor {
   private readonly workspaceStore = inject(WorkspaceStore);
@@ -78,19 +88,20 @@ export class EnvironmentEditor {
   protected readonly localNames = computed(
     () => new Set(this.localVariables().map((variable) => variable.name.trim())),
   );
-  protected readonly secretNames = signal<string[]>([]);
   protected readonly secretStates = signal<SecretState[]>([]);
-  protected readonly secretValues = signal<Record<string, string>>({});
-  /**
-   * References to a password manager, by secret name; a secret without an
-   * entry is kept in the keychain.
-   */
-  protected readonly secretReferences = signal<Record<string, string>>({});
+  /** Index of the secret whose menu is open. */
+  protected readonly openMenu = signal<number | null>(null);
+  /** Whether the open menu has no room under its button. */
+  protected readonly menuOpensUp = signal(false);
+  protected readonly looksLikeSecret = looksLikeSecret;
   /** Names of the references chosen since the editor opened, by reference. */
   private readonly chosenLabels = signal<Record<string, string>>({});
   /** References as last loaded, to approve only those the user chose. */
   private savedReferences: Record<string, string> = {};
-  protected readonly newSecretName = signal('');
+  /** Secrets in the order of the file, kept to change it only where needed. */
+  private savedSecretNames: string[] = [];
+  /** Variables the shared file holds in clear, which git may have kept. */
+  private readonly sharedValues = signal<Record<string, string | undefined>>({});
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
   /** Whether the environment lives in a git ignored local file, not shared. */
@@ -101,6 +112,9 @@ export class EnvironmentEditor {
   protected readonly targetFileName = computed(() => slugify(this.name()));
   /** Shown once the editor reloads under a new file name. */
   private carriedMessage: string | null = null;
+  private carriedError: string | null = null;
+  /** Secrets a save could not store, put back in their fields once reloaded. */
+  private carriedSecrets: Record<string, string> = {};
 
   /** Path of the environment file on disk, local when it is private. */
   protected readonly filePath = computed(() => this.environmentFilePath(this.fileName()));
@@ -122,7 +136,13 @@ export class EnvironmentEditor {
       untracked(() => {
         this.message.set(this.carriedMessage);
         this.carriedMessage = null;
-        void this.loadEnvironment(scope, fileName);
+        const error = this.carriedError;
+        this.carriedError = null;
+        void this.loadEnvironment(scope, fileName).then(() => {
+          if (error) {
+            this.errorMessage.set(error);
+          }
+        });
       });
     });
   }
@@ -152,12 +172,58 @@ export class EnvironmentEditor {
     const definition = RESERVED_VARIABLES[name];
     this.variables.update((variables) => [
       ...variables,
-      { name, value: definition?.options[0]?.value ?? '' },
+      plainRow(name, definition?.options[0]?.value ?? ''),
     ]);
   }
 
+  protected toggleSecret(index: number): void {
+    const lists = { variables: this.variables(), localVariables: this.localVariables() };
+    const row = lists.variables[index];
+    const changed = row.isSecret ? unlockRow(lists, index) : lockRow(lists, index);
+    this.variables.set(changed.variables);
+    this.localVariables.set(changed.localVariables);
+  }
+
+  /** Moves a local override into a secret of the keychain. */
+  protected lockLocal(index: number): void {
+    const changed = lockLocalRow(
+      { variables: this.variables(), localVariables: this.localVariables() },
+      index,
+    );
+    this.variables.set(changed.variables);
+    this.localVariables.set(changed.localVariables);
+  }
+
+  /** True when git may have kept the value of a variable made secret. */
+  protected wasShared(row: VariableRow): boolean {
+    const before = row.replaced?.row;
+    return (
+      row.isSecret &&
+      !this.isPrivate() &&
+      !!before &&
+      !before.isSecret &&
+      !!this.sharedValues()[before.name.trim()]
+    );
+  }
+
+  protected toggleMenu(event: Event, index: number): void {
+    event.stopPropagation();
+    const button = event.currentTarget as HTMLElement;
+    this.menuOpensUp.set(button.getBoundingClientRect().bottom + 190 > window.innerHeight);
+    this.openMenu.update((open) => (open === index ? null : index));
+  }
+
+  /** Escape closes the menu, and not the dialog around the editor. */
+  protected closeMenu(event: Event): void {
+    if (this.openMenu() !== null) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openMenu.set(null);
+    }
+  }
+
   protected addVariable(list: VariableList = 'shared'): void {
-    this.rows(list).update((variables) => [...variables, { name: '', value: '' }]);
+    this.rows(list).update((variables) => [...variables, plainRow()]);
   }
 
   protected updateVariable(
@@ -183,58 +249,50 @@ export class EnvironmentEditor {
     return list === 'local' ? this.localVariables : this.variables;
   }
 
-  protected addSecretName(): void {
-    const name = this.newSecretName().trim();
-    if (name === '') {
-      return;
-    }
-    if (this.secretNames().includes(name)) {
-      this.errorMessage.set(`The secret ${name} is already declared.`);
-      return;
-    }
-
-    this.secretNames.update((names) => [...names, name]);
-    this.newSecretName.set('');
-  }
-
-  protected removeSecretName(name: string): void {
-    this.secretNames.update((names) => names.filter((entry) => entry !== name));
-    this.useKeychain(name);
-  }
-
-  protected hasReference(name: string): boolean {
-    return Object.hasOwn(this.secretReferences(), name);
-  }
-
-  protected async chooseReference(name: string): Promise<void> {
+  protected async chooseReference(index: number): Promise<void> {
     const chosen = await this.bitwarden.choose();
     if (!chosen) {
       return;
     }
     this.chosenLabels.update((labels) => ({ ...labels, [chosen.reference]: chosen.label }));
-    this.secretReferences.update((references) => ({ ...references, [name]: chosen.reference }));
+    this.setReference(index, chosen.reference);
   }
 
-  /** Names what a reference points to, or shows it when its name is unknown. */
-  protected referenceLabel(name: string): string {
-    const reference = this.secretReferences()[name] ?? '';
-    const state = this.secretStates().find((entry) => entry.Name === name);
-    return (
-      this.chosenLabels()[reference] ||
-      (state?.Reference === reference ? state.Label : '') ||
-      reference
+  protected useKeychain(index: number): void {
+    this.setReference(index, '');
+  }
+
+  private setReference(index: number, reference: string): void {
+    this.variables.update((variables) =>
+      variables.map((variable, position) =>
+        position === index ? { ...variable, reference } : variable,
+      ),
     );
   }
 
-  protected useKeychain(name: string): void {
-    this.secretReferences.update(({ [name]: _removed, ...references }) => references);
+  private secretState(row: VariableRow): SecretState | undefined {
+    return this.secretStates().find((state) => state.Name === row.name.trim());
+  }
+
+  /** Names what a reference points to, or shows it when its name is unknown. */
+  protected referenceLabel(row: VariableRow): string {
+    const state = this.secretState(row);
+    return (
+      this.chosenLabels()[row.reference] ||
+      (state?.Reference === row.reference ? state.Label : '') ||
+      row.reference
+    );
   }
 
   /** Describes the reference in use, which a local file may have replaced. */
-  protected referenceState(name: string): { label: string; approvable: boolean; ready: boolean } {
-    const state = this.secretStates().find((entry) => entry.Name === name);
-    const edited = this.secretReferences()[name]?.trim() ?? '';
-    if (!state?.Reference || edited !== (this.savedReferences[name] ?? '')) {
+  protected referenceState(row: VariableRow): {
+    label: string;
+    approvable: boolean;
+    ready: boolean;
+  } {
+    const state = this.secretState(row);
+    const edited = row.reference.trim();
+    if (!state?.Reference || edited !== (this.savedReferences[row.name.trim()] ?? '')) {
       return { label: 'Not saved', approvable: false, ready: false };
     }
     const origin = state.Reference === edited ? 'Password manager' : 'Replaced by your local file';
@@ -244,10 +302,8 @@ export class EnvironmentEditor {
   }
 
   /** True when a local file points a secret of the keychain to a vault. */
-  protected localReference(name: string): string {
-    return this.hasReference(name)
-      ? ''
-      : (this.secretStates().find((state) => state.Name === name)?.Reference ?? '');
+  protected localReference(row: VariableRow): string {
+    return row.reference ? '' : (this.secretState(row)?.Reference ?? '');
   }
 
   protected async approveReference(name: string): Promise<void> {
@@ -274,12 +330,8 @@ export class EnvironmentEditor {
     }
   }
 
-  protected updateSecretValue(name: string, value: string): void {
-    this.secretValues.update((values) => ({ ...values, [name]: value }));
-  }
-
-  protected secretIsSet(name: string): boolean {
-    return this.secretStates().some((state) => state.Name === name && state.IsSet);
+  protected secretIsSet(row: VariableRow): boolean {
+    return this.secretState(row)?.IsSet ?? false;
   }
 
   /** Saves the environment, as the Save button does; used by Ctrl+S / Cmd+S. */
@@ -294,17 +346,30 @@ export class EnvironmentEditor {
       return;
     }
 
-    const environment = this.collectEnvironment();
-    const localVariables = this.collectVariables(this.localVariables(), 'local override');
-    if (!environment || !localVariables) {
+    let collected: CollectedVariables;
+    let localVariables: Record<string, string>;
+    try {
+      collected = collectVariables(this.variables());
+      localVariables = collectVariables(this.localVariables(), 'local override').variables;
+    } catch (error) {
+      this.errorMessage.set(describeError(error));
       return;
     }
-    for (const secretName of this.secretNames()) {
+    const environment = this.toEnvironment(collected);
+    if (!environment) {
+      return;
+    }
+    for (const secretName of collected.secretNames) {
       if (Object.hasOwn(localVariables, secretName)) {
-        this.errorMessage.set(`${secretName} is a secret: store its value as a secret instead.`);
+        this.errorMessage.set(
+          `${secretName} is a secret: remove its local override, or use the lock beside it.`,
+        );
         return;
       }
     }
+    const exposed = this.variables()
+      .filter((row) => this.wasShared(row))
+      .map((row) => row.name.trim());
 
     const targetFileName = this.targetFileName();
     if (targetFileName === '') {
@@ -339,14 +404,27 @@ export class EnvironmentEditor {
       if (chosen.length > 0) {
         await SecretsService.ApproveReferences(rootPath, chosen);
       }
+      // The keychain only takes the secrets the saved file declares.
+      const failure = await this.storeSecrets(rootPath, targetFileName, collected.secretValues);
       notifyEnvironmentsChanged();
       this.saved.emit();
+      const warning =
+        exposed.length > 0
+          ? ` If ${exposed.join(', ')} was ever committed, git still has the old value: change it.`
+          : '';
       if (targetFileName !== fileName) {
-        this.carriedMessage = `Environment saved as ${targetFileName}.yaml.`;
+        this.carriedMessage = failure
+          ? null
+          : `Environment saved as ${targetFileName}.yaml.${warning}`;
+        this.carriedError = failure;
         this.renamed.emit(targetFileName);
       } else {
         await this.loadEnvironment(this.scope(), fileName);
-        this.message.set('Environment saved.');
+        if (failure) {
+          this.errorMessage.set(failure);
+        } else {
+          this.message.set(`Environment saved.${warning}`);
+        }
       }
     } catch (error) {
       this.errorMessage.set(
@@ -357,6 +435,29 @@ export class EnvironmentEditor {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  /**
+   * Stores the values typed for secrets. Those that fail go back in their
+   * fields after the reload, since the file no longer holds them; the error is
+   * returned.
+   */
+  private async storeSecrets(
+    rootPath: string,
+    fileName: string,
+    values: Record<string, string>,
+  ): Promise<string | null> {
+    let failure: string | null = null;
+    this.carriedSecrets = {};
+    for (const [name, value] of Object.entries(values)) {
+      try {
+        await SecretsService.SetSecret(rootPath, this.scope(), fileName, name, value);
+      } catch (error) {
+        this.carriedSecrets[name] = value;
+        failure = `The environment is saved, but not the value of ${name}, still in its field: ${describeError(error)}`;
+      }
+    }
+    return failure;
   }
 
   /** Moves the files, the secret values and the selection to a new file name. */
@@ -456,9 +557,10 @@ export class EnvironmentEditor {
     this.message.set(null);
 
     try {
-      for (const name of this.secretNames()) {
-        if (this.secretIsSet(name)) {
-          await SecretsService.DeleteSecret(rootPath, this.scope(), fileName, name);
+      // The saved secrets, whatever was changed here since.
+      for (const state of this.secretStates()) {
+        if (state.IsSet && this.savedSecretNames.includes(state.Name)) {
+          await SecretsService.DeleteSecret(rootPath, this.scope(), fileName, state.Name);
         }
       }
       await EnvironmentsService.Delete(rootPath, this.scope(), fileName);
@@ -467,27 +569,6 @@ export class EnvironmentEditor {
       }
       notifyEnvironmentsChanged();
       this.deleted.emit();
-    } catch (error) {
-      this.errorMessage.set(describeError(error));
-    }
-  }
-
-  protected async storeSecret(name: string): Promise<void> {
-    const rootPath = this.workspaceStore.rootPath();
-    const value = this.secretValues()[name] ?? '';
-    if (!rootPath || value === '') {
-      return;
-    }
-
-    this.errorMessage.set(null);
-    this.message.set(null);
-
-    try {
-      await SecretsService.SetSecret(rootPath, this.scope(), this.fileName(), name, value);
-      this.updateSecretValue(name, '');
-      await this.loadSecretStates();
-      notifyEnvironmentsChanged();
-      this.message.set(`Secret ${name} stored.`);
     } catch (error) {
       this.errorMessage.set(describeError(error));
     }
@@ -512,60 +593,19 @@ export class EnvironmentEditor {
     }
   }
 
-  private collectEnvironment(): Environment | null {
+  private toEnvironment(collected: CollectedVariables): Environment | null {
     const name = this.name().trim();
     if (name === '') {
       this.errorMessage.set('An environment needs a name.');
       return null;
     }
-
-    const variables = this.collectVariables(this.variables(), 'variable');
-    if (!variables) {
-      return null;
-    }
-
-    for (const secretName of this.secretNames()) {
-      if (Object.hasOwn(variables, secretName)) {
-        this.errorMessage.set(`${secretName} cannot be both a plain variable and a secret.`);
-        return null;
-      }
-    }
-
-    const references: Record<string, string> = {};
-    for (const [secretName, text] of Object.entries(this.secretReferences())) {
-      const reference = text.trim();
-      if (!isSecretReference(reference)) {
-        this.errorMessage.set(
-          `The reference of ${secretName} must look like bitwarden://<item id>/password.`,
-        );
-        return null;
-      }
-      references[secretName] = reference;
-    }
-
     return {
       Name: name,
-      Variables: variables,
-      SecretVariables: this.secretNames(),
-      SecretReferences: references,
+      Variables: collected.variables,
+      SecretVariables: inSavedOrder(collected.secretNames, this.savedSecretNames),
+      SecretReferences: collected.secretReferences,
       Color: this.color(),
     };
-  }
-
-  private collectVariables(rows: VariableRow[], label: string): Record<string, string> | null {
-    const variables: Record<string, string> = {};
-    for (const variable of rows) {
-      const variableName = variable.name.trim();
-      if (variableName === '') {
-        continue;
-      }
-      if (Object.hasOwn(variables, variableName)) {
-        this.errorMessage.set(`The ${label} ${variableName} is declared twice.`);
-        return null;
-      }
-      variables[variableName] = variable.value;
-    }
-    return variables;
   }
 
   private async loadEnvironment(scope: string, fileName: string): Promise<void> {
@@ -584,26 +624,24 @@ export class EnvironmentEditor {
       this.color.set(
         resolved.Private ? (resolved.Local?.Color ?? '') : (resolved.Shared.Color ?? ''),
       );
-      if (resolved.Private) {
-        this.variables.set(toRows(resolved.Local?.Variables));
-        this.localVariables.set([]);
-      } else {
-        this.variables.set(toRows(resolved.Shared.Variables));
-        this.localVariables.set(toRows(resolved.Local?.Variables));
-      }
-      this.secretNames.set(
-        resolved.Private
-          ? (resolved.Local?.SecretVariables ?? [])
-          : (resolved.Shared.SecretVariables ?? []),
-      );
-      const references =
-        (resolved.Private ? resolved.Local : resolved.Shared)?.SecretReferences ?? {};
+      const saved = resolved.Private ? resolved.Local : resolved.Shared;
+      this.savedSecretNames = saved?.SecretVariables ?? [];
       this.savedReferences = Object.fromEntries(
-        Object.entries(references).map(([name, reference]) => [name, reference ?? '']),
+        Object.entries(saved?.SecretReferences ?? {}).map(([name, reference]) => [
+          name,
+          reference ?? '',
+        ]),
       );
-      this.secretReferences.set(this.savedReferences);
-      this.secretValues.set({});
-      this.newSecretName.set('');
+      const carried = this.carriedSecrets;
+      this.carriedSecrets = {};
+      this.sharedValues.set(resolved.Private ? {} : (resolved.Shared.Variables ?? {}));
+      this.variables.set(
+        savedRows(saved?.Variables, this.savedSecretNames, this.savedReferences).map((row) =>
+          row.isSecret ? { ...row, value: carried[row.name] ?? '' } : row,
+        ),
+      );
+      this.localVariables.set(resolved.Private ? [] : savedRows(resolved.Local?.Variables));
+      this.openMenu.set(null);
       await this.loadSecretStates();
     } catch (error) {
       this.errorMessage.set(describeError(error));
@@ -626,12 +664,6 @@ export class EnvironmentEditor {
       this.errorMessage.set(describeError(error));
     }
   }
-}
-
-function toRows(values: Record<string, string | undefined> | null | undefined): VariableRow[] {
-  return Object.entries(values ?? {})
-    .map(([name, value]) => ({ name, value: value ?? '' }))
-    .sort((first, second) => first.name.localeCompare(second.name));
 }
 
 /** Tells the picker and the environments page to reload. */
