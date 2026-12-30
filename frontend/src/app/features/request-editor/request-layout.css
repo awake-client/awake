@@ -328,11 +328,47 @@
   color: var(--color-text-subtle);
 }
 
-.override-empty {
+/* Centered in what the panel leaves under the version picker. */
+.tab-panel:has(> .override-empty) {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+}
+
+.override-empty {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.override-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.override-empty h3 {
+  margin: 4px 0 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.override-empty p {
+  max-width: 44ch;
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  line-height: 1.5;
 }
 
 .override-empty code {

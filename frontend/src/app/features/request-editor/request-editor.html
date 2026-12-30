@@ -241,7 +241,11 @@
                 }
                 @if (parametersSource() === 'local' && !localParameters()) {
                   <div class="override-empty">
-                    <p class="panel-note">No local override</p>
+                    <span class="override-empty-icon" aria-hidden="true">
+                      <app-icon name="layers" [size]="22" />
+                    </span>
+                    <h3>No local override</h3>
+                    <p>The shared parameters are sent. An override stays on this computer.</p>
                     <button
                       type="button"
                       class="btn btn-sm"
@@ -461,7 +465,11 @@
                 }
                 @if (bodySource() === 'local' && !localBody()) {
                   <div class="override-empty">
-                    <p class="panel-note">No local override</p>
+                    <span class="override-empty-icon" aria-hidden="true">
+                      <app-icon name="layers" [size]="22" />
+                    </span>
+                    <h3>No local override</h3>
+                    <p>The shared body is sent. An override stays on this computer.</p>
                     <button type="button" class="btn btn-sm" (click)="overrideLocally('body')">
                       Override locally
                     </button>
