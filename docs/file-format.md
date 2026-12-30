@@ -95,9 +95,40 @@ secretVariables:
   are never written to disk.
 - A missing secret is reported when a request needs it, and the interface
   prompts for the value.
+- `secretReferences` tells where a password manager keeps the value of a
+  secret, instead of the keychain. See [below](#secrets-from-a-password-manager).
 
 `environments/development.local.yaml` has the same shape and is git ignored. It
 overrides the shared environment on the local machine.
+
+### Secrets from a password manager
+
+```yaml
+secretVariables:
+  - apiToken
+  - clientSecret
+secretReferences:
+  clientSecret: bitwarden://<item id>/password
+```
+
+A reference is not a secret: it is committed, and each member of the team reads
+the value with their own account. The name must also be listed in
+`secretVariables`. A reference in `<name>.local.yaml` wins, for a value kept in
+a personal vault. Awake never falls back to the keychain when a reference cannot
+be read.
+
+No password manager is connected yet: a request using a reference fails.
+
+- **Approval.** Since a shared file could point to anything in the vault of its
+  reader, each reference must be approved once per workspace folder on each
+  computer. Typing a reference in the environment editor approves it. Approvals
+  are kept in the user configuration directory, never in the workspace.
+- **Reading.** A reference is read only when the request uses it, in a
+  placeholder or when a script reads the variable. Listing the variables never
+  reads it. A script that reads all variables at once, as in `{ ...variables }`,
+  reads every reference.
+- **Plugins.** A hook with the `secrets` permission sees the secrets from a
+  password manager that the request uses, and no other.
 
 ### Private environments
 
@@ -153,11 +184,12 @@ plugin placeholder is computed once per request, so its occurrences share the
 value.
 
 Secret values are resolved lazily when a request is sent: only the secrets its
-placeholders use are read, and they stay in memory for a minute. A request with
-a script or the authentication of a [plugin](plugins.md), or a plugin hook with
-the `secrets` permission, may use any secret, so they are then all read, as they
-are to show which ones have a value. Referencing an undefined variable is an
-error, not an empty string.
+placeholders use are read, and those of the keychain stay in memory for a
+minute. A request with a script or the authentication of a
+[plugin](plugins.md), or a plugin hook with the `secrets` permission, may use
+any secret of the keychain, so these are then all read, as they are to show
+which ones have a value. Referencing an undefined variable is an error, not an
+empty string.
 
 ## Collections
 
