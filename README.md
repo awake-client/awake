@@ -21,7 +21,7 @@ through git instead of a cloud account.
 - **Coding agents** — chat with Claude Code or OpenCode to rename requests,
   extract base URLs or change anything else in the workspace, or let agents
   list, send and write requests through the local [MCP server](docs/mcp.md).
-- **Import and export** — Bruno, OpenCollection, OpenAPI and Postman.
+- **Import and export** — Bruno, OpenCollection, OpenAPI, Postman and Yaak.
 - **Plugins** — hooks, dynamic variables, authentication types, formats,
   commands and response views from git repositories, pinned in `awake.yaml`
   and enabled by each teammate after reviewing their permissions. See

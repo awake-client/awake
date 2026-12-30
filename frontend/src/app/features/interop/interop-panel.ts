@@ -18,9 +18,15 @@ const FORMAT_LABELS: Record<Format, string> = {
   [Format.FormatOpenAPI]: 'OpenAPI',
   [Format.FormatPostman]: 'Postman',
   [Format.FormatBruno]: 'Bruno',
+  [Format.FormatYaak]: 'Yaak',
 };
 
-const BUILT_IN_FORMATS = [Format.FormatOpenAPI, Format.FormatPostman, Format.FormatBruno];
+const BUILT_IN_FORMATS = [
+  Format.FormatOpenAPI,
+  Format.FormatPostman,
+  Format.FormatBruno,
+  Format.FormatYaak,
+];
 
 /** Whether a format is provided by a plugin, named plugin:<id>/<format>. */
 export function isPluginFormat(format: string): boolean {
@@ -83,6 +89,7 @@ export class InteropPanel {
   protected readonly isExporting = signal(false);
   protected readonly exportMessage = signal<string | null>(null);
   protected readonly exportPaths = signal<string[]>([]);
+  protected readonly exportWarnings = signal<string[]>([]);
   protected readonly exportError = signal<string | null>(null);
 
   protected readonly importHint = computed(() => {
@@ -97,6 +104,8 @@ export class InteropPanel {
         return translate('Path to a Bruno collection directory (.bru or OpenCollection YAML).');
       case Format.FormatPostman:
         return translate('Path to a Postman collection JSON file.');
+      case Format.FormatYaak:
+        return translate('Path to a Yaak JSON export.');
       default:
         return translate('Path to an OpenAPI JSON or YAML file.');
     }
@@ -112,6 +121,11 @@ export class InteropPanel {
       return translate(
         'Directory that receives one folder per collection, with their environments.',
       );
+    }
+    if (this.exportFormat() === Format.FormatYaak) {
+      return this.exportSplit()
+        ? translate('Directory that receives one Yaak file per collection, with its environments.')
+        : translate('File that receives every collection, with their environments.');
     }
     if (this.exportSplit()) {
       return this.exportFormat() === Format.FormatPostman
@@ -139,7 +153,7 @@ export class InteropPanel {
   }
 
   protected readonly importIsDirectory = computed(() => this.importFormat() === Format.FormatBruno);
-  /** OpenAPI and Postman can split by collection; Bruno always does. */
+  /** OpenAPI, Postman and Yaak can split by collection; Bruno always does. */
   protected readonly exportSupportsSplit = computed(
     () => this.exportFormat() !== Format.FormatBruno && !isPluginFormat(this.exportFormat()),
   );
@@ -208,7 +222,14 @@ export class InteropPanel {
     if (isPluginFormat(format)) {
       return `awake-export${this.pluginFormat(format)?.extensions?.[0] ?? '.txt'}`;
     }
-    return format === Format.FormatPostman ? 'collection.postman.json' : 'openapi.yaml';
+    switch (format) {
+      case Format.FormatPostman:
+        return 'collection.postman.json';
+      case Format.FormatYaak:
+        return 'awake.yaak.json';
+      default:
+        return 'openapi.yaml';
+    }
   }
 
   protected selectExportFormat(format: Format): void {
@@ -285,6 +306,7 @@ export class InteropPanel {
     this.exportError.set(null);
     this.exportMessage.set(null);
     this.exportPaths.set([]);
+    this.exportWarnings.set([]);
 
     try {
       const result = await InteropService.Export(
@@ -298,6 +320,7 @@ export class InteropPanel {
 
       const paths = result.Paths ?? [];
       this.exportPaths.set(paths);
+      this.exportWarnings.set(result.Warnings ?? []);
       this.exportMessage.set(
         paths.length === 1
           ? translate('Export written.')

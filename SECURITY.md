@@ -36,7 +36,7 @@ Areas of particular interest:
 
 - handling of environment secrets and the operating system keychain;
 - the HTTP, SSE and WebSocket clients;
-- importers and exporters (Bruno, OpenCollection, OpenAPI, Postman);
+- importers and exporters (Bruno, OpenCollection, OpenAPI, Postman, Yaak);
 - request scripts and the coding-agent integration;
 - the update checker and the release download path;
 - the macOS, Linux and Windows packaging and installers.

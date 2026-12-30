@@ -336,7 +336,7 @@ export class FirstRunSetup {
     }
   }
 
-  /** A Postman export or an OpenAPI document; the format is read from the file. */
+  /** A Postman or Yaak export, or an OpenAPI document; the format is read from the file. */
   protected async addFile(): Promise<void> {
     const path = await chooseFile({
       title: translate('Choose a collection file'),

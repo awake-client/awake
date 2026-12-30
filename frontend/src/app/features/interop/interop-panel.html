@@ -1,7 +1,9 @@
 <section class="interop">
   <header class="interop-header">
     <h1 i18n>Import and export</h1>
-    <p i18n class="interop-hint">Move collections between Awake, OpenAPI, Postman and Bruno.</p>
+    <p i18n class="interop-hint">
+      Move collections between Awake, OpenAPI, Postman, Bruno and Yaak.
+    </p>
   </header>
 
   <div class="interop-grid">
@@ -84,7 +86,7 @@
         <h2 i18n>Export</h2>
       </header>
       <p i18n class="card-hint">
-        Snapshots every request of the workspace. Postman and Bruno also export environments.
+        Snapshots every request of the workspace. Postman, Bruno and Yaak also export environments.
         Existing files at the destination are replaced.
       </p>
 
@@ -170,6 +172,13 @@
         <ul class="interop-paths">
           @for (path of exportPaths(); track path) {
             <li>{{ path }}</li>
+          }
+        </ul>
+      }
+      @if (exportWarnings().length > 0) {
+        <ul class="interop-warnings">
+          @for (warning of exportWarnings(); track warning) {
+            <li>{{ warning }}</li>
           }
         </ul>
       }

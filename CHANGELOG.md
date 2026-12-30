@@ -28,9 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date and sender, over all its entries. Opening a result shows that execution.
 - Requests sent by an agent through the MCP server carry the name of the agent
   in the history. The list follows them while it is open.
+- Collections can be imported from and exported to Yaak, with their folders,
+  environments, headers and authentication. What the other application does not
+  support, such as gRPC requests or encrypted values, is listed afterwards.
 
 ### Changed
 
+- Imported folders keep their name and their documentation, and exports use the
+  name of a folder rather than that of its directory.
 - Hovering the URL of a request shows the value of each `:name` placeholder.
 - The lists of scopes, locations and assistant models can be searched, and
   follow the theme.
