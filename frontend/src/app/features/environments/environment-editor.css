@@ -148,9 +148,13 @@ input:focus {
 
 .secret-row {
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(140px, 1.4fr) auto auto auto;
+  grid-template-columns: minmax(140px, 1fr) minmax(140px, 1.4fr) auto auto auto auto;
   gap: 6px;
   align-items: center;
+}
+
+.secret-row > .icon-button:last-child {
+  grid-column: -2;
 }
 
 .secret-identity {
@@ -240,6 +244,9 @@ input:focus {
   .variable-row,
   .secret-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .secret-row > .icon-button:last-child {
+    grid-column: auto;
   }
 }
 

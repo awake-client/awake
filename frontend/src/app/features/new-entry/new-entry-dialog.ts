@@ -385,6 +385,7 @@ export class NewEntryDialog {
           Name: name,
           Variables: {},
           SecretVariables: [],
+          SecretReferences: {},
           Color: this.color(),
         };
         if (this.isPrivate()) {

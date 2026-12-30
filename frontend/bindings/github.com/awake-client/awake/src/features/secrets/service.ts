@@ -16,6 +16,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * ApproveReferences allows the workspace to read the references to password
+ * managers on this computer. The interface calls it once the user agreed.
+ */
+export function ApproveReferences(workspaceRoot: string, references: string[] | null): $CancellablePromise<void> {
+    return $Call.ByID(2542486938, workspaceRoot, references);
+}
+
+/**
  * CopySecrets copies the stored secret values of an environment to another
  * one of the same scope, such as a clone. Values never cross the bridge.
  */

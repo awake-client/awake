@@ -10,6 +10,13 @@ export interface Environment {
     "SecretVariables": string[] | null;
 
     /**
+     * SecretReferences tells, by secret name, where a password manager keeps
+     * the value, such as bitwarden://<item>/password. A secret without a
+     * reference is kept in the keychain.
+     */
+    "SecretReferences": { [_ in string]?: string } | null;
+
+    /**
      * Color names one of the colors listed in domain.Colors.
      */
     "Color": string;

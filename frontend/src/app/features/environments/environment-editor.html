@@ -239,29 +239,75 @@
         <div class="secret-row">
           <div class="secret-identity">
             <span class="secret-name">{{ secretName }}</span>
-            <span class="secret-state" [class.set]="secretIsSet(secretName)">
-              {{ secretIsSet(secretName) ? 'Stored' : 'Not stored' }}
-            </span>
+            @if (hasReference(secretName)) {
+              <span class="secret-state" [class.set]="referenceState(secretName).ready">
+                {{ referenceState(secretName).label }}
+              </span>
+            } @else if (localReference(secretName); as reference) {
+              <span class="secret-state" [title]="reference">Replaced by your local file</span>
+            } @else {
+              <span class="secret-state" [class.set]="secretIsSet(secretName)">
+                {{ secretIsSet(secretName) ? 'Stored' : 'Not stored' }}
+              </span>
+            }
           </div>
 
-          <app-secret-input
-            class="secret-value"
-            [value]="secretValues()[secretName] ?? ''"
-            (valueChange)="updateSecretValue(secretName, $event)"
-            placeholder="New value"
-            [ariaLabel]="'Value of ' + secretName"
-          />
-          <button type="button" class="ghost-button" (click)="storeSecret(secretName)">
-            Store
-          </button>
-          <button
-            type="button"
-            class="icon-button"
-            [disabled]="!secretIsSet(secretName)"
-            (click)="clearSecret(secretName)"
-          >
-            Clear
-          </button>
+          @if (hasReference(secretName)) {
+            <input
+              type="text"
+              class="secret-value"
+              [name]="'secretReference-' + secretName"
+              [ngModel]="secretReferences()[secretName]"
+              (ngModelChange)="updateReference(secretName, $event)"
+              placeholder="bitwarden://<item id>/password"
+              [attr.aria-label]="'Reference of ' + secretName"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button
+              type="button"
+              class="ghost-button"
+              [disabled]="!referenceState(secretName).approvable"
+              (click)="approveReference(secretName)"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              title="Keep the value in the keychain of this computer instead"
+              (click)="useKeychain(secretName)"
+            >
+              Use keychain
+            </button>
+          } @else {
+            <app-secret-input
+              class="secret-value"
+              [value]="secretValues()[secretName] ?? ''"
+              (valueChange)="updateSecretValue(secretName, $event)"
+              placeholder="New value"
+              [ariaLabel]="'Value of ' + secretName"
+            />
+            <button type="button" class="ghost-button" (click)="storeSecret(secretName)">
+              Store
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              [disabled]="!secretIsSet(secretName)"
+              (click)="clearSecret(secretName)"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              title="Read the value from a password manager instead"
+              (click)="updateReference(secretName, '')"
+            >
+              Use reference
+            </button>
+          }
           <button
             type="button"
             class="icon-button"

@@ -27,6 +27,7 @@ import {
 import { Icon } from '@shared/icon';
 import { Select, SelectOption } from '@shared/select';
 import { SecretInput } from '@shared/secret-input';
+import { isSecretReference } from '@shared/secret-reference';
 import { slugify } from '@shared/slug';
 
 interface VariableRow {
@@ -77,6 +78,13 @@ export class EnvironmentEditor {
   protected readonly secretNames = signal<string[]>([]);
   protected readonly secretStates = signal<SecretState[]>([]);
   protected readonly secretValues = signal<Record<string, string>>({});
+  /**
+   * References to a password manager, by secret name. An empty one is still to
+   * be typed; a secret without an entry is kept in the keychain.
+   */
+  protected readonly secretReferences = signal<Record<string, string>>({});
+  /** References as last loaded, to approve only those the user typed. */
+  private savedReferences: Record<string, string> = {};
   protected readonly newSecretName = signal('');
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
@@ -186,6 +194,63 @@ export class EnvironmentEditor {
 
   protected removeSecretName(name: string): void {
     this.secretNames.update((names) => names.filter((entry) => entry !== name));
+    this.useKeychain(name);
+  }
+
+  protected hasReference(name: string): boolean {
+    return Object.hasOwn(this.secretReferences(), name);
+  }
+
+  protected updateReference(name: string, reference: string): void {
+    this.secretReferences.update((references) => ({ ...references, [name]: reference }));
+  }
+
+  protected useKeychain(name: string): void {
+    this.secretReferences.update(({ [name]: _removed, ...references }) => references);
+  }
+
+  /** Describes the reference in use, which a local file may have replaced. */
+  protected referenceState(name: string): { label: string; approvable: boolean; ready: boolean } {
+    const state = this.secretStates().find((entry) => entry.Name === name);
+    const edited = this.secretReferences()[name]?.trim() ?? '';
+    if (!state?.Reference || edited !== (this.savedReferences[name] ?? '')) {
+      return { label: 'Not saved', approvable: false, ready: false };
+    }
+    const origin = state.Reference === edited ? 'Password manager' : 'Replaced by your local file';
+    return state.IsApproved
+      ? { label: origin, approvable: false, ready: true }
+      : { label: 'Waiting for your approval', approvable: true, ready: false };
+  }
+
+  /** True when a local file points a secret of the keychain to a vault. */
+  protected localReference(name: string): string {
+    return this.hasReference(name)
+      ? ''
+      : (this.secretStates().find((state) => state.Name === name)?.Reference ?? '');
+  }
+
+  protected async approveReference(name: string): Promise<void> {
+    const rootPath = this.workspaceStore.rootPath();
+    const reference = this.secretStates().find((state) => state.Name === name)?.Reference;
+    if (!rootPath || !reference) {
+      return;
+    }
+    const confirmed = await this.confirmation.ask({
+      title: `Let this workspace read ${name}?`,
+      message: `It is read from ${reference}. The requests and scripts of this workspace can send the value to any server.`,
+      confirmLabel: 'Approve',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    try {
+      await SecretsService.ApproveReferences(rootPath, [reference]);
+      await this.loadSecretStates();
+    } catch (error) {
+      this.errorMessage.set(describeError(error));
+    }
   }
 
   protected updateSecretValue(name: string, value: string): void {
@@ -241,6 +306,15 @@ export class EnvironmentEditor {
       } else {
         await EnvironmentsService.Save(rootPath, this.scope(), targetFileName, environment);
         await EnvironmentsService.SaveLocal(rootPath, this.scope(), targetFileName, localVariables);
+      }
+      // Typing a reference is allowing it; those that came with the file
+      // still wait for an approval.
+      const typed = Object.entries(environment.SecretReferences ?? {}).flatMap(
+        ([name, reference]) =>
+          reference && reference !== this.savedReferences[name] ? [reference] : [],
+      );
+      if (typed.length > 0) {
+        await SecretsService.ApproveReferences(rootPath, typed);
       }
       notifyEnvironmentsChanged();
       this.saved.emit();
@@ -434,10 +508,23 @@ export class EnvironmentEditor {
       }
     }
 
+    const references: Record<string, string> = {};
+    for (const [secretName, text] of Object.entries(this.secretReferences())) {
+      const reference = text.trim();
+      if (!isSecretReference(reference)) {
+        this.errorMessage.set(
+          `The reference of ${secretName} must look like bitwarden://<item id>/password.`,
+        );
+        return null;
+      }
+      references[secretName] = reference;
+    }
+
     return {
       Name: name,
       Variables: variables,
       SecretVariables: this.secretNames(),
+      SecretReferences: references,
       Color: this.color(),
     };
   }
@@ -486,6 +573,12 @@ export class EnvironmentEditor {
           ? (resolved.Local?.SecretVariables ?? [])
           : (resolved.Shared.SecretVariables ?? []),
       );
+      const references =
+        (resolved.Private ? resolved.Local : resolved.Shared)?.SecretReferences ?? {};
+      this.savedReferences = Object.fromEntries(
+        Object.entries(references).map(([name, reference]) => [name, reference ?? '']),
+      );
+      this.secretReferences.set(this.savedReferences);
       this.secretValues.set({});
       this.newSecretName.set('');
       await this.loadSecretStates();
