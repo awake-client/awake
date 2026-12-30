@@ -152,8 +152,12 @@ Enabled [plugins](plugins.md) add their own, such as `{{$requestId}}`. A
 plugin placeholder is computed once per request, so its occurrences share the
 value.
 
-Secret values are resolved lazily when a request is sent. Referencing an
-undefined variable is an error, not an empty string.
+Secret values are resolved lazily when a request is sent: only the secrets its
+placeholders use are read, and they stay in memory for a minute. A request with
+a script or the authentication of a [plugin](plugins.md), or a plugin hook with
+the `secrets` permission, may use any secret, so they are then all read, as they
+are to show which ones have a value. Referencing an undefined variable is an
+error, not an empty string.
 
 ## Collections
 

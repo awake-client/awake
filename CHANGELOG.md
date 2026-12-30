@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Sending a request reads only the secrets it uses from the keychain, and
+  keeps them in memory for a minute. Every secret is still read when the
+  request has a script, uses the authentication of a plugin, or when a plugin
+  hook has the `secrets` permission, since those may use any of them.
+
 ## [0.11.2] - 2026-12-26
 
 ### Added
