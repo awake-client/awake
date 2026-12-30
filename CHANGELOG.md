@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request has a script, uses the authentication of a plugin, or when a plugin
   hook has the `secrets` permission, since those may use any of them.
 
+### Fixed
+
+- On macOS 15 and later, a right click on the title bar no longer opens the
+  menu of the native toolbar.
+
 ## [0.11.2] - 2026-12-26
 
 ### Added

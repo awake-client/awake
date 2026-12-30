@@ -87,7 +87,7 @@ func Run(frontendAssets embed.FS) error {
 		windowOptions.Frameless = true
 	}
 
-	instance.Window.NewWithOptions(windowOptions)
+	disableToolbarMenu(instance.Window.NewWithOptions(windowOptions))
 
 	return instance.Run()
 }
