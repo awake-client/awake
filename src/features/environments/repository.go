@@ -386,6 +386,7 @@ func encodeEnvironment(existing []byte, environment Environment) ([]byte, error)
 	}
 	yamlcodec.SetStringMap(mapping, "variables", environment.Variables)
 	yamlcodec.SetStringSequence(mapping, "secretVariables", environment.SecretVariables)
+	yamlcodec.SetStringMap(mapping, "secretReferences", environment.SecretReferences)
 
 	return document.Encode()
 }

@@ -352,6 +352,12 @@ func environmentSchema(shared bool) map[string]any {
 			"items":       map[string]any{"type": "string", "pattern": variableNameRegex},
 			"uniqueItems": true,
 		},
+		"secretReferences": map[string]any{
+			"type":                 "object",
+			"description":          "Where a password manager keeps the value of a secret, by name, such as bitwarden://<item>/password.",
+			"propertyNames":        map[string]any{"pattern": variableNameRegex},
+			"additionalProperties": map[string]any{"type": "string", "pattern": `^[a-z][a-z0-9-]*://[^\s,]+$`},
+		},
 		"color": color(),
 	}, required...)
 }

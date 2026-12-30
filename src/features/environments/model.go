@@ -35,6 +35,8 @@ var (
 var (
 	fileNamePattern   = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 	variableNameRegex = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// A reference holds no space nor comma, so a list of them stays readable.
+	referencePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*://[^\s,]+$`)
 )
 
 // Environment mirrors an environments/<name>.yaml file.
@@ -42,6 +44,10 @@ type Environment struct {
 	Name            string            `yaml:"name"`
 	Variables       map[string]string `yaml:"variables,omitempty"`
 	SecretVariables []string          `yaml:"secretVariables,omitempty"`
+	// SecretReferences tells, by secret name, where a password manager keeps
+	// the value, such as bitwarden://<item>/password. A secret without a
+	// reference is kept in the keychain.
+	SecretReferences map[string]string `yaml:"secretReferences,omitempty"`
 	// Color names one of the colors listed in domain.Colors.
 	Color string `yaml:"color,omitempty"`
 }
@@ -108,6 +114,24 @@ func (environment ResolvedEnvironment) SecretNames() []string {
 	return names
 }
 
+// SecretReferences returns the references of the declared secrets. The local
+// overrides win, so a secret can come from a personal vault.
+func (environment ResolvedEnvironment) SecretReferences() map[string]string {
+	references := map[string]string{}
+	for _, name := range environment.SecretNames() {
+		if reference, found := environment.Shared.SecretReferences[name]; found {
+			references[name] = reference
+		}
+		if environment.Local == nil {
+			continue
+		}
+		if reference, found := environment.Local.SecretReferences[name]; found {
+			references[name] = reference
+		}
+	}
+	return references
+}
+
 func (environment Environment) validate() error {
 	if strings.TrimSpace(environment.Name) == "" || !domain.IsColor(environment.Color) {
 		return ErrInvalidEnvironment
@@ -130,6 +154,12 @@ func (environment Environment) validate() error {
 		seen[name] = true
 	}
 
+	for name, reference := range environment.SecretReferences {
+		if !variableNameRegex.MatchString(name) || !IsSecretReference(reference) {
+			return ErrInvalidEnvironment
+		}
+	}
+
 	return nil
 }
 
@@ -143,4 +173,17 @@ func validateFileName(name string) error {
 // IsVariableName reports whether name is a valid variable identifier.
 func IsVariableName(name string) bool {
 	return variableNameRegex.MatchString(name)
+}
+
+// IsSecretReference reports whether text has the form of a reference to a
+// password manager, whether or not Awake can read it.
+func IsSecretReference(text string) bool {
+	return referencePattern.MatchString(text)
+}
+
+// ReferenceScheme returns the part of a reference that names its password
+// manager, such as bitwarden.
+func ReferenceScheme(reference string) string {
+	scheme, _, _ := strings.Cut(reference, "://")
+	return scheme
 }
