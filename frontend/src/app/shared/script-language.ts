@@ -12,7 +12,7 @@ import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import { EditorState, Extension, Prec } from '@codemirror/state';
 import { EditorView, hoverTooltip, keymap } from '@codemirror/view';
-import type { SyntaxNode } from '@lezer/common';
+import type { SyntaxNode, Tree } from '@lezer/common';
 
 /** When a script runs, which decides the globals it can use. */
 export type ScriptKind = 'pre-request' | 'post-response';
@@ -317,9 +317,18 @@ export function diagnoseScript(source: string, kind: ScriptKind): Diagnostic[] {
 
 // Completions -----------------------------------------------------------------
 
+/**
+ * The syntax tree, parsed up to the position. The editor parses for a short
+ * time only, so on a busy computer its own tree can stop before the cursor and
+ * miss that it is in a string.
+ */
+function treeUpTo(state: EditorState, position: number): Tree {
+  return ensureSyntaxTree(state, position, PARSE_TIMEOUT_MILLISECONDS) ?? syntaxTree(state);
+}
+
 function apiCompletions(globals: Record<string, ApiEntry>) {
   return (context: CompletionContext): CompletionResult | null => {
-    const node = syntaxTree(context.state).resolveInner(context.pos, -1);
+    const node = treeUpTo(context.state, context.pos).resolveInner(context.pos, -1);
     if (['String', 'TemplateString', 'LineComment', 'BlockComment'].includes(node.name)) {
       return null;
     }
@@ -377,7 +386,7 @@ function requestCompletions(requests: readonly string[]) {
  * awake.runRequest. Null anywhere else, including its other arguments.
  */
 function runRequestPathStart(state: EditorState, position: number): number | null {
-  const node = syntaxTree(state).resolveInner(position, -1);
+  const node = treeUpTo(state, position).resolveInner(position, -1);
   if (node.name !== 'String' && node.name !== 'TemplateString') {
     return null;
   }
@@ -575,7 +584,7 @@ function editDistance(first: string, second: string): number {
 // Documentation on hover ------------------------------------------------------
 
 function apiTooltip(view: EditorView, position: number, globals: Record<string, ApiEntry>) {
-  const node = syntaxTree(view.state).resolveInner(position, 1);
+  const node = treeUpTo(view.state, position).resolveInner(position, 1);
   if (node.name !== 'VariableName' && node.name !== 'PropertyName') {
     return null;
   }
