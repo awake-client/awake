@@ -8,6 +8,9 @@ type Layer struct {
 	Values map[string]string
 	// Secret marks values read from the keychain, never shown in clear.
 	Secret bool
+	// declared names the secrets load can read into Values.
+	declared []string
+	load     SecretLoader
 }
 
 // Maps returns the values of each layer, in order, for interpolation.

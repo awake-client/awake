@@ -84,12 +84,7 @@ func ExternalDynamicNames(text string) []string {
 		}
 		seen[name] = true
 	}
-	names := make([]string, 0, len(seen))
-	for name := range seen {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
+	return sortedNames(seen)
 }
 
 // ReferencedNames lists, sorted and once each, the {{name}} placeholders of
@@ -101,8 +96,12 @@ func ReferencedNames(text string) []string {
 			seen[name] = true
 		}
 	}
-	names := make([]string, 0, len(seen))
-	for name := range seen {
+	return sortedNames(seen)
+}
+
+func sortedNames(set map[string]bool) []string {
+	names := make([]string, 0, len(set))
+	for name := range set {
 		names = append(names, name)
 	}
 	sort.Strings(names)
