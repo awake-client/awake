@@ -14,6 +14,7 @@ import * as PluginsService from '@bindings/github.com/awake-client/awake/src/fea
 import { ThemeStore } from '@core/theme-store';
 import { WorkspaceStore } from '@core/workspace-store';
 import { HostMessage, isViewPage, parseViewMessage, resolvedTheme } from './plugin-frame-protocol';
+import { translate } from '@core/translations';
 
 /** Prefix of the pages the backend serves for plugin views. */
 const VIEW_PATH_PREFIX = '/plugin-views/';
@@ -74,7 +75,7 @@ export class PluginFrame {
   readonly kind = input.required<'response' | 'request'>();
   /** What the view shows: the response, or the request being edited. */
   readonly data = input<unknown>(null);
-  readonly title = input('Plugin view');
+  readonly title = input(translate('Plugin view'));
 
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly themeStore = inject(ThemeStore);
@@ -138,7 +139,7 @@ export class PluginFrame {
     this.loads++;
     if (this.loads > 1) {
       this.ready.set(false);
-      this.failure.set('The view left its page and was disconnected.');
+      this.failure.set(translate('The view left its page and was disconnected.'));
     }
   }
 

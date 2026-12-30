@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { translate } from '@core/translations';
 
 /** Color names accepted by the backend, in display order. */
 export const COLOR_NAMES = [
@@ -22,7 +23,9 @@ export const COLOR_NAMES = [
         type="button"
         role="radio"
         class="swatch none"
+        i18n-title
         title="No color"
+        i18n-aria-label
         aria-label="No color"
         [class.selected]="!value()"
         [attr.aria-checked]="!value()"
@@ -88,7 +91,7 @@ export const COLOR_NAMES = [
 })
 export class ColorPicker {
   readonly value = input('');
-  readonly label = input('Color');
+  readonly label = input(translate('Color'));
   readonly valueChange = output<string>();
 
   protected readonly colors = COLOR_NAMES;

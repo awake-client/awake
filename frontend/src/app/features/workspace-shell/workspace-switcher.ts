@@ -4,6 +4,7 @@ import * as WorkspaceService from '@bindings/github.com/awake-client/awake/src/f
 import { chooseDirectory } from '@core/dialogs';
 import { RecentWorkspace, WorkspaceStore } from '@core/workspace-store';
 import { Icon } from '@shared/icon';
+import { translate } from '@core/translations';
 
 /**
  * Workspace menu of the title bar: the workspaces opened before, one click
@@ -30,7 +31,9 @@ export class WorkspaceSwitcher {
 
   protected readonly current = this.store.workspace;
   protected readonly recent = this.store.recent;
-  protected readonly name = computed(() => this.current()?.configuration.Name ?? 'Workspace');
+  protected readonly name = computed(
+    () => this.current()?.configuration.Name ?? translate('Workspace'),
+  );
   protected readonly color = computed(() => this.current()?.configuration.Color ?? '');
   protected readonly initial = computed(() => this.name().trim().charAt(0).toUpperCase() || 'W');
 
@@ -61,7 +64,10 @@ export class WorkspaceSwitcher {
 
   protected async openFolder(): Promise<void> {
     this.isOpen.set(false);
-    const directory = await chooseDirectory({ title: 'Open a workspace', buttonText: 'Open' });
+    const directory = await chooseDirectory({
+      title: translate('Open a workspace'),
+      buttonText: translate('Open'),
+    });
     if (directory) {
       await this.open(directory);
     }
@@ -102,7 +108,8 @@ export class WorkspaceSwitcher {
       this.isOpen.set(true);
       this.errors.update((errors) => ({
         ...errors,
-        [rootPath]: error instanceof Error ? error.message : 'This workspace cannot be opened.',
+        [rootPath]:
+          error instanceof Error ? error.message : translate('This workspace cannot be opened.'),
       }));
     } finally {
       this.busyPath.set(null);

@@ -6,8 +6,8 @@
 >
   @if (bitwarden.isChoosing()) {
     <header>
-      <h2 id="bitwarden-picker-title">Choose from Bitwarden</h2>
-      <button type="button" class="icon-btn" aria-label="Close" (click)="cancel()">
+      <h2 i18n id="bitwarden-picker-title">Choose from Bitwarden</h2>
+      <button type="button" class="icon-btn" i18n-aria-label aria-label="Close" (click)="cancel()">
         <app-icon name="close" [size]="15" />
       </button>
     </header>
@@ -15,17 +15,19 @@
     @if (errorMessage(); as message) {
       <div class="state">
         <p class="error" role="alert">{{ message }}</p>
-        <button type="button" class="btn" (click)="load()">Try again</button>
+        <button i18n type="button" class="btn" (click)="load()">Try again</button>
       </div>
     } @else if (items() === null) {
-      <p class="state" role="status">Reading the names of your items…</p>
+      <p i18n class="state" role="status">Reading the names of your items…</p>
     } @else {
       <div class="search">
         <app-icon name="search" [size]="14" />
         <input
           #search
           type="text"
+          i18n-placeholder
           placeholder="Search by name or username"
+          i18n-aria-label
           aria-label="Search your items"
           autocomplete="off"
           spellcheck="false"
@@ -60,27 +62,29 @@
             }
           </li>
         } @empty {
-          <li class="state">
+          <li i18n class="state">
             No item matches. Synchronize Bitwarden in Settings if it is a new one.
           </li>
         }
       </ul>
       @if (hiddenCount() > 0) {
-        <p class="more">{{ hiddenCount() }} more: type a more precise search.</p>
+        <p i18n class="more">{{ hiddenCount() }} more: type a more precise search.</p>
       }
     }
 
     <form class="paste" (submit)="$event.preventDefault(); usePasted()">
       <input
         type="text"
+        i18n-placeholder
         placeholder="Or paste a reference: bitwarden://…"
+        i18n-aria-label
         aria-label="Reference"
         autocomplete="off"
         spellcheck="false"
         [value]="pasted()"
         (input)="pasted.set(inputValue($event))"
       />
-      <button type="submit" class="btn" [disabled]="!pastedIsValid()">Use</button>
+      <button i18n type="submit" class="btn" [disabled]="!pastedIsValid()">Use</button>
     </form>
   }
 </dialog>

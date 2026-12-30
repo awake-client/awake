@@ -8,6 +8,7 @@ import {
 } from '@codemirror/search';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView, Panel, ViewUpdate } from '@codemirror/view';
+import { translate } from '@core/translations';
 
 /** Matches counted before the panel shows "1000+". */
 const MAXIMUM_COUNTED_MATCHES = 1000;
@@ -53,10 +54,12 @@ export function describeMatches(position: MatchPosition, hasQuery: boolean): str
     return '';
   }
   if (position.total === 0) {
-    return 'No results';
+    return translate('No results');
   }
   const total = position.capped ? `${position.total}+` : `${position.total}`;
-  return position.current > 0 ? `${position.current} of ${total}` : `${total} found`;
+  return position.current > 0
+    ? translate('{current} of {total}', { current: position.current, total })
+    : translate('{total} found', { total });
 }
 
 /**
@@ -67,7 +70,7 @@ export function describeMatches(position: MatchPosition, hasQuery: boolean): str
 export function createSearchPanel(view: EditorView): Panel {
   const field = document.createElement('input');
   field.type = 'text';
-  field.placeholder = 'Search';
+  field.placeholder = translate('Search');
   field.spellcheck = false;
   field.autocomplete = 'off';
   field.className = 'awake-search-field';
@@ -80,9 +83,11 @@ export function createSearchPanel(view: EditorView): Panel {
   count.className = 'awake-search-count';
   count.setAttribute('aria-live', 'polite');
 
-  const previous = iconButton('Previous match (Shift+Enter)', CHEVRON_UP, () => findPrevious(view));
-  const next = iconButton('Next match (Enter)', CHEVRON_DOWN, () => findNext(view));
-  const close = iconButton('Close (Escape)', CROSS, () => closeSearchPanel(view));
+  const previous = iconButton(translate('Previous match (Shift+Enter)'), CHEVRON_UP, () =>
+    findPrevious(view),
+  );
+  const next = iconButton(translate('Next match (Enter)'), CHEVRON_DOWN, () => findNext(view));
+  const close = iconButton(translate('Close (Escape)'), CROSS, () => closeSearchPanel(view));
 
   const commit = () => {
     const query = new SearchQuery({ search: field.value });

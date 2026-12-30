@@ -23,6 +23,8 @@ import { WorkspaceStore } from '@core/workspace-store';
 import { applyEnvironmentAuthentication } from '@shared/environment-authentication';
 import { describeExpiry } from '@shared/expiry';
 import { Icon } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 /**
  * Gets, shows and clears the OAuth 2 token of a request, collection or
@@ -31,11 +33,17 @@ import { Icon } from '@shared/icon';
  */
 @Component({
   selector: 'app-oauth2-actions',
-  imports: [Icon],
+  imports: [Translate, Icon],
   template: `
     <div class="actions">
       <button type="button" class="btn btn-sm" [disabled]="busy()" (click)="authorize()">
-        {{ busy() ? 'Authorizing…' : usesBrowser() ? 'Authorize in browser' : 'Get token' }}
+        {{
+          busy()
+            ? ('Authorizing…' | translate)
+            : usesBrowser()
+              ? ('Authorize in browser' | translate)
+              : ('Get token' | translate)
+        }}
       </button>
       <button
         type="button"
@@ -44,9 +52,10 @@ import { Icon } from '@shared/icon';
         (click)="view()"
       >
         <app-icon name="eye" [size]="13" />
-        View token
+        <ng-container i18n>View token</ng-container>
       </button>
       <button
+        i18n
         type="button"
         class="btn btn-sm btn-ghost"
         [disabled]="busy() || !status()?.HasToken"
@@ -59,11 +68,15 @@ import { Icon } from '@shared/icon';
           <span class="dot" aria-hidden="true"></span>
           <strong>{{ expiry.label }}</strong>
           @if (expiry.at) {
-            <span class="at">{{ expiry.state === 'expired' ? 'at' : 'on' }} {{ expiry.at }}</span>
+            <span class="at">{{
+              expiry.state === 'expired'
+                ? ('at {date}' | translate: { date: expiry.at })
+                : ('on {date}' | translate: { date: expiry.at })
+            }}</span>
           }
         </span>
       } @else {
-        <span class="note">No token stored.</span>
+        <span i18n class="note">No token stored.</span>
       }
     </div>
     @if (error(); as message) {
@@ -221,16 +234,18 @@ export class OAuth2Actions {
         this.entryPath(),
         this.environmentStore.selected(),
       );
-      const tokens: ViewedToken[] = [{ label: 'Access token', value: details.AccessToken }];
+      const tokens: ViewedToken[] = [
+        { label: translate('Access token'), value: details.AccessToken },
+      ];
       if (details.IDToken) {
-        tokens.push({ label: 'ID token', value: details.IDToken });
+        tokens.push({ label: translate('ID token'), value: details.IDToken });
       }
       if (details.RefreshToken) {
-        tokens.push({ label: 'Refresh token', value: details.RefreshToken });
+        tokens.push({ label: translate('Refresh token'), value: details.RefreshToken });
       }
-      const information = [`Type: ${details.TokenType || 'Bearer'}`];
+      const information = [translate('Type: {type}', { type: details.TokenType || 'Bearer' })];
       if (details.Scopes?.length) {
-        information.push(`Scopes: ${details.Scopes.join(' ')}`);
+        information.push(translate('Scopes: {scopes}', { scopes: details.Scopes.join(' ') }));
       }
       this.tokenViewer.open({
         tokens,

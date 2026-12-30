@@ -1,3 +1,6 @@
+import { translate } from '@core/translations';
+import { currentLanguage } from '@core/language';
+
 /** How close a token is to its expiry. */
 export type ExpiryState = 'valid' | 'expiring' | 'expired' | 'none';
 
@@ -22,17 +25,21 @@ export function describeExpiry(
   now: number = Date.now(),
 ): Expiry {
   if (!expiresAtMilliseconds) {
-    return { state: 'none', label: 'No expiry given', at: '' };
+    return { state: 'none', label: translate('No expiry given'), at: '' };
   }
 
   const remaining = expiresAtMilliseconds - now;
-  const at = new Date(expiresAtMilliseconds).toLocaleString();
+  const at = new Date(expiresAtMilliseconds).toLocaleString(currentLanguage());
   if (remaining <= 0) {
-    return { state: 'expired', label: `Expired ${formatDuration(-remaining)} ago`, at };
+    return {
+      state: 'expired',
+      label: translate('Expired {format} ago', { format: formatDuration(-remaining) }),
+      at,
+    };
   }
   return {
     state: remaining < EXPIRING_SOON_MILLISECONDS ? 'expiring' : 'valid',
-    label: `Expires in ${formatDuration(remaining)}`,
+    label: translate('Expires in {format}', { format: formatDuration(remaining) }),
     at,
   };
 }
@@ -40,19 +47,19 @@ export function describeExpiry(
 /** Formats a duration with its two largest units, such as "2 h 5 min". */
 export function formatDuration(milliseconds: number): string {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
-  const units: [number, string][] = [
-    [Math.floor(total / 86_400), 'd'],
-    [Math.floor((total % 86_400) / 3600), 'h'],
-    [Math.floor((total % 3600) / 60), 'min'],
-    [total % 60, 's'],
+  const units: [number, (count: number) => string][] = [
+    [Math.floor(total / 86_400), (count) => translate('{count} d', { count })],
+    [Math.floor((total % 86_400) / 3600), (count) => translate('{count} h', { count })],
+    [Math.floor((total % 3600) / 60), (count) => translate('{count} min', { count })],
+    [total % 60, (count) => translate('{count} s', { count })],
   ];
   const first = units.findIndex(([value]) => value > 0);
   if (first === -1) {
-    return '0 s';
+    return translate('{count} s', { count: 0 });
   }
   return units
     .slice(first, first + 2)
     .filter(([value]) => value > 0)
-    .map(([value, unit]) => `${value} ${unit}`)
+    .map(([value, describe]) => describe(value))
     .join(' ');
 }

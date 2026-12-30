@@ -1,4 +1,5 @@
 import { IconName } from '@shared/icon';
+import { translate } from '@core/translations';
 
 /** Names a page of the settings. */
 export type SettingsSection = 'appearance' | 'editor' | 'requests' | 'bitwarden';
@@ -13,41 +14,41 @@ export interface SectionDefinition {
 /** The pages of the settings, in the groups of the navigation. */
 export const SETTINGS_GROUPS: { label: string; sections: SectionDefinition[] }[] = [
   {
-    label: 'Interface',
+    label: translate('Interface'),
     sections: [
       {
         identifier: 'appearance',
-        label: 'Appearance',
+        label: translate('Appearance'),
         icon: 'sun',
-        description: 'The theme of Awake, light or dark.',
+        description: translate('The language and the theme of Awake.'),
       },
       {
         identifier: 'editor',
-        label: 'Request editor',
+        label: translate('Request editor'),
         icon: 'layout-columns',
-        description: 'How a request and its response share the window.',
+        description: translate('How a request and its response share the window.'),
       },
     ],
   },
   {
-    label: 'Requests',
+    label: translate('Requests'),
     sections: [
       {
         identifier: 'requests',
-        label: 'Sending',
+        label: translate('Sending'),
         icon: 'send',
-        description: 'Timeout and certificates of every request.',
+        description: translate('Timeout and certificates of every request.'),
       },
     ],
   },
   {
-    label: 'Integrations',
+    label: translate('Integrations'),
     sections: [
       {
         identifier: 'bitwarden',
         label: 'Bitwarden',
         icon: 'key',
-        description: 'Read the secrets of your environments from your vault.',
+        description: translate('Read the secrets of your environments from your vault.'),
       },
     ],
   },

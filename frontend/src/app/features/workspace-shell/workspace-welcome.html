@@ -1,11 +1,12 @@
 <section class="overview">
   <header class="hero" [attr.data-color]="workspaceColor() || null">
     <div class="hero-text">
-      <p class="hero-eyebrow">Workspace</p>
+      <p i18n class="hero-eyebrow">Workspace</p>
       <h1>{{ workspaceName() }}</h1>
       <p class="hero-path" [title]="rootPath()">{{ rootPath() }}</p>
       <app-color-picker
         class="hero-color"
+        i18n-label
         label="Workspace color"
         [value]="workspaceColor()"
         (valueChange)="setWorkspaceColor($event)"
@@ -15,31 +16,35 @@
     <div class="hero-actions">
       <a class="btn" routerLink="/workspace/interop">
         <app-icon name="download" [size]="15" />
-        Import
+        <ng-container i18n>Import</ng-container>
       </a>
       <button type="button" class="btn" (click)="newCollection()">
         <app-icon name="box" [size]="15" />
-        New collection
+        <ng-container i18n>New collection</ng-container>
       </button>
       <button
         type="button"
         class="btn btn-primary"
         [disabled]="collections().length === 0"
-        [title]="collections().length === 0 ? 'Create a collection first' : 'Create a request'"
+        [title]="
+          collections().length === 0
+            ? ('Create a collection first' | translate)
+            : ('Create a request' | translate)
+        "
         (click)="newRequest()"
       >
         <app-icon name="plus" [size]="15" />
-        New request
+        <ng-container i18n>New request</ng-container>
       </button>
     </div>
 
     <dl class="stats">
       <div class="stat">
-        <dt>Collections</dt>
+        <dt i18n>Collections</dt>
         <dd>{{ collections().length }}</dd>
       </div>
       <a class="stat" routerLink="/workspace/environments">
-        <dt>Environments</dt>
+        <dt i18n>Environments</dt>
         <dd>{{ environments().length }}</dd>
       </a>
     </dl>
@@ -51,17 +56,17 @@
         <p class="overview-message error">{{ message }}</p>
       }
 
-      <h2>Collections</h2>
+      <h2 i18n>Collections</h2>
 
       @if (isLoading()) {
-        <p class="overview-message">Loading collections…</p>
+        <p i18n class="overview-message">Loading collections…</p>
       } @else if (collections().length === 0) {
         <div class="empty-state">
           <app-icon name="box" [size]="36" [strokeWidth]="1.2" />
-          <p>No collection yet. A collection groups the requests of one API.</p>
+          <p i18n>No collection yet. A collection groups the requests of one API.</p>
           <button type="button" class="btn" (click)="newCollection()">
             <app-icon name="plus" [size]="15" />
-            Create a collection
+            <ng-container i18n>Create a collection</ng-container>
           </button>
         </div>
       } @else {
@@ -85,9 +90,13 @@
                 <span class="collection-name">
                   {{ collection.Name }}
                   @if (isPrivate(collection)) {
-                    <span class="private-badge" title="Stays on this computer, ignored by git">
+                    <span
+                      class="private-badge"
+                      i18n-title
+                      title="Stays on this computer, ignored by git"
+                    >
                       <app-icon name="lock" [size]="11" />
-                      Private
+                      <ng-container i18n>Private</ng-container>
                     </span>
                   }
                 </span>
@@ -102,32 +111,32 @@
     <aside class="notes">
       <header class="notes-header">
         <app-icon name="file" [size]="15" />
-        <h2>{{ selectedCollection()?.Name ?? 'Notes' }}</h2>
+        <h2>{{ selectedCollection()?.Name ?? ('Notes' | translate) }}</h2>
       </header>
 
       @if (selectedCollection()) {
         @if (selectedDocumentation()) {
           <p class="notes-text">{{ selectedDocumentation() }}</p>
         } @else {
-          <p class="notes-empty">
+          <p i18n class="notes-empty">
             This collection has no documentation yet. Describe it in its
             <code>collection.yaml</code>.
           </p>
         }
       } @else {
-        <p class="notes-empty">Select a collection to read its documentation.</p>
+        <p i18n class="notes-empty">Select a collection to read its documentation.</p>
         <ul class="notes-tips">
           <li>
             <app-icon name="file" [size]="14" />
-            <span>Requests are YAML files under <code>collections/</code></span>
+            <span i18n>Requests are YAML files under <code>collections/</code></span>
           </li>
           <li>
             <app-icon name="globe" [size]="14" />
-            <span>Environments keep shared variables out of requests</span>
+            <span i18n>Environments keep shared variables out of requests</span>
           </li>
           <li>
             <app-icon name="git" [size]="14" />
-            <span>Git keeps the whole team in sync</span>
+            <span i18n>Git keeps the whole team in sync</span>
           </li>
         </ul>
       }

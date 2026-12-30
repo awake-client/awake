@@ -38,7 +38,7 @@ import { Icon } from './icon';
             </div>
           </div>
           <footer>
-            <button type="button" class="btn btn-ghost" (click)="prompt.answer(null)">
+            <button i18n type="button" class="btn btn-ghost" (click)="prompt.answer(null)">
               Cancel
             </button>
             <button type="submit" class="btn btn-primary" [disabled]="value().trim() === ''">

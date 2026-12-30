@@ -1,10 +1,12 @@
 <div class="tree-header">
-  <span class="tree-title">Collections</span>
+  <span i18n class="tree-title">Collections</span>
   <div class="tree-actions">
     <button
       type="button"
       class="icon-btn"
+      i18n-aria-label
       aria-label="Refresh collections"
+      i18n-title
       title="Refresh collections"
       (click)="refresh()"
     >
@@ -15,7 +17,9 @@
         type="button"
         class="icon-btn"
         [class.open]="isMenuOpen()"
+        i18n-aria-label
         aria-label="New…"
+        i18n-title
         title="New request or collection"
         aria-haspopup="menu"
         [attr.aria-expanded]="isMenuOpen()"
@@ -33,7 +37,7 @@
             (click)="create('request')"
           >
             <app-icon name="send" [size]="14" />
-            New request
+            <ng-container i18n>New request</ng-container>
           </button>
           <button
             type="button"
@@ -43,11 +47,11 @@
             (click)="create('folder')"
           >
             <app-icon name="folder-plus" [size]="14" />
-            New folder
+            <ng-container i18n>New folder</ng-container>
           </button>
           <button type="button" role="menuitem" class="menu-item" (click)="create('collection')">
             <app-icon name="box" [size]="14" />
-            New collection
+            <ng-container i18n>New collection</ng-container>
           </button>
         </div>
       }
@@ -60,13 +64,13 @@
       [attr.aria-pressed]="showHidden()"
       [attr.aria-label]="
         showHidden()
-          ? 'Hide the hidden collections and folders'
-          : 'Show the hidden collections and folders'
+          ? ('Hide the hidden collections and folders' | translate)
+          : ('Show the hidden collections and folders' | translate)
       "
       [title]="
         showHidden()
-          ? 'Hide the hidden collections and folders'
-          : 'Show the hidden collections and folders'
+          ? ('Hide the hidden collections and folders' | translate)
+          : ('Show the hidden collections and folders' | translate)
       "
       (click)="toggleShowHidden()"
     >
@@ -80,11 +84,17 @@
 }
 
 @if (!isLoading() && rows().length === 0 && !errorMessage()) {
-  <app-empty-state class="tree-empty" icon="box" heading="No collection yet" [compact]="true">
-    A collection groups the requests of one API.
+  <app-empty-state
+    class="tree-empty"
+    icon="box"
+    i18n-heading
+    heading="No collection yet"
+    [compact]="true"
+  >
+    <ng-container i18n>A collection groups the requests of one API.</ng-container>
     <button type="button" class="btn btn-sm" (click)="create('collection')">
       <app-icon name="plus" [size]="14" />
-      New collection
+      <ng-container i18n>New collection</ng-container>
     </button>
   </app-empty-state>
 }
@@ -101,7 +111,7 @@
     [attr.tabindex]="row.section ? -1 : 0"
     [attr.role]="row.section ? 'presentation' : 'treeitem'"
     [attr.aria-expanded]="isRequest(row) || row.section ? null : row.expanded"
-    [style.padding-left.px]="8 + row.depth * 14"
+    [style.padding-inline-start.px]="8 + row.depth * 14"
     (click)="activate(row, $event)"
     (dblclick)="openOnDoubleClick(row)"
     [attr.draggable]="canDrag(row)"
@@ -125,11 +135,11 @@
   >
     @if (row.section) {
       <app-icon name="lock" [size]="12" />
-      <span class="section-label">Private</span>
-      <span class="section-hint">only on this computer</span>
+      <span i18n class="section-label">Private</span>
+      <span i18n class="section-hint">only on this computer</span>
     } @else {
       @for (level of indentGuides(row); track level) {
-        <span class="indent-guide" [style.left.px]="15 + level * 14"></span>
+        <span class="indent-guide" [style.inset-inline-start.px]="15 + level * 14"></span>
       }
       @if (isRequest(row)) {
         <span class="method-chip" [attr.data-method]="row.entry.Method || 'GET'">
@@ -166,7 +176,9 @@
           <button
             type="button"
             class="icon-btn"
+            i18n-title
             title="New request here"
+            i18n-aria-label
             aria-label="New request here"
             (click)="createIn($event, 'request', row)"
           >
@@ -176,7 +188,9 @@
         <button
           type="button"
           class="icon-btn"
+          i18n-title
           title="More actions"
+          i18n-aria-label
           aria-label="More actions"
           aria-haspopup="menu"
           (click)="openRowMenu($event, row)"
@@ -204,22 +218,22 @@
         (click)="createFromRowMenu('request')"
       >
         <app-icon name="send" [size]="14" />
-        New request
+        <ng-container i18n>New request</ng-container>
       </button>
       <button type="button" role="menuitem" class="menu-item" (click)="createFromRowMenu('folder')">
         <app-icon name="folder-plus" [size]="14" />
-        New folder
+        <ng-container i18n>New folder</ng-container>
       </button>
       <hr class="menu-separator" />
     }
     @if (menu.row.depth === 0) {
       <button type="button" role="menuitem" class="menu-item" (click)="renameFromRowMenu()">
         <app-icon name="pencil" [size]="14" />
-        Rename…
+        <ng-container i18n>Rename…</ng-container>
       </button>
       <button type="button" role="menuitem" class="menu-item" (click)="openSettings()">
         <app-icon name="settings" [size]="14" />
-        Collection settings
+        <ng-container i18n>Collection settings</ng-container>
       </button>
       <button
         type="button"
@@ -228,34 +242,34 @@
         (click)="createEnvironmentFromRowMenu()"
       >
         <app-icon name="globe" [size]="14" />
-        New environment
+        <ng-container i18n>New environment</ng-container>
       </button>
       @if (isHiddenRow(menu.row)) {
         <button type="button" role="menuitem" class="menu-item" (click)="unhideFromRowMenu()">
           <app-icon name="eye" [size]="14" />
-          Unhide collection
+          <ng-container i18n>Unhide collection</ng-container>
         </button>
       } @else {
         <button type="button" role="menuitem" class="menu-item" (click)="hideFromRowMenu()">
           <app-icon name="eye-off" [size]="14" />
-          Hide collection
+          <ng-container i18n>Hide collection</ng-container>
         </button>
       }
       <hr class="menu-separator" />
     } @else if (!isRequest(menu.row)) {
       <button type="button" role="menuitem" class="menu-item" (click)="openSettings()">
         <app-icon name="settings" [size]="14" />
-        Folder settings
+        <ng-container i18n>Folder settings</ng-container>
       </button>
       @if (isHiddenRow(menu.row)) {
         <button type="button" role="menuitem" class="menu-item" (click)="unhideFromRowMenu()">
           <app-icon name="eye" [size]="14" />
-          Unhide folder
+          <ng-container i18n>Unhide folder</ng-container>
         </button>
       } @else {
         <button type="button" role="menuitem" class="menu-item" (click)="hideFromRowMenu()">
           <app-icon name="eye-off" [size]="14" />
-          Hide folder
+          <ng-container i18n>Hide folder</ng-container>
         </button>
       }
       <hr class="menu-separator" />
@@ -263,18 +277,18 @@
     @if (isRequest(menu.row)) {
       <button type="button" role="menuitem" class="menu-item" (click)="copyPathFromRowMenu()">
         <app-icon name="copy" [size]="14" />
-        Copy path
+        <ng-container i18n>Copy path</ng-container>
       </button>
       <button type="button" role="menuitem" class="menu-item" (click)="duplicateFromRowMenu()">
         <app-icon name="layers" [size]="14" />
-        Duplicate
+        <ng-container i18n>Duplicate</ng-container>
         <kbd>{{ shortcuts.key('D') }}</kbd>
       </button>
       <hr class="menu-separator" />
     }
     <button type="button" role="menuitem" class="menu-item danger" (click)="deleteFromRowMenu()">
       <app-icon name="trash" [size]="14" />
-      Delete
+      <ng-container i18n>Delete</ng-container>
       <kbd>⌫</kbd>
     </button>
   </div>

@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { translate } from '@core/translations';
 import { Icon } from '@shared/icon';
 import { AppearanceSettings } from './appearance-settings';
 import { BitwardenSettings } from './bitwarden-settings';
@@ -24,7 +25,7 @@ import { SETTINGS_GROUPS, SETTINGS_SECTIONS, SettingsSection } from './settings-
   imports: [Icon, AppearanceSettings, BitwardenSettings, EditorSettings, RequestSettings],
   host: {
     role: 'dialog',
-    'aria-label': 'Settings',
+    '[attr.aria-label]': 'label',
     '(document:keydown.escape)': 'closeOnEscape($event)',
   },
   templateUrl: './settings-page.html',
@@ -32,6 +33,7 @@ import { SETTINGS_GROUPS, SETTINGS_SECTIONS, SettingsSection } from './settings-
 })
 export class SettingsPage {
   readonly closed = output<void>();
+  protected readonly label = translate('Settings');
   protected readonly groups = SETTINGS_GROUPS;
   protected readonly current = signal<SettingsSection>('appearance');
   protected readonly section = computed(

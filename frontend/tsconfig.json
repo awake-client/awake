@@ -13,6 +13,7 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "preserve",
+    "resolveJsonModule": true,
     "strict": true,
     "paths": {
       "@core/*": ["./src/app/core/*"],
@@ -23,6 +24,7 @@
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
+    "i18nPreserveWhitespaceForLegacyExtraction": false,
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true
   },

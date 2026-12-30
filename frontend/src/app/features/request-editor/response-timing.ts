@@ -1,3 +1,5 @@
+import { translate } from '@core/translations';
+
 /** Measured parts of a response time; null when a part is unknown. */
 export interface ResponseTiming {
   headersMilliseconds: number;
@@ -12,14 +14,24 @@ export function describeResponseTiming(timing: ResponseTiming): string {
   const lines: string[] = [];
 
   if (downloadMilliseconds === null) {
-    lines.push(`Network, until headers: ${headers}`);
+    lines.push(translate('Network, until headers: {headers}', { headers }));
   } else {
     const network = formatMilliseconds(headersMilliseconds + downloadMilliseconds);
     const download = formatMilliseconds(downloadMilliseconds);
-    lines.push(`Network: ${network} (headers ${headers}, body ${download})`);
+    lines.push(
+      translate('Network: {network} (headers {headers}, body {download})', {
+        network,
+        headers,
+        download,
+      }),
+    );
   }
   if (deserializationMilliseconds !== null) {
-    lines.push(`Awake deserialization: ${formatMilliseconds(deserializationMilliseconds)}`);
+    lines.push(
+      translate('Awake deserialization: {format}', {
+        format: formatMilliseconds(deserializationMilliseconds),
+      }),
+    );
   }
 
   return lines.join('\n');

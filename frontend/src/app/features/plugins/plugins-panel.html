@@ -1,8 +1,8 @@
 <section class="plugins">
   <header class="plugins-header">
     <div>
-      <h1>Plugins</h1>
-      <p class="subtitle">
+      <h1 i18n>Plugins</h1>
+      <p i18n class="subtitle">
         Extend Awake with plugins from git repositories. They are pinned in awake.yaml and each
         teammate enables them on their own computer.
       </p>
@@ -30,12 +30,15 @@
       [attr.aria-selected]="tab() === 'installed'"
       (click)="tab.set('installed')"
     >
-      Installed
+      <ng-container i18n>Installed</ng-container>
       @if (store.attentionCount() > 0) {
-        <span class="count" title="Plugins waiting for you">{{ store.attentionCount() }}</span>
+        <span class="count" i18n-title title="Plugins waiting for you">{{
+          store.attentionCount()
+        }}</span>
       }
     </button>
     <button
+      i18n
       type="button"
       role="tab"
       [class.active]="tab() === 'marketplaces'"
@@ -47,14 +50,14 @@
   </nav>
 
   @if (store.isLoading()) {
-    <p class="muted">Reading the plugins of this workspace…</p>
+    <p i18n class="muted">Reading the plugins of this workspace…</p>
   } @else if (tab() === 'installed') {
     @if (store.plugins().length === 0) {
       <div class="empty">
         <span class="empty-icon"><app-icon name="plug" [size]="28" /></span>
-        <h2>No plugin yet</h2>
-        <p>Browse a marketplace, or install a plugin straight from its git repository.</p>
-        <button type="button" class="btn btn-primary" (click)="tab.set('marketplaces')">
+        <h2 i18n>No plugin yet</h2>
+        <p i18n>Browse a marketplace, or install a plugin straight from its git repository.</p>
+        <button i18n type="button" class="btn btn-primary" (click)="tab.set('marketplaces')">
           Browse marketplaces
         </button>
       </div>
@@ -98,7 +101,11 @@
                       [disabled]="store.busy() !== null"
                       (click)="store.reviewApproval(plugin)"
                     >
-                      {{ store.isBusy('approve:' + plugin.declaration.id) ? 'Reading…' : 'Review' }}
+                      {{
+                        store.isBusy('approve:' + plugin.declaration.id)
+                          ? ('Reading…' | translate)
+                          : ('Review' | translate)
+                      }}
                     </button>
                   }
                   @case ('notDownloaded') {
@@ -111,8 +118,8 @@
                       <app-icon name="download" [size]="14" />
                       {{
                         store.isBusy('approve:' + plugin.declaration.id)
-                          ? 'Downloading…'
-                          : 'Download'
+                          ? ('Downloading…' | translate)
+                          : ('Download' | translate)
                       }}
                     </button>
                   }
@@ -125,7 +132,7 @@
                         (click)="toggleSettings(plugin)"
                       >
                         <app-icon name="settings" [size]="14" />
-                        Settings
+                        <ng-container i18n>Settings</ng-container>
                       </button>
                     }
                   }
@@ -138,12 +145,14 @@
                         (click)="toggleSettings(plugin)"
                       >
                         <app-icon name="settings" [size]="14" />
-                        Settings
+                        <ng-container i18n>Settings</ng-container>
                       </button>
                     }
                     <button
+                      i18n
                       type="button"
                       class="btn btn-ghost btn-sm"
+                      i18n-title
                       title="Stop running this plugin on this computer"
                       [disabled]="store.busy() !== null"
                       (click)="store.revoke(plugin.declaration.id)"
@@ -155,18 +164,23 @@
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm"
+                  i18n-title
                   title="Look for a newer version"
                   [disabled]="store.busy() !== null"
                   (click)="store.checkUpdate(plugin.declaration.id)"
                 >
                   <app-icon name="refresh" [size]="14" />
-                  {{ store.isBusy('update:' + plugin.declaration.id) ? 'Checking…' : 'Update' }}
+                  {{
+                    store.isBusy('update:' + plugin.declaration.id)
+                      ? ('Checking…' | translate)
+                      : ('Update' | translate)
+                  }}
                 </button>
                 <button
                   type="button"
                   class="btn btn-danger btn-sm"
                   [disabled]="store.busy() !== null"
-                  [attr.aria-label]="'Uninstall ' + title(plugin)"
+                  [attr.aria-label]="'Uninstall {name}' | translate: { name: title(plugin) }"
                   (click)="uninstall(plugin)"
                 >
                   <app-icon name="trash" [size]="14" />
@@ -230,8 +244,8 @@
                         <span class="secret-state">
                           {{
                             store.secretStates()[setting.key]
-                              ? 'Stored on this computer'
-                              : 'Not set'
+                              ? ('Stored on this computer' | translate)
+                              : ('Not set' | translate)
                           }}
                         </span>
                       </label>
@@ -242,13 +256,16 @@
                           autocomplete="off"
                           [id]="'secret-' + setting.key"
                           [placeholder]="
-                            store.secretStates()[setting.key] ? 'Leave empty to keep it' : ''
+                            store.secretStates()[setting.key]
+                              ? ('Leave empty to keep it' | translate)
+                              : ''
                           "
                           [value]="secretDrafts()[setting.key] ?? ''"
                           (input)="setSecret(setting.key, inputValue($event))"
                         />
                         @if (store.secretStates()[setting.key]) {
                           <button
+                            i18n
                             type="button"
                             class="btn btn-ghost btn-sm"
                             [disabled]="store.busy() !== null"
@@ -263,12 +280,13 @@
                       }
                     </div>
                   }
-                  <p class="hint">
+                  <p i18n class="hint">
                     Shared settings are saved in awake.yaml for your team. Secret settings stay in
                     the keychain of this computer.
                   </p>
                   <div class="settings-actions">
                     <button
+                      i18n
                       type="button"
                       class="btn btn-ghost btn-sm"
                       (click)="settingsOpen.set(null)"
@@ -280,7 +298,11 @@
                       class="btn btn-primary btn-sm"
                       [disabled]="store.busy() !== null"
                     >
-                      {{ store.isBusy('settings:' + plugin.declaration.id) ? 'Saving…' : 'Save' }}
+                      {{
+                        store.isBusy('settings:' + plugin.declaration.id)
+                          ? ('Saving…' | translate)
+                          : ('Save' | translate)
+                      }}
                     </button>
                   </div>
                 </form>
@@ -294,21 +316,24 @@
     <section class="card">
       <div class="card-header">
         <app-icon name="plus" [size]="15" />
-        <h2>Add a marketplace</h2>
+        <h2 i18n>Add a marketplace</h2>
       </div>
       <form class="inline-form" (submit)="$event.preventDefault(); addMarketplace()">
         <input
           class="input mono"
           placeholder="https://github.com/team/awake-marketplace.git"
+          i18n-aria-label
           aria-label="Marketplace repository URL"
           [value]="marketplaceDraft()"
           (input)="marketplaceDraft.set(inputValue($event))"
         />
         <button type="submit" class="btn btn-primary" [disabled]="store.busy() !== null">
-          {{ store.isBusy('add-marketplace') ? 'Adding…' : 'Add' }}
+          {{ store.isBusy('add-marketplace') ? ('Adding…' | translate) : ('Add' | translate) }}
         </button>
       </form>
-      <p class="hint">A marketplace is a git repository whose marketplace.yaml lists plugins.</p>
+      <p i18n class="hint">
+        A marketplace is a git repository whose marketplace.yaml lists plugins.
+      </p>
     </section>
 
     @if (store.marketplaces().length > 0) {
@@ -320,7 +345,9 @@
           (click)="store.refreshMarketplaces()"
         >
           <app-icon name="refresh" [size]="14" />
-          {{ store.isBusy('refresh') ? 'Refreshing…' : 'Refresh catalogs' }}
+          {{
+            store.isBusy('refresh') ? ('Refreshing…' | translate) : ('Refresh catalogs' | translate)
+          }}
         </button>
       </div>
     }
@@ -337,7 +364,9 @@
             type="button"
             class="btn btn-ghost btn-sm push-right"
             [disabled]="store.busy() !== null"
-            [attr.aria-label]="'Remove the ' + marketplace.name + ' marketplace'"
+            [attr.aria-label]="
+              'Remove the marketplace {name}' | translate: { name: marketplace.name }
+            "
             (click)="removeMarketplace(marketplace)"
           >
             <app-icon name="trash" [size]="14" />
@@ -371,7 +400,7 @@
                 }
               </div>
               @if (entry.installed) {
-                <span class="state" data-tone="success">Installed</span>
+                <span i18n class="state" data-tone="success">Installed</span>
               } @else {
                 <button
                   type="button"
@@ -381,15 +410,15 @@
                 >
                   {{
                     store.isBusy('preview:' + marketplace.name + '/' + entry.id)
-                      ? 'Reading…'
-                      : 'Install'
+                      ? ('Reading…' | translate)
+                      : ('Install' | translate)
                   }}
                 </button>
               }
             </li>
           } @empty {
             @if (!marketplace.problem) {
-              <li class="muted">This marketplace lists no plugin.</li>
+              <li i18n class="muted">This marketplace lists no plugin.</li>
             }
           }
         </ul>
@@ -399,28 +428,33 @@
     <section class="card">
       <div class="card-header">
         <app-icon name="git" [size]="15" />
-        <h2>Install from a repository</h2>
+        <h2 i18n>Install from a repository</h2>
       </div>
       <form class="inline-form" (submit)="$event.preventDefault(); installFromRepository()">
         <input
           class="input mono"
           placeholder="https://github.com/team/awake-plugin.git"
+          i18n-aria-label
           aria-label="Plugin repository URL"
           [value]="repositoryDraft()"
           (input)="repositoryDraft.set(inputValue($event))"
         />
         <input
           class="input mono ref-input"
+          i18n-placeholder
           placeholder="Tag or branch"
+          i18n-aria-label
           aria-label="Tag or branch"
           [value]="refDraft()"
           (input)="refDraft.set(inputValue($event))"
         />
         <button type="submit" class="btn btn-primary" [disabled]="store.busy() !== null">
-          {{ store.isBusy('preview:repository') ? 'Reading…' : 'Review' }}
+          {{
+            store.isBusy('preview:repository') ? ('Reading…' | translate) : ('Review' | translate)
+          }}
         </button>
       </form>
-      <p class="hint">Leave the tag empty to install the default branch.</p>
+      <p i18n class="hint">Leave the tag empty to install the default branch.</p>
     </section>
   }
 </section>

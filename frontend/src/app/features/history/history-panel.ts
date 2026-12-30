@@ -5,13 +5,15 @@ import { HistoryEntry } from '@bindings/github.com/awake-client/awake/src/domain
 import { WorkspaceStore } from '@core/workspace-store';
 import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { currentLanguage } from '@core/language';
 
 const PAGE_SIZE = 50;
 
 /** Lists the requests executed in this workspace, newest first. */
 @Component({
   selector: 'app-history-panel',
-  imports: [EmptyState, Icon],
+  imports: [Translate, EmptyState, Icon],
   templateUrl: './history-panel.html',
   styleUrl: './history-panel.css',
 })
@@ -134,7 +136,7 @@ export class HistoryPanel {
     if (Number.isNaN(date.getTime())) {
       return value;
     }
-    return date.toLocaleString();
+    return date.toLocaleString(currentLanguage());
   }
 
   protected formatSize(bytes: number): string {

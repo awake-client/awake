@@ -1,5 +1,5 @@
-<nav class="navigation" aria-label="Settings categories">
-  <h1>Settings</h1>
+<nav class="navigation" i18n-aria-label aria-label="Settings categories">
+  <h1 i18n>Settings</h1>
   @for (group of groups; track group.label) {
     <div class="group">
       <span class="group-label">{{ group.label }}</span>
@@ -16,7 +16,7 @@
       }
     </div>
   }
-  <p class="note">Saved on this computer only.</p>
+  <p i18n class="note">Saved on this computer only.</p>
 </nav>
 
 <main>
@@ -29,7 +29,9 @@
       <button
         type="button"
         class="icon-btn"
+        i18n-title
         title="Close (Esc)"
+        i18n-aria-label
         aria-label="Close the settings"
         (click)="closed.emit()"
       >

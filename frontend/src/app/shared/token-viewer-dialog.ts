@@ -4,6 +4,7 @@ import { describeExpiry } from './expiry';
 import { Icon } from './icon';
 import { decodeJwt, describeClaims, jwtValidity } from './jwt';
 import { copyText } from '@core/clipboard';
+import { Translate } from './translate';
 
 type CopyTarget = 'token' | 'header' | 'payload';
 
@@ -15,7 +16,7 @@ type CopyTarget = 'token' | 'header' | 'payload';
  */
 @Component({
   selector: 'app-token-viewer-dialog',
-  imports: [Icon],
+  imports: [Translate, Icon],
   templateUrl: './token-viewer-dialog.html',
   styleUrl: './token-viewer-dialog.css',
 })

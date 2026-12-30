@@ -13,10 +13,12 @@ import { RecentWorkspace, WorkspaceStore } from '@core/workspace-store';
 import { isFirstLaunch } from '@features/setup/setup-state';
 import { Icon } from '@shared/icon';
 import { formatVersion } from '@shared/version-label';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 @Component({
   selector: 'app-workspace-picker',
-  imports: [FormsModule, Icon, RouterLink],
+  imports: [Translate, FormsModule, Icon, RouterLink],
   templateUrl: './workspace-picker.html',
   styleUrl: './workspace-picker.css',
 })
@@ -74,8 +76,8 @@ export class WorkspacePicker {
   /** Lets the user pick an existing workspace and opens it right away. */
   protected async browseWorkspace(): Promise<void> {
     const directory = await this.pickDirectory({
-      title: 'Open a workspace',
-      buttonText: 'Open',
+      title: translate('Open a workspace'),
+      buttonText: translate('Open'),
       directory: this.workspacePath().trim(),
     });
     if (directory === null) {
@@ -87,8 +89,8 @@ export class WorkspacePicker {
 
   protected async browseCreateLocation(): Promise<void> {
     const directory = await this.pickDirectory({
-      title: 'Choose where to create the workspace',
-      buttonText: 'Choose',
+      title: translate('Choose where to create the workspace'),
+      buttonText: translate('Choose'),
       directory: this.createPath().trim(),
     });
     if (directory !== null) {
@@ -138,7 +140,7 @@ export class WorkspacePicker {
   ): Promise<void> {
     const rootPath = path.trim();
     if (rootPath === '') {
-      this.errorMessage.set('Choose a workspace directory first.');
+      this.errorMessage.set(translate('Choose a workspace directory first.'));
       return;
     }
 

@@ -18,47 +18,47 @@
     <div class="text">
       @switch (phase) {
         @case ('checking') {
-          <h2 id="update-title">Checking for updates…</h2>
-          <p>You are running Awake {{ currentLabel() }}.</p>
+          <h2 i18n id="update-title">Checking for updates…</h2>
+          <p i18n>You are running Awake {{ currentLabel() }}.</p>
         }
         @case ('up-to-date') {
-          <h2 id="update-title">Awake is up to date</h2>
-          <p>{{ currentLabel() }} is the latest version.</p>
+          <h2 i18n id="update-title">Awake is up to date</h2>
+          <p i18n>{{ currentLabel() }} is the latest version.</p>
         }
         @case ('check-failed') {
-          <h2 id="update-title">Could not check for updates</h2>
+          <h2 i18n id="update-title">Could not check for updates</h2>
           <p class="error">{{ updates.error() }}</p>
         }
         @case ('available') {
-          <h2 id="update-title">Awake {{ releaseLabel() }} is available</h2>
+          <h2 i18n id="update-title">Awake {{ releaseLabel() }} is available</h2>
           <p>
-            You are running {{ currentLabel() }}.
+            <ng-container i18n>You are running {{ currentLabel() }}.</ng-container>
             @if (publishedOn()) {
-              Released {{ publishedOn() }}.
+              <ng-container i18n>Released {{ publishedOn() }}.</ng-container>
             }
             @if (downloadSize() && !updates.installBlocker()) {
-              {{ downloadSize() }} to download.
+              <ng-container i18n>{{ downloadSize() }} to download.</ng-container>
             }
           </p>
         }
         @case ('downloading') {
-          <h2 id="update-title">Downloading Awake {{ releaseLabel() }}…</h2>
-          <p>You can keep working; Awake asks before restarting.</p>
+          <h2 i18n id="update-title">Downloading Awake {{ releaseLabel() }}…</h2>
+          <p i18n>You can keep working; Awake asks before restarting.</p>
         }
         @case ('installing') {
-          <h2 id="update-title">Installing Awake {{ releaseLabel() }}…</h2>
-          <p>Checking and unpacking the new version.</p>
+          <h2 i18n id="update-title">Installing Awake {{ releaseLabel() }}…</h2>
+          <p i18n>Checking and unpacking the new version.</p>
         }
         @case ('ready') {
-          <h2 id="update-title">Awake {{ releaseLabel() }} is ready</h2>
-          <p>Restart Awake to start using the new version.</p>
+          <h2 i18n id="update-title">Awake {{ releaseLabel() }} is ready</h2>
+          <p i18n>Restart Awake to start using the new version.</p>
         }
         @case ('restarting') {
-          <h2 id="update-title">Restarting…</h2>
-          <p>Awake reopens on {{ releaseLabel() }} in a moment.</p>
+          <h2 i18n id="update-title">Restarting…</h2>
+          <p i18n>Awake reopens on {{ releaseLabel() }} in a moment.</p>
         }
         @case ('install-failed') {
-          <h2 id="update-title">The update could not be installed</h2>
+          <h2 i18n id="update-title">The update could not be installed</h2>
           <p class="error">{{ updates.error() }}</p>
         }
       }
@@ -70,6 +70,7 @@
       <div
         class="track"
         role="progressbar"
+        i18n-aria-label
         aria-label="Update progress"
         [attr.aria-valuenow]="phase === 'downloading' ? percent() : null"
         aria-valuemin="0"
@@ -90,7 +91,7 @@
   @if (phase === 'available' && updates.installBlocker(); as blocker) {
     <p class="notice">
       <app-icon name="alert" [size]="14" />
-      <span>
+      <span i18n>
         {{ blocker }}. Download the new version from the release page and install it yourself.
       </span>
     </p>
@@ -99,15 +100,15 @@
   @if (phase === 'ready' && unsavedCount() > 0) {
     <p class="notice">
       <app-icon name="alert" [size]="14" />
-      <span>
-        {{ unsavedCount() }} {{ unsavedCount() === 1 ? 'request has' : 'requests have' }}
-        unsaved changes. Save them before restarting.
-      </span>
+      <span i18n>{unsavedCount(), plural,
+        =1 {One request has unsaved changes. Save it before restarting.}
+        other {{{ unsavedCount() }} requests have unsaved changes. Save them before restarting.}
+      }</span>
     </p>
   }
 
   @if (showsChanges()) {
-    <section class="changes" aria-label="What's new">
+    <section class="changes" i18n-aria-label aria-label="What's new">
       @for (version of changes(); track version.version) {
         <article class="version">
           <h3>
@@ -157,46 +158,67 @@
 
   <footer>
     @if (updates.release()?.url && (phase === 'available' || phase === 'install-failed')) {
-      <button type="button" class="btn btn-ghost release-link" (click)="updates.openReleasePage()">
+      <button
+        i18n
+        type="button"
+        class="btn btn-ghost release-link"
+        (click)="updates.openReleasePage()"
+      >
         Release page
       </button>
     }
     <span class="spacer"></span>
     @switch (phase) {
       @case ('available') {
-        <button type="button" class="btn btn-ghost" (click)="updates.closeDialog()">Later</button>
+        <button i18n type="button" class="btn btn-ghost" (click)="updates.closeDialog()">
+          Later
+        </button>
         @if (!updates.installBlocker()) {
-          <button type="button" class="btn btn-primary" autofocus (click)="updates.install()">
+          <button i18n type="button" class="btn btn-primary" autofocus (click)="updates.install()">
             Install {{ releaseLabel() }}
           </button>
         }
       }
       @case ('downloading') {
-        <button type="button" class="btn btn-ghost" (click)="updates.closeDialog()">Hide</button>
+        <button i18n type="button" class="btn btn-ghost" (click)="updates.closeDialog()">
+          Hide
+        </button>
       }
       @case ('installing') {
-        <button type="button" class="btn btn-ghost" (click)="updates.closeDialog()">Hide</button>
+        <button i18n type="button" class="btn btn-ghost" (click)="updates.closeDialog()">
+          Hide
+        </button>
       }
       @case ('ready') {
-        <button type="button" class="btn btn-ghost" (click)="updates.closeDialog()">Later</button>
-        <button type="button" class="btn btn-primary" autofocus (click)="updates.restart()">
+        <button i18n type="button" class="btn btn-ghost" (click)="updates.closeDialog()">
+          Later
+        </button>
+        <button i18n type="button" class="btn btn-primary" autofocus (click)="updates.restart()">
           Restart now
         </button>
       }
       @case ('restarting') {
-        <button type="button" class="btn btn-primary" disabled>Restarting…</button>
+        <button i18n type="button" class="btn btn-primary" disabled>Restarting…</button>
       }
       @case ('check-failed') {
-        <button type="button" class="btn btn-ghost" (click)="updates.closeDialog()">Close</button>
-        <button type="button" class="btn btn-primary" (click)="updates.check()">Try again</button>
+        <button i18n type="button" class="btn btn-ghost" (click)="updates.closeDialog()">
+          Close
+        </button>
+        <button i18n type="button" class="btn btn-primary" (click)="updates.check()">
+          Try again
+        </button>
       }
       @case ('install-failed') {
-        <button type="button" class="btn btn-ghost" (click)="updates.closeDialog()">Close</button>
-        <button type="button" class="btn btn-primary" (click)="updates.install()">Try again</button>
+        <button i18n type="button" class="btn btn-ghost" (click)="updates.closeDialog()">
+          Close
+        </button>
+        <button i18n type="button" class="btn btn-primary" (click)="updates.install()">
+          Try again
+        </button>
       }
       @default {
         <button type="button" class="btn btn-primary" (click)="updates.closeDialog()">
-          {{ phase === 'checking' ? 'Cancel' : 'Close' }}
+          {{ phase === 'checking' ? ('Cancel' | translate) : ('Close' | translate) }}
         </button>
       }
     }

@@ -5,6 +5,7 @@ import {
   Status,
 } from '@bindings/github.com/awake-client/awake/src/features/updates/models';
 import * as UpdatesService from '@bindings/github.com/awake-client/awake/src/features/updates/service';
+import { translate } from './translations';
 
 /** Where the update flow stands, as the dialog and the sidebar show it. */
 export type UpdatePhase =
@@ -66,14 +67,14 @@ export class UpdateStore {
   readonly hint = computed(() => {
     switch (this.phase()) {
       case 'available':
-        return 'Update available';
+        return translate('Update available');
       case 'downloading':
       case 'installing':
-        return 'Updating…';
+        return translate('Updating…');
       case 'ready':
-        return 'Restart to update';
+        return translate('Restart to update');
       case 'install-failed':
-        return 'Update failed';
+        return translate('Update failed');
       default:
         return null;
     }
@@ -209,7 +210,7 @@ export class UpdateStore {
       // running in the background needs the event.
       if (this.phase() === 'downloading' || this.phase() === 'installing') {
         const info = payloadOf<{ message?: string }>(event.data);
-        this.fail(info?.message ?? 'The update could not be installed.');
+        this.fail(info?.message ?? translate('The update could not be installed.'));
       }
     });
   }

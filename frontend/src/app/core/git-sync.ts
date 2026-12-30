@@ -3,6 +3,7 @@ import * as GitService from '@bindings/github.com/awake-client/awake/src/feature
 import { SyncOutcome } from '@bindings/github.com/awake-client/awake/src/features/git/models';
 import { notifyCollectionsChanged } from './collection-events';
 import { WorkspaceStore } from './workspace-store';
+import { translate } from './translations';
 
 /** Where automatic synchronization stands. */
 export type SyncState = 'off' | 'idle' | 'syncing' | 'synced' | 'skipped' | 'conflicts' | 'error';
@@ -44,19 +45,19 @@ export class GitSync {
   readonly label = computed(() => {
     switch (this.state()) {
       case 'off':
-        return 'Off';
+        return translate('Off');
       case 'syncing':
-        return 'Syncing';
+        return translate('Syncing');
       case 'conflicts':
-        return 'Conflicts';
+        return translate('Conflicts');
       case 'error':
-        return 'Failed';
+        return translate('Failed');
       case 'skipped':
-        return 'Not synced';
+        return translate('Not synced');
       case 'synced':
         return relativeTime(this.lastSync(), this.clock());
       default:
-        return 'Waiting';
+        return translate('Waiting');
     }
   });
 
@@ -102,7 +103,12 @@ export class GitSync {
       switch (result.Outcome) {
         case SyncOutcome.SyncConflicts:
           this.state.set('conflicts');
-          this.message.set(`${result.Conflicts?.length ?? 0} conflicted file(s)`);
+          this.message.set(
+            translate(
+              '{count, plural, =1 {One conflicted file} other {{count} conflicted files}}',
+              { count: result.Conflicts?.length ?? 0 },
+            ),
+          );
           break;
         case SyncOutcome.SyncSkipped:
           this.state.set('skipped');
@@ -151,35 +157,35 @@ function relativeTime(date: Date | null, now: number): string {
   }
   const minutes = Math.floor((now - date.getTime()) / 60_000);
   if (minutes < 1) {
-    return 'Just now';
+    return translate('Just now');
   }
   if (minutes < 60) {
-    return `${minutes} min ago`;
+    return translate('{count} min ago', { count: minutes });
   }
-  return `${Math.floor(minutes / 60)} h ago`;
+  return translate('{count} h ago', { count: Math.floor(minutes / 60) });
 }
 
 function describeResult(committed: boolean, pulled: boolean, pushed: boolean): string {
   if (committed && pulled && pushed) {
-    return 'Committed your changes, pulled the team changes and pushed yours.';
+    return translate('Committed your changes, pulled the team changes and pushed yours.');
   }
   if (committed && pulled) {
-    return 'Committed your changes and pulled the team changes.';
+    return translate('Committed your changes and pulled the team changes.');
   }
   if (committed && pushed) {
-    return 'Committed and pushed your changes.';
+    return translate('Committed and pushed your changes.');
   }
   if (committed) {
-    return 'Committed your changes.';
+    return translate('Committed your changes.');
   }
   if (pulled && pushed) {
-    return 'Pulled the team changes and pushed yours.';
+    return translate('Pulled the team changes and pushed yours.');
   }
   if (pulled) {
-    return 'Pulled the team changes.';
+    return translate('Pulled the team changes.');
   }
   if (pushed) {
-    return 'Pushed your commits.';
+    return translate('Pushed your commits.');
   }
-  return 'Already up to date.';
+  return translate('Already up to date.');
 }

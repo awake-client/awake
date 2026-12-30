@@ -1,5 +1,5 @@
 <section class="setup">
-  <ol class="progress" aria-label="Setup steps">
+  <ol class="progress" i18n-aria-label aria-label="Setup steps">
     @for (item of steps; track item.id; let index = $index) {
       <li
         [class.current]="item.id === step()"
@@ -23,15 +23,20 @@
       @case ('welcome') {
         <header class="intro">
           <span class="mark" aria-hidden="true"><app-icon name="send" [size]="22" /></span>
-          <h1>Welcome to Awake</h1>
-          <p class="lead">
+          <h1 i18n>Welcome to Awake</h1>
+          <p i18n class="lead">
             Awake keeps your API requests as plain files in a folder, ready to review and to share
             through git. A few choices and your first workspace is ready.
           </p>
         </header>
 
         <div class="block">
-          <span class="block-label" id="theme-label">Appearance</span>
+          <span i18n class="block-label">Language</span>
+          <app-language-select />
+        </div>
+
+        <div class="block">
+          <span i18n class="block-label" id="theme-label">Appearance</span>
           <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
             @for (choice of themeChoices; track choice.id) {
               <button
@@ -46,25 +51,25 @@
               </button>
             }
           </div>
-          <span class="block-hint">More themes wait in the settings.</span>
+          <span i18n class="block-hint">More themes wait in the settings.</span>
         </div>
 
         @if (foundApplications().length > 0) {
           <div class="found">
             <app-icon name="sparkles" [size]="16" />
-            <p>
-              Found on this computer: <strong>{{ foundApplications().join(' and ') }}</strong
+            <p i18n>
+              Found on this computer: <strong>{{ foundApplications().join(', ') }}</strong
               >. You can bring their collections over in a moment.
             </p>
           </div>
         }
 
         <footer class="actions">
-          <button type="button" class="btn btn-ghost" (click)="skip()">
+          <button i18n type="button" class="btn btn-ghost" (click)="skip()">
             I already have a workspace
           </button>
           <button type="button" class="btn btn-primary" (click)="goTo('workspace')">
-            Get started
+            <ng-container i18n>Get started</ng-container>
             <app-icon name="chevron-right" [size]="14" />
           </button>
         </footer>
@@ -72,14 +77,14 @@
 
       @case ('workspace') {
         <header class="intro">
-          <h1>Your first workspace</h1>
-          <p class="lead">
+          <h1 i18n>Your first workspace</h1>
+          <p i18n class="lead">
             A workspace is a folder holding collections, environments and settings. Start a new one,
             or clone the one your team already shares.
           </p>
         </header>
 
-        <div class="choices" role="radiogroup" aria-label="How to start">
+        <div class="choices" role="radiogroup" i18n-aria-label aria-label="How to start">
           <button
             type="button"
             role="radio"
@@ -90,8 +95,8 @@
           >
             <app-icon name="folder-plus" [size]="18" />
             <span class="choice-text">
-              <span class="choice-label">Create a workspace</span>
-              <span class="choice-hint">Start from an empty folder.</span>
+              <span i18n class="choice-label">Create a workspace</span>
+              <span i18n class="choice-hint">Start from an empty folder.</span>
             </span>
           </button>
           <button
@@ -104,27 +109,28 @@
           >
             <app-icon name="git" [size]="18" />
             <span class="choice-text">
-              <span class="choice-label">Clone a team workspace</span>
-              <span class="choice-hint">Download it from a git repository.</span>
+              <span i18n class="choice-label">Clone a team workspace</span>
+              <span i18n class="choice-hint">Download it from a git repository.</span>
             </span>
           </button>
         </div>
 
         @if (choice() === 'create') {
           <label class="field">
-            <span class="field-label">Name</span>
+            <span i18n class="field-label">Name</span>
             <input
               class="input"
               type="text"
               [value]="name()"
               (input)="setName(inputValue($event))"
+              i18n-placeholder
               placeholder="Platform API"
               autocomplete="off"
             />
           </label>
 
           <div class="field">
-            <label class="field-label" for="setup-location">Folder</label>
+            <label i18n class="field-label" for="setup-location">Folder</label>
             <div class="path-field">
               <input
                 id="setup-location"
@@ -137,7 +143,7 @@
               />
               <button type="button" class="btn" (click)="browse('create')">
                 <app-icon name="folder-open" [size]="15" />
-                Browse…
+                <ng-container i18n>Browse…</ng-container>
               </button>
             </div>
           </div>
@@ -145,8 +151,8 @@
           <label class="toggle">
             <input type="checkbox" [checked]="useGit()" (change)="useGit.set(!useGit())" />
             <span class="toggle-text">
-              <span class="toggle-label">Track changes with git</span>
-              <span class="field-hint">
+              <span i18n class="toggle-label">Track changes with git</span>
+              <span i18n class="field-hint">
                 Creates a repository, so the workspace can be shared and its history kept.
               </span>
             </span>
@@ -155,7 +161,8 @@
           @if (useGit()) {
             <label class="field indented">
               <span class="field-label"
-                >Remote repository <span class="optional">optional</span></span
+                ><ng-container i18n>Remote repository</ng-container>
+                <span i18n class="optional">optional</span></span
               >
               <input
                 class="input mono"
@@ -166,12 +173,14 @@
                 spellcheck="false"
                 autocomplete="off"
               />
-              <span class="field-hint">Where to push the workspace. You can add it later.</span>
+              <span i18n class="field-hint"
+                >Where to push the workspace. You can add it later.</span
+              >
             </label>
           }
         } @else {
           <label class="field">
-            <span class="field-label">Repository URL</span>
+            <span i18n class="field-label">Repository URL</span>
             <input
               class="input mono"
               type="text"
@@ -181,13 +190,13 @@
               spellcheck="false"
               autocomplete="off"
             />
-            <span class="field-hint">
+            <span i18n class="field-hint">
               Uses the git credentials of this computer, as a clone in a terminal would.
             </span>
           </label>
 
           <div class="field">
-            <label class="field-label" for="setup-clone-location">Folder</label>
+            <label i18n class="field-label" for="setup-clone-location">Folder</label>
             <div class="path-field">
               <input
                 id="setup-clone-location"
@@ -195,13 +204,14 @@
                 type="text"
                 [value]="cloneLocation()"
                 (input)="setCloneLocation(inputValue($event))"
+                i18n-placeholder
                 placeholder="Filled from the repository name"
                 spellcheck="false"
                 autocomplete="off"
               />
               <button type="button" class="btn" (click)="browse('clone')">
                 <app-icon name="folder-open" [size]="15" />
-                Browse…
+                <ng-container i18n>Browse…</ng-container>
               </button>
             </div>
           </div>
@@ -213,6 +223,7 @@
 
         <footer class="actions">
           <button
+            i18n
             type="button"
             class="btn btn-ghost"
             [disabled]="isBusy()"
@@ -227,7 +238,7 @@
               [disabled]="isBusy()"
               (click)="createWorkspace()"
             >
-              {{ isBusy() ? 'Creating…' : 'Create workspace' }}
+              {{ isBusy() ? ('Creating…' | translate) : ('Create workspace' | translate) }}
             </button>
           } @else {
             <button
@@ -236,7 +247,7 @@
               [disabled]="isBusy()"
               (click)="cloneWorkspace()"
             >
-              {{ isBusy() ? 'Cloning…' : 'Clone workspace' }}
+              {{ isBusy() ? ('Cloning…' | translate) : ('Clone workspace' | translate) }}
             </button>
           }
         </footer>
@@ -244,8 +255,8 @@
 
       @case ('import') {
         <header class="intro">
-          <h1>Bring your collections</h1>
-          <p class="lead">
+          <h1 i18n>Bring your collections</h1>
+          <p i18n class="lead">
             Requests, folders, variables and environments are copied into
             <strong>{{ workspace()?.configuration?.Name }}</strong
             >. The originals stay untouched.
@@ -257,11 +268,11 @@
             <header class="source-header">
               <h2>
                 <app-icon name="folder" [size]="15" />
-                Bruno and files
+                <ng-container i18n>Bruno and files</ng-container>
               </h2>
               <span class="source-tools">
-                <button type="button" class="link" (click)="selectAll(true)">All</button>
-                <button type="button" class="link" (click)="selectAll(false)">None</button>
+                <button i18n type="button" class="link" (click)="selectAll(true)">All</button>
+                <button i18n type="button" class="link" (click)="selectAll(false)">None</button>
               </span>
             </header>
             <ul class="items">
@@ -283,7 +294,7 @@
             </ul>
           </div>
         } @else if (detected() && !detected()!.Bruno.Installed) {
-          <p class="empty">No Bruno collection found on this computer.</p>
+          <p i18n class="empty">No Bruno collection found on this computer.</p>
         }
 
         @if (showPostman()) {
@@ -319,13 +330,13 @@
                     [checked]="postmanEnvironments()"
                     (change)="postmanEnvironments.set(!postmanEnvironments())"
                   />
-                  <span class="toggle-label"
+                  <span i18n class="toggle-label"
                     >Also import the environments, without secret values</span
                   >
                 </label>
               }
             } @else {
-              <p class="source-hint">
+              <p i18n class="source-hint">
                 Postman keeps collections in its cloud. Paste an API key, created in Postman under
                 <em>Settings → API keys</em>, to list them. The key is used for this import only and
                 never saved.
@@ -340,6 +351,7 @@
                   placeholder="PMAK-…"
                   spellcheck="false"
                   autocomplete="off"
+                  i18n-aria-label
                   aria-label="Postman API key"
                 />
                 <button
@@ -348,10 +360,12 @@
                   [disabled]="isListingPostman() || !postmanKey().trim()"
                   (click)="listPostmanCollections()"
                 >
-                  {{ isListingPostman() ? 'Listing…' : 'List collections' }}
+                  {{
+                    isListingPostman() ? ('Listing…' | translate) : ('List collections' | translate)
+                  }}
                 </button>
               </div>
-              <p class="source-hint">
+              <p i18n class="source-hint">
                 Or export a collection from Postman and
                 <button type="button" class="link" (click)="addFile()">add the file</button>.
               </p>
@@ -363,19 +377,19 @@
         }
 
         <div class="more">
-          <span>Add</span>
+          <span i18n>Add</span>
           <button type="button" class="btn btn-sm" (click)="addBrunoFolder()">
             <app-icon name="folder-open" [size]="13" />
-            Bruno folder…
+            <ng-container i18n>Bruno folder…</ng-container>
           </button>
           <button type="button" class="btn btn-sm" (click)="addFile()">
             <app-icon name="file" [size]="13" />
-            OpenAPI or Postman file…
+            <ng-container i18n>OpenAPI or Postman file…</ng-container>
           </button>
           @if (!showPostman()) {
             <button type="button" class="btn btn-sm" (click)="postmanRequested.set(true)">
               <app-icon name="globe" [size]="13" />
-              Postman account
+              <ng-container i18n>Postman account</ng-container>
             </button>
           }
         </div>
@@ -385,7 +399,13 @@
         }
 
         <footer class="actions">
-          <button type="button" class="btn btn-ghost" [disabled]="isBusy()" (click)="skipImport()">
+          <button
+            i18n
+            type="button"
+            class="btn btn-ghost"
+            [disabled]="isBusy()"
+            (click)="skipImport()"
+          >
             Skip
           </button>
           <button
@@ -397,7 +417,11 @@
             @if (importProgress(); as progress) {
               {{ progress }}
             } @else {
-              Import {{ selectionCount() > 0 ? plural(selectionCount(), 'collection') : '' }}
+              <ng-container i18n>{selectionCount(), plural,
+                =0 {Import}
+                =1 {Import {{ selectionCount() }} collection}
+                other {Import {{ selectionCount() }} collections}
+              }</ng-container>
             }
           </button>
         </footer>
@@ -408,7 +432,7 @@
           <span class="mark success" aria-hidden="true"
             ><app-icon name="check" [size]="22" [strokeWidth]="2.4"
           /></span>
-          <h1>{{ workspace()?.configuration?.Name }} is ready</h1>
+          <h1 i18n>{{ workspace()?.configuration?.Name }} is ready</h1>
           <p class="lead path" [title]="workspace()?.rootPath ?? ''">{{ workspace()?.rootPath }}</p>
         </header>
 
@@ -416,15 +440,15 @@
           @if (result.collections > 0) {
             <dl class="stats">
               <div>
-                <dt>Collections</dt>
+                <dt i18n>Collections</dt>
                 <dd>{{ result.collections }}</dd>
               </div>
               <div>
-                <dt>Requests</dt>
+                <dt i18n>Requests</dt>
                 <dd>{{ result.requests }}</dd>
               </div>
               <div>
-                <dt>Environments</dt>
+                <dt i18n>Environments</dt>
                 <dd>{{ result.environments }}</dd>
               </div>
             </dl>
@@ -441,7 +465,10 @@
             <div class="warnings">
               <button type="button" class="link" (click)="showWarnings.set(!showWarnings())">
                 <app-icon name="alert" [size]="13" />
-                {{ plural(result.warnings.length, 'note') }} about what could not be imported as is
+                <ng-container i18n>{result.warnings.length, plural,
+                  =1 {{{ result.warnings.length }} note about what could not be imported as is}
+                  other {{{ result.warnings.length }} notes about what could not be imported as is}
+                }</ng-container>
               </button>
               @if (showWarnings()) {
                 <ul>
@@ -453,7 +480,7 @@
             </div>
           }
         } @else {
-          <p class="lead">
+          <p i18n class="lead">
             Start with a collection, or import one later from the workspace overview.
           </p>
         }
@@ -461,7 +488,7 @@
         <footer class="actions">
           <span></span>
           <button type="button" class="btn btn-primary" (click)="finish()">
-            Open the workspace
+            <ng-container i18n>Open the workspace</ng-container>
             <app-icon name="chevron-right" [size]="14" />
           </button>
         </footer>

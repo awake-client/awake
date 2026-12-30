@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { Icon } from '@shared/icon';
 import { DriftIssue, MAXIMUM_DRIFT_ISSUES } from './override-drift';
+import { translate } from '@core/translations';
 
 /** Issues shown before the list folds behind "Show N more". */
 const FOLDED_ISSUES = 4;
@@ -18,7 +19,7 @@ const FOLDED_ISSUES = 4;
         <app-icon name="alert" [size]="14" />
         <span class="drift-title">{{ title() }}</span>
         <span class="drift-spacer"></span>
-        <button type="button" class="drift-action" (click)="compare.emit()">
+        <button i18n type="button" class="drift-action" (click)="compare.emit()">
           Show shared version
         </button>
       </div>
@@ -33,7 +34,7 @@ const FOLDED_ISSUES = 4;
         }
       </ul>
       @if (hiddenCount() > 0) {
-        <button type="button" class="drift-more" (click)="expanded.set(true)">
+        <button i18n type="button" class="drift-more" (click)="expanded.set(true)">
           Show {{ hiddenCount() }} more
         </button>
       }
@@ -80,7 +81,8 @@ const FOLDED_ISSUES = 4;
     }
     ul {
       margin: 6px 0 0;
-      padding: 0 0 0 22px;
+      padding-block: 0;
+      padding-inline: 22px 0;
       list-style: none;
     }
     li {
@@ -101,14 +103,15 @@ const FOLDED_ISSUES = 4;
       font-size: var(--text-xs);
     }
     .drift-more {
-      margin: 4px 0 0 22px;
+      margin-block: 4px 0;
+      margin-inline: 22px 0;
     }
   `,
 })
 export class DriftNotice {
   readonly issues = input.required<readonly DriftIssue[]>();
   /** What drifted, as the title names it: "parameters" or "body". */
-  readonly subject = input.required<string>();
+  readonly subject = input.required<'parameters' | 'body'>();
   /** Asks to show the shared version, to compare with the override. */
   readonly compare = output<void>();
 
@@ -117,8 +120,15 @@ export class DriftNotice {
   protected readonly title = computed(() => {
     const count = this.issues().length;
     const capped = count >= MAXIMUM_DRIFT_ISSUES ? `${count}+` : `${count}`;
-    const differences = count === 1 ? 'difference' : 'differences';
-    return `Out of sync with the shared ${this.subject()}: ${capped} ${differences}`;
+    return this.subject() === 'body'
+      ? translate(
+          '{count, plural, =1 {Out of sync with the shared body: {shown} difference} other {Out of sync with the shared body: {shown} differences}}',
+          { count, shown: capped },
+        )
+      : translate(
+          '{count, plural, =1 {Out of sync with the shared parameters: {shown} difference} other {Out of sync with the shared parameters: {shown} differences}}',
+          { count, shown: capped },
+        );
   });
   protected readonly shownIssues = computed(() =>
     this.expanded() ? this.issues() : this.issues().slice(0, FOLDED_ISSUES),

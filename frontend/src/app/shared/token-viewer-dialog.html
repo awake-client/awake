@@ -9,7 +9,7 @@
     <header>
       <span class="badge" aria-hidden="true"><app-icon name="key" [size]="16" /></span>
       <div class="title">
-        <h2 id="token-viewer-title">Token viewer</h2>
+        <h2 i18n id="token-viewer-title">Token viewer</h2>
         <p>
           @if (endpointExpiry(); as expiry) {
             <span class="expiry" [attr.data-state]="expiry.state">
@@ -25,13 +25,19 @@
           }
         </p>
       </div>
-      <button type="button" class="icon-btn" aria-label="Close" (click)="viewer.close()">
+      <button
+        type="button"
+        class="icon-btn"
+        i18n-aria-label
+        aria-label="Close"
+        (click)="viewer.close()"
+      >
         <app-icon name="close" [size]="16" />
       </button>
     </header>
 
     @if (tokens().length > 1) {
-      <div class="token-tabs" role="tablist" aria-label="Tokens">
+      <div class="token-tabs" role="tablist" i18n-aria-label aria-label="Tokens">
         @for (token of tokens(); track token.label; let index = $index) {
           <button
             type="button"
@@ -49,10 +55,10 @@
     <div class="columns">
       <section class="column">
         <div class="section-head">
-          <h3>Encoded</h3>
+          <h3 i18n>Encoded</h3>
           <button type="button" class="btn btn-sm btn-ghost" (click)="copy('token')">
             <app-icon [name]="copied() === 'token' ? 'check' : 'copy'" [size]="13" />
-            {{ copied() === 'token' ? 'Copied' : 'Copy token' }}
+            {{ copied() === 'token' ? ('Copied' | translate) : ('Copy token' | translate) }}
           </button>
         </div>
         <div class="encoded">
@@ -64,7 +70,9 @@
             class="encoded-input"
             spellcheck="false"
             autocomplete="off"
+            i18n-aria-label
             aria-label="Encoded token"
+            i18n-placeholder
             placeholder="Paste a JWT"
             [value]="text()"
             (input)="edit($event)"
@@ -77,16 +85,17 @@
             <p class="status" [attr.data-validity]="validity()">
               <app-icon [name]="validity() === 'expired' ? 'alert' : 'check'" [size]="14" />
               @if (validity() === 'pending') {
-                Not yet valid
+                <ng-container i18n>Not yet valid</ng-container>
               } @else if (jwtExpiry(); as expiry) {
                 <strong>{{ expiry.label }}</strong>
                 <span class="muted">({{ expiry.at }})</span>
               } @else {
-                No <code>exp</code> claim
+                <ng-container i18n>No <code>exp</code> claim</ng-container>
               }
             </p>
-            <p class="status muted">
-              {{ jwt()?.header?.['alg'] ?? 'Unknown algorithm' }}, signature not verified
+            <p i18n class="status muted">
+              {{ jwt()?.header?.['alg'] ?? ('Unknown algorithm' | translate) }}, signature not
+              verified
             </p>
           }
         }
@@ -95,25 +104,25 @@
       <section class="column decoded">
         @if (jwt()) {
           <div class="section-head">
-            <h3><span class="swatch part-0"></span>Header</h3>
+            <h3><span class="swatch part-0"></span><ng-container i18n>Header</ng-container></h3>
             <button type="button" class="btn btn-sm btn-ghost" (click)="copy('header')">
               <app-icon [name]="copied() === 'header' ? 'check' : 'copy'" [size]="13" />
-              {{ copied() === 'header' ? 'Copied' : 'Copy' }}
+              {{ copied() === 'header' ? ('Copied' | translate) : ('Copy' | translate) }}
             </button>
           </div>
           <pre class="json part-0-border">{{ headerJson() }}</pre>
 
           <div class="section-head">
-            <h3><span class="swatch part-1"></span>Payload</h3>
+            <h3><span class="swatch part-1"></span><ng-container i18n>Payload</ng-container></h3>
             <button type="button" class="btn btn-sm btn-ghost" (click)="copy('payload')">
               <app-icon [name]="copied() === 'payload' ? 'check' : 'copy'" [size]="13" />
-              {{ copied() === 'payload' ? 'Copied' : 'Copy' }}
+              {{ copied() === 'payload' ? ('Copied' | translate) : ('Copy' | translate) }}
             </button>
           </div>
           <pre class="json part-1-border">{{ payloadJson() }}</pre>
 
           @if (claims().length > 0) {
-            <h3 class="claims-title">Claims</h3>
+            <h3 i18n class="claims-title">Claims</h3>
             <dl class="claims">
               @for (claim of claims(); track claim.name) {
                 <dt>
@@ -129,7 +138,7 @@
             </dl>
           }
         } @else {
-          <p class="empty">The decoded header and payload appear here.</p>
+          <p i18n class="empty">The decoded header and payload appear here.</p>
         }
       </section>
     </div>

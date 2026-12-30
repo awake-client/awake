@@ -12,6 +12,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { Icon } from './icon';
+import { Translate } from './translate';
+import { translate } from '@core/translations';
+import { isRightToLeft } from '@core/language';
 
 /** One choice of a select. */
 export interface SelectOption {
@@ -58,7 +61,7 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
  */
 @Component({
   selector: 'app-select',
-  imports: [Icon],
+  imports: [Translate, Icon],
   host: {
     '(document:mousedown)': 'closeOutside($event)',
     '(window:resize)': 'close()',
@@ -87,7 +90,7 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
         }
       } @else if (value() !== '') {
         <span class="label">{{ value() }}</span>
-        <span class="hint">not accepted</span>
+        <span i18n class="hint">not accepted</span>
       } @else {
         <span class="label placeholder">{{ placeholder() }}</span>
       }
@@ -110,12 +113,17 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
               #search
               type="text"
               role="combobox"
+              i18n-placeholder
               placeholder="Search"
               autocomplete="off"
               spellcheck="false"
               aria-expanded="true"
               aria-autocomplete="list"
-              [attr.aria-label]="ariaLabel() ? 'Search: ' + ariaLabel() : 'Search'"
+              [attr.aria-label]="
+                ariaLabel()
+                  ? ('Search: {name}' | translate: { name: ariaLabel() })
+                  : ('Search' | translate)
+              "
               [attr.aria-controls]="listId"
               [attr.aria-activedescendant]="shown().length > 0 ? optionId(activeIndex()) : null"
               [value]="query()"
@@ -155,7 +163,7 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
           }
         </ul>
         @if (shown().length === 0) {
-          <p class="none" role="status">Nothing matches.</p>
+          <p i18n class="none" role="status">Nothing matches.</p>
         }
       </div>
     }
@@ -177,7 +185,7 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
       background: var(--color-background);
       color: var(--color-text-strong);
       font-size: var(--text-base);
-      text-align: left;
+      text-align: start;
       cursor: pointer;
     }
     .trigger:disabled {
@@ -216,7 +224,7 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
       color: var(--color-text-subtle);
     }
     .chevron {
-      margin-left: auto;
+      margin-inline-start: auto;
       flex: 0 0 auto;
       color: var(--color-text-muted);
       transition: transform 120ms ease;
@@ -273,7 +281,8 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
       align-items: center;
       gap: 8px;
       height: 30px;
-      padding: 0 10px 0 8px;
+      padding-block: 0;
+      padding-inline: 8px 10px;
       border-radius: var(--radius-md);
       color: var(--color-text);
       font-size: var(--text-base);
@@ -295,20 +304,20 @@ export function matchingOptions(options: SelectOption[], query: string): SelectO
       visibility: visible;
     }
     .option .hint {
-      margin-left: auto;
-      padding-left: 16px;
+      margin-inline-start: auto;
+      padding-inline-start: 16px;
     }
     .option .count {
       flex: 0 0 auto;
       min-width: 20px;
-      margin-left: auto;
+      margin-inline-start: auto;
       color: var(--color-text-muted);
       font-size: var(--text-sm);
       font-variant-numeric: tabular-nums;
-      text-align: right;
+      text-align: end;
     }
     .option .hint + .count {
-      margin-left: 0;
+      margin-inline-start: 0;
     }
     .option .count.zero {
       color: var(--color-text-subtle);
@@ -322,7 +331,7 @@ export class Select {
 
   readonly options = input.required<SelectOption[]>();
   readonly value = input('');
-  readonly placeholder = input('Choose…');
+  readonly placeholder = input(translate('Choose…'));
   readonly ariaLabel = input('');
   readonly searchable = input(false);
   readonly disabled = input(false);
@@ -473,11 +482,12 @@ export class Select {
       (this.searchable() ? SEARCH_HEIGHT : 0);
     const isAbove = rect.bottom + 4 + height > window.innerHeight && rect.top > height + 4;
     const width = this.searchable() ? Math.max(rect.width, MINIMUM_SEARCHABLE_WIDTH) : rect.width;
+    const start = isRightToLeft() ? rect.right - width : rect.left;
     this.position.set({
       top: isAbove ? null : rect.bottom + 4,
       // Held by the bottom, it stays against the trigger as the list shrinks.
       bottom: isAbove ? window.innerHeight - rect.top + 4 : null,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      left: Math.max(8, Math.min(start, window.innerWidth - width - 8)),
       width,
     });
     const index = this.options().findIndex((option) => option.value === this.value());

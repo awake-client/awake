@@ -1,20 +1,20 @@
 <section class="interop">
   <header class="interop-header">
-    <h1>Import and export</h1>
-    <p class="interop-hint">Move collections between Awake, OpenAPI, Postman and Bruno.</p>
+    <h1 i18n>Import and export</h1>
+    <p i18n class="interop-hint">Move collections between Awake, OpenAPI, Postman and Bruno.</p>
   </header>
 
   <div class="interop-grid">
     <article class="interop-card">
       <header class="card-header">
         <app-icon name="download" [size]="16" />
-        <h2>Import</h2>
+        <h2 i18n>Import</h2>
       </header>
-      <p class="card-hint">Requests are written into <code>collections/</code>.</p>
+      <p i18n class="card-hint">Requests are written into <code>collections/</code>.</p>
 
       <div class="field">
-        <span class="field-label">Format</span>
-        <div class="format-picker" role="radiogroup" aria-label="Import format">
+        <span i18n class="field-label">Format</span>
+        <div class="format-picker" role="radiogroup" i18n-aria-label aria-label="Import format">
           @for (format of importFormats(); track format) {
             <button
               type="button"
@@ -30,7 +30,9 @@
       </div>
 
       <div class="field">
-        <span class="field-label">{{ importIsDirectory() ? 'Source folder' : 'Source file' }}</span>
+        <span class="field-label">{{
+          importIsDirectory() ? ('Source folder' | translate) : ('Source file' | translate)
+        }}</span>
         <div class="path-field">
           <input
             class="input mono"
@@ -44,7 +46,7 @@
           />
           <button type="button" class="btn" (click)="browseImport()">
             <app-icon [name]="importIsDirectory() ? 'folder-open' : 'file'" [size]="14" />
-            Browse…
+            <ng-container i18n>Browse…</ng-container>
           </button>
         </div>
       </div>
@@ -72,23 +74,23 @@
         [disabled]="isImporting() || importPath().trim() === ''"
         (click)="importDocument()"
       >
-        {{ isImporting() ? 'Importing…' : 'Import' }}
+        {{ isImporting() ? ('Importing…' | translate) : ('Import' | translate) }}
       </button>
     </article>
 
     <article class="interop-card">
       <header class="card-header">
         <app-icon name="upload" [size]="16" />
-        <h2>Export</h2>
+        <h2 i18n>Export</h2>
       </header>
-      <p class="card-hint">
+      <p i18n class="card-hint">
         Snapshots every request of the workspace. Postman and Bruno also export environments.
         Existing files at the destination are replaced.
       </p>
 
       <div class="field">
-        <span class="field-label">Format</span>
-        <div class="format-picker" role="radiogroup" aria-label="Export format">
+        <span i18n class="field-label">Format</span>
+        <div class="format-picker" role="radiogroup" i18n-aria-label aria-label="Export format">
           @for (format of exportFormats(); track format) {
             <button
               type="button"
@@ -105,9 +107,10 @@
 
       @if (exportSupportsSplit()) {
         <div class="field">
-          <span class="field-label">Layout</span>
-          <div class="format-picker" role="radiogroup" aria-label="Export layout">
+          <span i18n class="field-label">Layout</span>
+          <div class="format-picker" role="radiogroup" i18n-aria-label aria-label="Export layout">
             <button
+              i18n
               type="button"
               role="radio"
               [class.selected]="!exportSplit()"
@@ -117,6 +120,7 @@
               Single file
             </button>
             <button
+              i18n
               type="button"
               role="radio"
               [class.selected]="exportSplit()"
@@ -131,7 +135,9 @@
 
       <div class="field">
         <span class="field-label">{{
-          exportIsDirectory() ? 'Destination folder' : 'Destination file'
+          exportIsDirectory()
+            ? ('Destination folder' | translate)
+            : ('Destination file' | translate)
         }}</span>
         <div class="path-field">
           <input
@@ -146,7 +152,7 @@
           />
           <button type="button" class="btn" (click)="browseExport()">
             <app-icon [name]="exportIsDirectory() ? 'folder-open' : 'file'" [size]="14" />
-            Browse…
+            <ng-container i18n>Browse…</ng-container>
           </button>
         </div>
       </div>
@@ -174,7 +180,7 @@
         [disabled]="isExporting() || exportPath().trim() === ''"
         (click)="exportDocument()"
       >
-        {{ isExporting() ? 'Exporting…' : 'Export' }}
+        {{ isExporting() ? ('Exporting…' | translate) : ('Export' | translate) }}
       </button>
     </article>
   </div>

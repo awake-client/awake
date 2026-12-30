@@ -3,6 +3,7 @@ import {
   AuthenticationType,
   OAuth2GrantType,
 } from '@bindings/github.com/awake-client/awake/src/domain/models';
+import { translate } from '@core/translations';
 
 /** One accepted value of a reserved variable. */
 export interface ReservedOption {
@@ -22,17 +23,20 @@ export const AUTH_TYPE_VARIABLE = 'authType';
 export const GRANT_TYPE_VARIABLE = 'grantType';
 
 const AUTHENTICATION_OPTIONS: ReservedOption[] = [
-  { value: AuthenticationType.AuthenticationNone, label: 'None' },
+  { value: AuthenticationType.AuthenticationNone, label: translate('None') },
   { value: AuthenticationType.AuthenticationBasic, label: 'Basic' },
-  { value: AuthenticationType.AuthenticationBearer, label: 'Bearer token' },
-  { value: AuthenticationType.AuthenticationAPIKey, label: 'API key' },
+  { value: AuthenticationType.AuthenticationBearer, label: translate('Bearer token') },
+  { value: AuthenticationType.AuthenticationAPIKey, label: translate('API key') },
   { value: AuthenticationType.AuthenticationOAuth2, label: 'OAuth 2' },
 ];
 
 const GRANT_OPTIONS: ReservedOption[] = [
-  { value: OAuth2GrantType.OAuth2GrantAuthorizationCode, label: 'Authorization code (PKCE)' },
-  { value: OAuth2GrantType.OAuth2GrantClientCredentials, label: 'Client credentials' },
-  { value: OAuth2GrantType.OAuth2GrantPassword, label: 'Password' },
+  {
+    value: OAuth2GrantType.OAuth2GrantAuthorizationCode,
+    label: translate('Authorization code (PKCE)'),
+  },
+  { value: OAuth2GrantType.OAuth2GrantClientCredentials, label: translate('Client credentials') },
+  { value: OAuth2GrantType.OAuth2GrantPassword, label: translate('Password') },
 ];
 
 /**
@@ -42,12 +46,12 @@ const GRANT_OPTIONS: ReservedOption[] = [
 export const RESERVED_VARIABLES: Record<string, ReservedVariable> = {
   [AUTH_TYPE_VARIABLE]: {
     name: AUTH_TYPE_VARIABLE,
-    description: 'Authentication type used by every request in this environment',
+    description: translate('Authentication type used by every request in this environment'),
     options: AUTHENTICATION_OPTIONS,
   },
   [GRANT_TYPE_VARIABLE]: {
     name: GRANT_TYPE_VARIABLE,
-    description: 'OAuth 2 grant type used by every request in this environment',
+    description: translate('OAuth 2 grant type used by every request in this environment'),
     options: GRANT_OPTIONS,
   },
 };

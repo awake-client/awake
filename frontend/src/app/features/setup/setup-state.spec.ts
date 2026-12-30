@@ -1,10 +1,4 @@
-import {
-  isFirstLaunch,
-  markSetupDone,
-  plural,
-  repositoryName,
-  summarizeImports,
-} from './setup-state';
+import { isFirstLaunch, markSetupDone, repositoryName, summarizeImports } from './setup-state';
 
 describe('setup state', () => {
   beforeEach(() => localStorage.clear());
@@ -44,10 +38,5 @@ describe('setup state', () => {
       warnings: ['Shop: skipped a socket'],
       failures: [{ label: 'Broken', error: 'no request' }],
     });
-  });
-
-  it('writes counts with their noun', () => {
-    expect(plural(1, 'request')).toBe('1 request');
-    expect(plural(0, 'request')).toBe('0 requests');
   });
 });

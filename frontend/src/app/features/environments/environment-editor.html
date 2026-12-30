@@ -1,14 +1,14 @@
 <p class="editor-file">
   <code>{{ filePath() }}</code>
   @if (targetFileName() && targetFileName() !== fileName()) {
-    <span class="rename-hint"
+    <span i18n class="rename-hint"
       >→ renamed to <code>{{ targetFilePath() }}</code> on save</span
     >
   }
 </p>
 
 <label class="field">
-  <span class="field-label">Display name</span>
+  <span i18n class="field-label">Display name</span>
   <input
     type="text"
     name="environmentName"
@@ -19,8 +19,8 @@
 </label>
 
 <div class="field">
-  <span class="field-label">Privacy</span>
-  <div class="visibility" role="radiogroup" aria-label="Environment privacy">
+  <span i18n class="field-label">Privacy</span>
+  <div class="visibility" role="radiogroup" i18n-aria-label aria-label="Environment privacy">
     <button
       type="button"
       role="radio"
@@ -31,8 +31,8 @@
     >
       <app-icon name="git" [size]="15" />
       <span>
-        <strong>Shared</strong>
-        <small>Committed and synced with the team</small>
+        <strong i18n>Shared</strong>
+        <small i18n>Committed and synced with the team</small>
       </span>
     </button>
     <button
@@ -45,17 +45,17 @@
     >
       <app-icon name="lock" [size]="15" />
       <span>
-        <strong>Private</strong>
-        <small>Stays on this computer, ignored by git</small>
+        <strong i18n>Private</strong>
+        <small i18n>Stays on this computer, ignored by git</small>
       </span>
     </button>
   </div>
 </div>
 
 <div class="field">
-  <span class="field-label">Color</span>
+  <span i18n class="field-label">Color</span>
   <app-color-picker [value]="color()" (valueChange)="color.set($event)" />
-  <span class="field-hint">
+  <span i18n class="field-hint">
     Shown on the environment picker and along the top of the work area, so a production environment
     is hard to miss.
   </span>
@@ -63,19 +63,21 @@
 
 <article class="editor-section">
   <header class="section-header">
-    <h2>Variables</h2>
+    <h2 i18n>Variables</h2>
     @if (variables().length > 0) {
-      <button type="button" class="ghost-button" (click)="addVariable()">Add variable</button>
+      <button i18n type="button" class="ghost-button" (click)="addVariable()">Add variable</button>
     }
   </header>
 
   @if (variables().length === 0) {
-    <app-empty-state icon="code" heading="No variable yet" [compact]="true">
-      Requests use a variable by its name between double braces. Lock one to keep its value in the
-      keychain.
+    <app-empty-state icon="code" i18n-heading heading="No variable yet" [compact]="true">
+      <ng-container i18n
+        >Requests use a variable by its name between double braces. Lock one to keep its value in
+        the keychain.</ng-container
+      >
       <button type="button" class="btn btn-sm" (click)="addVariable()">
         <app-icon name="plus" [size]="14" />
-        Add variable
+        <ng-container i18n>Add variable</ng-container>
       </button>
     </app-empty-state>
   } @else {
@@ -90,7 +92,7 @@
             [readonly]="variable.isSecret && variable.isDeclared"
             [title]="
               variable.isSecret && variable.isDeclared
-                ? 'To rename a saved secret, remove it and add it again'
+                ? ('To rename a saved secret, remove it and add it again' | translate)
                 : ''
             "
             placeholder="baseUrl"
@@ -104,6 +106,7 @@
                 <span>{{ referenceLabel(variable) }}</span>
                 @if (referenceState(variable).approvable) {
                   <button
+                    i18n
                     type="button"
                     class="btn btn-sm"
                     (click)="approveReference(variable.name)"
@@ -119,7 +122,7 @@
             } @else if (localReference(variable); as reference) {
               <span class="secret-source" [title]="reference">
                 <app-icon name="key" [size]="12" />
-                <span>Replaced by your local file</span>
+                <span i18n>Replaced by your local file</span>
               </span>
             } @else {
               <app-secret-input
@@ -127,10 +130,10 @@
                 (valueChange)="updateVariable($index, 'value', $event)"
                 [placeholder]="
                   secretIsSet(variable)
-                    ? '•••••••• stored, type to replace'
-                    : 'No value on this computer yet'
+                    ? ('•••••••• stored, type to replace' | translate)
+                    : ('No value on this computer yet' | translate)
                 "
-                [ariaLabel]="'Value of the secret ' + variable.name"
+                [ariaLabel]="'Value of the secret {name}' | translate: { name: variable.name }"
               />
             }
           } @else if (reserved(variable.name); as definition) {
@@ -138,7 +141,8 @@
               [class.overridden]="localNames().has(variable.name.trim())"
               [options]="selectOptions(definition)"
               [value]="reservedValue(variable)"
-              [ariaLabel]="'Value of ' + definition.name"
+              [ariaLabel]="'Value of {name}' | translate: { name: definition.name }"
+              i18n-placeholder
               placeholder="Choose a value"
               (valueChange)="updateVariable($index, 'value', $event)"
             />
@@ -149,7 +153,9 @@
               [ngModel]="variable.value"
               [class.overridden]="localNames().has(variable.name.trim())"
               [title]="
-                localNames().has(variable.name.trim()) ? 'Overridden by a local override below' : ''
+                localNames().has(variable.name.trim())
+                  ? ('Overridden by a local override below' | translate)
+                  : ''
               "
               (ngModelChange)="updateVariable($index, 'value', $event)"
               placeholder="https://example.com"
@@ -163,8 +169,9 @@
                 <button
                   type="button"
                   class="icon-btn"
+                  i18n-title
                   title="More"
-                  [attr.aria-label]="'More actions for ' + variable.name"
+                  [attr.aria-label]="'More actions for {name}' | translate: { name: variable.name }"
                   aria-haspopup="menu"
                   [attr.aria-expanded]="openMenu() === $index"
                   (click)="toggleMenu($event, $index)"
@@ -175,12 +182,16 @@
                   <div class="secret-menu" role="menu" [class.up]="menuOpensUp()">
                     <button type="button" role="menuitem" (click)="chooseReference($index)">
                       <app-icon name="key" [size]="14" />
-                      {{ variable.reference ? 'Choose another item…' : 'Choose from Bitwarden…' }}
+                      {{
+                        variable.reference
+                          ? ('Choose another item…' | translate)
+                          : ('Choose from Bitwarden…' | translate)
+                      }}
                     </button>
                     @if (variable.reference) {
                       <button type="button" role="menuitem" (click)="useKeychain($index)">
                         <app-icon name="lock" [size]="14" />
-                        Keep in the keychain instead
+                        <ng-container i18n>Keep in the keychain instead</ng-container>
                       </button>
                     } @else {
                       <button
@@ -190,7 +201,7 @@
                         (click)="clearSecret(variable.name)"
                       >
                         <app-icon name="trash" [size]="14" />
-                        Clear the stored value
+                        <ng-container i18n>Clear the stored value</ng-container>
                       </button>
                     }
                   </div>
@@ -203,11 +214,12 @@
                 class="icon-btn lock"
                 [class.locked]="variable.isSecret"
                 [attr.aria-pressed]="variable.isSecret"
-                [attr.aria-label]="'Secret: ' + variable.name"
+                [attr.aria-label]="'Secret: {name}' | translate: { name: variable.name }"
                 [title]="
                   variable.isSecret
-                    ? 'Secret, kept out of the file. Click to make it a plain variable'
-                    : 'Written in the file. Click to make it secret'
+                    ? ('Secret, kept out of the file. Click to make it a plain variable'
+                      | translate)
+                    : ('Written in the file. Click to make it secret' | translate)
                 "
                 (click)="toggleSecret($index)"
               >
@@ -217,8 +229,9 @@
             <button
               type="button"
               class="icon-btn danger"
+              i18n-title
               title="Remove variable"
-              [attr.aria-label]="'Remove ' + variable.name"
+              [attr.aria-label]="'Remove {name}' | translate: { name: variable.name }"
               (click)="removeVariable($index)"
             >
               <app-icon name="trash" [size]="14" />
@@ -232,18 +245,23 @@
           } @else if (wasShared(variable)) {
             <p class="row-note warning">
               <app-icon name="alert" [size]="12" />
-              This value was in a file git tracks. If it was committed, change it: the history keeps
-              it.
+              <ng-container i18n
+                >This value was in a file git tracks. If it was committed, change it: the history
+                keeps it.</ng-container
+              >
             </p>
           } @else if (!variable.isSecret && variable.replaced?.row?.isSecret) {
             <p class="row-note">
               <app-icon name="alert" [size]="12" />
-              The secret was not copied here. What you type is written in clear in the file.
+              <ng-container i18n
+                >The secret was not copied here. What you type is written in clear in the
+                file.</ng-container
+              >
             </p>
           } @else if (looksLikeSecret(variable)) {
             <p class="row-note">
-              This name looks like a secret.
-              <button type="button" class="link-button" (click)="toggleSecret($index)">
+              <ng-container i18n>This name looks like a secret.</ng-container>
+              <button i18n type="button" class="link-button" (click)="toggleSecret($index)">
                 Keep it in the keychain
               </button>
             </p>
@@ -255,7 +273,7 @@
 
   @if (missingReserved().length > 0) {
     <p class="reserved-add">
-      <span>Choose the authentication for this environment:</span>
+      <span i18n>Choose the authentication for this environment:</span>
       @for (definition of missingReserved(); track definition.name) {
         <button type="button" class="ghost-button" (click)="addReserved(definition.name)">
           <app-icon name="plus" [size]="12" />
@@ -269,23 +287,23 @@
 @if (!isPrivate()) {
   <article class="editor-section">
     <header class="section-header">
-      <h2>Local overrides</h2>
+      <h2 i18n>Local overrides</h2>
       @if (localVariables().length > 0) {
-        <button type="button" class="ghost-button" (click)="addVariable('local')">
+        <button i18n type="button" class="ghost-button" (click)="addVariable('local')">
           Add override
         </button>
       }
     </header>
-    <p class="section-hint">
+    <p i18n class="section-hint">
       Kept on this machine in <code>{{ fileName() }}.local.yaml</code>, which git ignores. They win
       over the variables above, and scripts save here with <code>awake.environment.set</code>.
     </p>
 
     @if (localVariables().length === 0) {
-      <app-empty-state icon="layers" heading="No local override" [compact]="true">
+      <app-empty-state icon="layers" i18n-heading heading="No local override" [compact]="true">
         <button type="button" class="btn btn-sm" (click)="addVariable('local')">
           <app-icon name="plus" [size]="14" />
-          Add override
+          <ng-container i18n>Add override</ng-container>
         </button>
       </app-empty-state>
     } @else {
@@ -305,7 +323,8 @@
               <app-select
                 [options]="selectOptions(definition)"
                 [value]="reservedValue(variable)"
-                [ariaLabel]="'Value of ' + definition.name"
+                [ariaLabel]="'Value of {name}' | translate: { name: definition.name }"
+                i18n-placeholder
                 placeholder="Choose a value"
                 (valueChange)="updateVariable($index, 'value', $event, 'local')"
               />
@@ -325,8 +344,9 @@
                 <button
                   type="button"
                   class="icon-btn lock"
+                  i18n-title
                   title="Written in the local file. Click to keep it in the keychain instead"
-                  [attr.aria-label]="'Make ' + variable.name + ' secret'"
+                  [attr.aria-label]="'Make {name} secret' | translate: { name: variable.name }"
                   (click)="lockLocal($index)"
                 >
                   <app-icon name="unlock" [size]="15" />
@@ -335,8 +355,11 @@
               <button
                 type="button"
                 class="icon-btn danger"
+                i18n-title
                 title="Remove override"
-                [attr.aria-label]="'Remove the override of ' + variable.name"
+                [attr.aria-label]="
+                  'Remove the override of {name}' | translate: { name: variable.name }
+                "
                 (click)="removeVariable($index, 'local')"
               >
                 <app-icon name="trash" [size]="14" />
@@ -349,8 +372,8 @@
               </p>
             } @else if (looksLikeSecret(variable)) {
               <p class="row-note">
-                This name looks like a secret.
-                <button type="button" class="link-button" (click)="lockLocal($index)">
+                <ng-container i18n>This name looks like a secret.</ng-container>
+                <button i18n type="button" class="link-button" (click)="lockLocal($index)">
                   Keep it in the keychain
                 </button>
               </p>
@@ -370,11 +393,11 @@
   }
   <button type="button" class="btn btn-danger" (click)="deleteEnvironment()">
     <app-icon name="trash" [size]="14" />
-    Delete
+    <ng-container i18n>Delete</ng-container>
   </button>
   <button type="button" class="ghost-button" [disabled]="isLoading()" (click)="cloneEnvironment()">
     <app-icon name="copy" [size]="14" />
-    Clone…
+    <ng-container i18n>Clone…</ng-container>
   </button>
   <span class="actions-spacer"></span>
   <button
@@ -383,6 +406,6 @@
     [disabled]="isSaving() || isLoading()"
     (click)="saveEnvironment()"
   >
-    {{ isSaving() ? 'Saving…' : 'Save environment' }}
+    {{ isSaving() ? ('Saving…' | translate) : ('Save environment' | translate) }}
   </button>
 </footer>

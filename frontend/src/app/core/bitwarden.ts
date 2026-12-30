@@ -6,6 +6,7 @@ import {
   KeepUnlocked,
   Status,
 } from '@bindings/github.com/awake-client/awake/src/features/bitwarden/models';
+import { backendSentence } from './backend-texts';
 
 const LOCKED_PATTERN = /bitwarden: the vault is locked/;
 
@@ -118,6 +119,5 @@ export class Bitwarden {
 /** Describes an error of the vault as a sentence, without its prefix. */
 export function describeVaultError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  const text = message.replace(/^.*bitwarden: /, '');
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`;
+  return backendSentence(message.replace(/^.*bitwarden: /, ''));
 }

@@ -13,6 +13,8 @@ import {
 } from '@angular/core';
 import { VariableInfo, VariableStore } from '@core/variable-store';
 import { snapUrlLines, URL_FIELD, URL_FIELD_MAXIMUM, URL_FIELD_ONE_LINE } from './url-field';
+import { translate } from '@core/translations';
+import { translateBackendText } from '@core/backend-texts';
 
 /** A run of text drawn behind the field, highlighted when it is a reference. */
 interface Segment {
@@ -185,7 +187,9 @@ const MAX_SUGGESTIONS = 8;
         class="resize-grip"
         role="separator"
         aria-orientation="horizontal"
+        i18n-aria-label
         aria-label="Resize the URL field"
+        i18n-title
         title="Drag to resize, double click to reset"
         (pointerdown)="startResize($event)"
         (dblclick)="resetHeight.emit()"
@@ -209,7 +213,7 @@ const MAX_SUGGESTIONS = 8;
           >
             <span class="suggestion-name" [class]="variable.source">{{ variable.name }}</span>
             <span class="suggestion-value">{{ variable.value }}</span>
-            <span class="suggestion-source">{{ variable.source }}</span>
+            <span class="suggestion-source">{{ sourceLabel(variable.source) }}</span>
           </li>
         }
       </ul>
@@ -345,6 +349,8 @@ export class VariableInput {
     return segments;
   });
 
+  protected readonly sourceLabel = translateBackendText;
+
   /** The resolved text, or which variables are missing. */
   protected readonly tooltip = computed(() => {
     if (this.masked()) {
@@ -357,7 +363,7 @@ export class VariableInput {
     const missing = references.filter((reference) => !reference.variable);
     if (missing.length > 0) {
       const names = [...new Set(missing.map((reference) => reference.name))];
-      return `Undefined in the active environment: ${names.join(', ')}`;
+      return translate('Undefined in the active environment: {names}', { names: names.join(', ') });
     }
     return this.store.preview(this.value());
   });

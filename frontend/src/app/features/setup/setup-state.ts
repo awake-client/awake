@@ -78,8 +78,3 @@ export function summarizeImports(outcomes: ImportOutcome[]): ImportSummary {
   }
   return summary;
 }
-
-/** "1 collection", "3 requests": a count with its noun. */
-export function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}

@@ -4,19 +4,24 @@
       <p class="eyebrow">
         <app-icon [name]="isPrivate() ? 'lock' : isFolder() ? 'folder' : 'box'" [size]="12" />
         @if (isPrivate()) {
-          Private folder
+          <ng-container i18n>Private folder</ng-container>
         } @else if (isFolder()) {
-          Folder
+          <ng-container i18n>Folder</ng-container>
         } @else {
-          Collection
+          <ng-container i18n>Collection</ng-container>
         }
       </p>
-      <h1>{{ name() || (isFolder() ? 'Untitled folder' : 'Untitled collection') }}</h1>
+      <h1>
+        {{
+          name() ||
+            (isFolder() ? ('Untitled folder' | translate) : ('Untitled collection' | translate))
+        }}
+      </h1>
       <p class="path">{{ collectionPath() }}/{{ isFolder() ? 'folder' : 'collection' }}.yaml</p>
     </div>
     <div class="actions">
       @if (isDirty()) {
-        <span class="dirty">Unsaved</span>
+        <span i18n class="dirty">Unsaved</span>
       }
       @if (statusMessage(); as message) {
         <span class="saved">{{ message }}</span>
@@ -25,17 +30,19 @@
         type="button"
         class="btn btn-primary"
         [disabled]="!isDirty() || isSaving()"
+        i18n-title
         title="Save ({{ shortcuts.key('S') }})"
         (click)="save()"
       >
         <app-icon name="save" [size]="14" />
-        {{ isSaving() ? 'Saving…' : 'Save' }}
+        {{ isSaving() ? ('Saving…' | translate) : ('Save' | translate) }}
       </button>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
     <button
+      i18n
       type="button"
       role="tab"
       [class.active]="tab() === 'overview'"
@@ -49,7 +56,7 @@
       [class.active]="tab() === 'variables'"
       (click)="tab.set('variables')"
     >
-      Variables
+      <ng-container i18n>Variables</ng-container>
       @if (variables().length > 0) {
         <span class="count">{{ variables().length }}</span>
       }
@@ -60,7 +67,7 @@
       [class.active]="tab() === 'headers'"
       (click)="tab.set('headers')"
     >
-      Headers
+      <ng-container i18n>Headers</ng-container>
       @if (headers().length > 0) {
         <span class="count">{{ headers().length }}</span>
       }
@@ -71,7 +78,7 @@
       [class.active]="tab() === 'authentication'"
       (click)="tab.set('authentication')"
     >
-      Authentication
+      <ng-container i18n>Authentication</ng-container>
       @if (authenticationInUse(); as title) {
         <span class="in-use-dot" [title]="title" [attr.aria-label]="title"></span>
       }
@@ -87,7 +94,7 @@
       @switch (tab()) {
         @case ('overview') {
           <label class="field">
-            <span class="field-label">Name</span>
+            <span i18n class="field-label">Name</span>
             <input
               class="input"
               type="text"
@@ -97,13 +104,14 @@
           </label>
           @if (!isFolder()) {
             <div class="field">
-              <span class="field-label">Color</span>
+              <span i18n class="field-label">Color</span>
               <app-color-picker [value]="color()" (valueChange)="color.set($event)" />
             </div>
           }
           <app-documentation-editor
             [value]="documentation()"
             (valueChange)="documentation.set($event)"
+            i18n-placeholder
             placeholder="What this API does, how to get credentials, conventions to follow…"
           />
           <a
@@ -113,9 +121,9 @@
           >
             <app-icon name="globe" [size]="14" />
             @if (isFolder()) {
-              Environments of this folder
+              <ng-container i18n>Environments of this folder</ng-container>
             } @else {
-              Environments of this collection
+              <ng-container i18n>Environments of this collection</ng-container>
             }
             <app-icon name="chevron-right" [size]="12" />
           </a>
@@ -123,19 +131,15 @@
 
         @case ('variables') {
           @if (variables().length === 0) {
-            <app-empty-state icon="code" heading="No variable yet">
-              Default values for every request of the {{ isFolder() ? 'folder' : 'collection' }}. An
-              environment variable with the same name takes precedence.
+            <app-empty-state icon="code" i18n-heading heading="No variable yet">
+              {{ variablesHint() }}
               <button type="button" class="btn btn-sm" (click)="addVariable()">
                 <app-icon name="plus" [size]="14" />
-                Add variable
+                <ng-container i18n>Add variable</ng-container>
               </button>
             </app-empty-state>
           } @else {
-            <p class="hint">
-              Default values for every request of the {{ isFolder() ? 'folder' : 'collection' }}. An
-              environment variable with the same name takes precedence.
-            </p>
+            <p class="hint">{{ variablesHint() }}</p>
             <div class="rows">
               @for (variable of variables(); track $index) {
                 <div class="row">
@@ -151,12 +155,15 @@
                     [value]="variable.value"
                     (valueChange)="updateVariable($index, 'value', $event)"
                     placeholder="v2"
+                    i18n-ariaLabel
                     ariaLabel="Variable value"
                   />
                   <button
                     type="button"
                     class="icon-btn danger"
+                    i18n-title
                     title="Remove variable"
+                    i18n-aria-label
                     aria-label="Remove variable"
                     (click)="removeVariable($index)"
                   >
@@ -167,26 +174,22 @@
             </div>
             <button type="button" class="btn btn-sm add" (click)="addVariable()">
               <app-icon name="plus" [size]="14" />
-              Add variable
+              <ng-container i18n>Add variable</ng-container>
             </button>
           }
         }
 
         @case ('headers') {
           @if (headers().length === 0) {
-            <app-empty-state icon="menu" heading="No header yet">
-              Default headers for every request of the {{ isFolder() ? 'folder' : 'collection' }}. A
-              header of the same name on a request overrides them.
+            <app-empty-state icon="menu" i18n-heading heading="No header yet">
+              {{ headersHint() }}
               <button type="button" class="btn btn-sm" (click)="addHeader()">
                 <app-icon name="plus" [size]="14" />
-                Add header
+                <ng-container i18n>Add header</ng-container>
               </button>
             </app-empty-state>
           } @else {
-            <p class="hint">
-              Default headers for every request of the {{ isFolder() ? 'folder' : 'collection' }}. A
-              header of the same name on a request overrides them.
-            </p>
+            <p class="hint">{{ headersHint() }}</p>
             <div class="rows">
               @for (header of headers(); track $index) {
                 <div class="row header-row">
@@ -194,6 +197,7 @@
                     type="checkbox"
                     [checked]="header.Enabled"
                     (change)="updateHeader($index, 'Enabled', isChecked($event))"
+                    i18n-aria-label
                     aria-label="Enable header"
                   />
                   <input
@@ -207,13 +211,17 @@
                   <app-variable-input
                     [value]="header.Value"
                     (valueChange)="updateHeader($index, 'Value', $event)"
+                    i18n-placeholder
                     placeholder="value"
+                    i18n-ariaLabel
                     ariaLabel="Header value"
                   />
                   <button
                     type="button"
                     class="icon-btn danger"
+                    i18n-title
                     title="Remove header"
+                    i18n-aria-label
                     aria-label="Remove header"
                     (click)="removeHeader($index)"
                   >
@@ -224,20 +232,20 @@
             </div>
             <button type="button" class="btn btn-sm add" (click)="addHeader()">
               <app-icon name="plus" [size]="14" />
-              Add header
+              <ng-container i18n>Add header</ng-container>
             </button>
           }
         }
 
         @case ('authentication') {
           @if (isFolder()) {
-            <p class="hint">
+            <p i18n class="hint">
               Requests set to <strong>Inherit</strong>, the default, use the authentication of this
               folder, or of its closest parent when it has none. Choosing <strong>None</strong>
               stops inheritance for this folder.
             </p>
           } @else {
-            <p class="hint">
+            <p i18n class="hint">
               Requests set to <strong>Inherit</strong>, the default, use this authentication. A
               request can still define its own.
             </p>

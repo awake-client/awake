@@ -1,6 +1,11 @@
-import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
-import { App } from './app/app';
+import { readLanguagePreference, resolveLanguage } from './app/core/language';
+import { useLanguage } from './app/core/translations';
 
-bootstrapApplication(App, appConfig)
-  .catch((err) => console.error(err));
+/** The application is imported once the texts of its language are loaded. */
+async function start(): Promise<void> {
+  await useLanguage(resolveLanguage(readLanguagePreference()));
+  const { startApplication } = await import('./app/start');
+  await startApplication();
+}
+
+start().catch((error) => console.error(error));

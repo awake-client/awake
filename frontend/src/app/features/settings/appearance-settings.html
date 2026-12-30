@@ -1,5 +1,10 @@
 <div class="section-header">
-  <h3>Theme</h3>
+  <h3 i18n>Language</h3>
+  <app-language-select />
+</div>
+
+<div class="section-header">
+  <h3 i18n>Theme</h3>
   <button
     type="button"
     class="system"
@@ -8,13 +13,13 @@
     (click)="theme.set('system')"
   >
     <app-icon name="monitor" [size]="13" />
-    Follow the system
+    <ng-container i18n>Follow the system</ng-container>
   </button>
 </div>
 
 @for (group of themeGroups; track group.label) {
   <p class="group-label">{{ group.label }}</p>
-  <div class="themes" role="radiogroup" [attr.aria-label]="group.label + ' themes'">
+  <div class="themes" role="radiogroup" [attr.aria-label]="group.label">
     @for (option of group.themes; track option.id) {
       <button
         type="button"

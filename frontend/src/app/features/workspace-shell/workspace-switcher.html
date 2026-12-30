@@ -4,17 +4,20 @@
   [class.open]="isOpen()"
   aria-haspopup="menu"
   [attr.aria-expanded]="isOpen()"
+  i18n-title
   title="Switch workspace"
   (click)="toggle()"
 >
-  <span class="initial" aria-hidden="true" [attr.data-color]="color() || null">{{ initial() }}</span>
+  <span class="initial" aria-hidden="true" [attr.data-color]="color() || null">{{
+    initial()
+  }}</span>
   <span class="name">{{ name() }}</span>
   <app-icon name="chevron-down" [size]="13" />
 </button>
 
 @if (isOpen()) {
   <div class="menu" role="menu">
-    <p class="menu-title">Workspaces</p>
+    <p i18n class="menu-title">Workspaces</p>
     @for (workspace of recent(); track workspace.rootPath) {
       <div
         class="workspace"
@@ -32,7 +35,7 @@
           <span class="workspace-name">
             {{ workspace.name }}
             @if (busyPath() === workspace.rootPath) {
-              <span class="busy">opening…</span>
+              <span i18n class="busy">opening…</span>
             }
           </span>
           <span class="path" [title]="workspace.rootPath">{{ workspace.rootPath }}</span>
@@ -46,7 +49,9 @@
           <button
             type="button"
             class="forget"
+            i18n-title
             title="Remove from this list"
+            i18n-aria-label
             aria-label="Remove from this list"
             (click)="forget(workspace, $event)"
           >
@@ -58,15 +63,15 @@
     <hr />
     <button type="button" class="action" (click)="overview()">
       <app-icon name="home" [size]="14" />
-      Workspace overview
+      <ng-container i18n>Workspace overview</ng-container>
     </button>
     <button type="button" class="action" (click)="openFolder()">
       <app-icon name="folder-open" [size]="14" />
-      Open workspace…
+      <ng-container i18n>Open workspace…</ng-container>
     </button>
     <button type="button" class="action" (click)="createWorkspace()">
       <app-icon name="plus" [size]="14" />
-      New workspace…
+      <ng-container i18n>New workspace…</ng-container>
     </button>
   </div>
 }

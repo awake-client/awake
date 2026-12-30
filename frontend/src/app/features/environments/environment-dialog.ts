@@ -2,6 +2,7 @@ import { Component, ElementRef, effect, inject, signal, viewChild } from '@angul
 import { EnvironmentEditing } from '@core/environment-editing';
 import { Icon } from '@shared/icon';
 import { EnvironmentEditor } from './environment-editor';
+import { translate } from '@core/translations';
 
 /**
  * Edits an environment over the current page, opened from the pencil of the
@@ -24,14 +25,14 @@ import { EnvironmentEditor } from './environment-editor';
           <span class="badge" aria-hidden="true">
             <app-icon name="pencil" [size]="16" />
           </span>
-          <h2 id="environment-dialog-title">Edit environment</h2>
-          <button type="button" class="close" aria-label="Close" (click)="close()">
+          <h2 i18n id="environment-dialog-title">Edit environment</h2>
+          <button type="button" class="close" i18n-aria-label aria-label="Close" (click)="close()">
             <app-icon name="close" [size]="15" />
           </button>
         </header>
 
         @if (scopes().length > 1) {
-          <nav class="scopes" aria-label="Scope">
+          <nav class="scopes" i18n-aria-label aria-label="Scope">
             @for (scope of scopes(); track scope) {
               <button
                 type="button"
@@ -43,7 +44,7 @@ import { EnvironmentEditor } from './environment-editor';
               </button>
             }
           </nav>
-          <p class="scope-hint">
+          <p i18n class="scope-hint">
             The collection environment refines the global one: variables it doesn't define are
             inherited.
           </p>
@@ -204,10 +205,12 @@ export class EnvironmentDialog {
 
   protected scopeLabel(scope: string): string {
     if (scope === '') {
-      return 'Global';
+      return translate('Global');
     }
     const name = scope.split('/')[1] ?? scope;
-    return scope.startsWith('local/') ? `${name} (private collection)` : `${name} collection`;
+    return scope.startsWith('local/')
+      ? translate('{name} (private collection)', { name })
+      : translate('{name} collection', { name });
   }
 
   /**

@@ -5,6 +5,9 @@ import { UpdateStore } from '@core/update-store';
 import { Icon, IconName } from '@shared/icon';
 import { InlineSegment, formatBytes, parseInlineMarkdown } from '@shared/inline-markdown';
 import { formatVersion } from '@shared/version-label';
+import { Translate } from '@shared/translate';
+import { currentLanguage } from '@core/language';
+import { translate } from '@core/translations';
 
 const PERCENT = 100;
 
@@ -14,7 +17,7 @@ const PERCENT = 100;
  */
 @Component({
   selector: 'app-update-dialog',
-  imports: [Icon],
+  imports: [Translate, Icon],
   templateUrl: './update-dialog.html',
   styleUrl: './update-dialog.css',
 })
@@ -28,7 +31,7 @@ export class UpdateDialog {
   protected readonly publishedOn = computed(() => {
     const published = this.updates.release()?.publishedAt;
     return published
-      ? new Date(published).toLocaleDateString(undefined, { dateStyle: 'medium' })
+      ? new Date(published).toLocaleDateString(currentLanguage(), { dateStyle: 'medium' })
       : '';
   });
   protected readonly downloadSize = computed(() => {
@@ -57,7 +60,10 @@ export class UpdateDialog {
     if (!progress || progress.total <= 0) {
       return '';
     }
-    return `${formatBytes(progress.written)} of ${formatBytes(progress.total)}`;
+    return translate('{current} of {total}', {
+      current: formatBytes(progress.written),
+      total: formatBytes(progress.total),
+    });
   });
   protected readonly unsavedCount = computed(
     () => this.tabs.tabs().filter((tab) => tab.dirty).length,

@@ -1,4 +1,4 @@
-<div class="type-picker" role="radiogroup" aria-label="Authentication type">
+<div class="type-picker" role="radiogroup" i18n-aria-label aria-label="Authentication type">
   @for (option of types(); track option.type) {
     <button
       type="button"
@@ -18,7 +18,7 @@
   @if (usage.invalid; as invalid) {
     <div class="usage-banner invalid" role="alert">
       <app-icon name="alert" [size]="15" />
-      <p>
+      <p i18n>
         <code>{{ invalid.name }}</code> is set to <code>{{ invalid.value }}</code> in the
         {{ variableSource(invalid.name) }}, which is not accepted: requests fail until it is fixed.
       </p>
@@ -26,16 +26,11 @@
   } @else if (usage.overriddenBy.length > 0) {
     <div class="usage-banner" role="status">
       <app-icon name="key" [size]="15" />
-      <p>
+      <p i18n>
         With the <strong>{{ environmentStore.selected() }}</strong> environment, requests use
         <strong>{{ describe(usage.authentication) }}</strong
-        >. It is set by
-        @for (name of usage.overriddenBy; track name; let last = $last) {
-          <code>{{ name }}</code
-          >{{ last ? '' : ' and ' }}
-        }
-        in the {{ variableSource(usage.overriddenBy[0]) }}, so the type chosen here is not the one
-        sent.
+        >. It is set by <code>{{ usage.overriddenBy.join(', ') }}</code> in the
+        {{ variableSource(usage.overriddenBy[0]) }}, so the type chosen here is not the one sent.
       </p>
     </div>
   }
@@ -49,10 +44,10 @@
         <p class="inherit-title">
           {{ describe(inherited()) }}
           @if (inheritedFrom()) {
-            <span class="inherit-source">from {{ inheritedFrom() }}</span>
+            <span i18n class="inherit-source">from {{ inheritedFrom() }}</span>
           }
         </p>
-        <p class="hint">
+        <p i18n class="hint">
           This request uses the authentication of its closest folder or collection. Change it there
           to update every request that inherits it.
         </p>
@@ -62,7 +57,7 @@
             [routerLink]="collectionLink()"
             [queryParams]="{ tab: 'authentication' }"
           >
-            Edit this authentication
+            <ng-container i18n>Edit this authentication</ng-container>
             <app-icon name="chevron-right" [size]="12" />
           </a>
         }
@@ -71,26 +66,28 @@
   }
 
   @case (AuthenticationType.AuthenticationNone) {
-    <p class="hint">No credentials are sent.</p>
+    <p i18n class="hint">No credentials are sent.</p>
   }
 
   @case (AuthenticationType.AuthenticationBasic) {
     <div class="grid">
       <label class="field">
-        <span class="field-label">Username</span>
+        <span i18n class="field-label">Username</span>
         <app-variable-input
           [value]="value().Username"
           (valueChange)="update('Username', $event)"
           placeholder="{{ '{{username}}' }}"
+          i18n-ariaLabel
           ariaLabel="Username"
         />
       </label>
       <label class="field">
-        <span class="field-label">Password</span>
+        <span i18n class="field-label">Password</span>
         <app-secret-input
           [value]="value().Password"
           (valueChange)="update('Password', $event)"
           placeholder="{{ '{{password}}' }}"
+          i18n-ariaLabel
           ariaLabel="Password"
         />
       </label>
@@ -99,42 +96,46 @@
 
   @case (AuthenticationType.AuthenticationBearer) {
     <label class="field">
-      <span class="field-label">Token</span>
+      <span i18n class="field-label">Token</span>
       <app-variable-input
         [value]="value().Token"
         (valueChange)="update('Token', $event)"
         placeholder="{{ '{{accessToken}}' }}"
+        i18n-ariaLabel
         ariaLabel="Token"
       />
-      <span class="hint">Sent as <code>Authorization: Bearer &lt;token&gt;</code>.</span>
+      <span i18n class="hint">Sent as <code>Authorization: Bearer &lt;token&gt;</code>.</span>
     </label>
   }
 
   @case (AuthenticationType.AuthenticationAPIKey) {
     <div class="grid">
       <label class="field">
-        <span class="field-label">Key</span>
+        <span i18n class="field-label">Key</span>
         <app-variable-input
           [value]="value().Key"
           (valueChange)="update('Key', $event)"
           placeholder="X-API-Key"
+          i18n-ariaLabel
           ariaLabel="Key"
         />
       </label>
       <label class="field">
-        <span class="field-label">Value</span>
+        <span i18n class="field-label">Value</span>
         <app-variable-input
           [value]="value().Value"
           (valueChange)="update('Value', $event)"
           placeholder="{{ '{{apiKey}}' }}"
+          i18n-ariaLabel
           ariaLabel="Value"
         />
       </label>
     </div>
     <div class="field">
-      <span class="field-label">Add to</span>
+      <span i18n class="field-label">Add to</span>
       <div class="segmented">
         <button
+          i18n
           type="button"
           [class.selected]="value().Location !== 'query'"
           (click)="update('Location', 'header')"
@@ -142,6 +143,7 @@
           Headers
         </button>
         <button
+          i18n
           type="button"
           [class.selected]="value().Location === 'query'"
           (click)="update('Location', 'query')"
@@ -154,9 +156,10 @@
 
   @case (AuthenticationType.AuthenticationOAuth2) {
     <div class="field">
-      <span class="field-label">Grant type</span>
+      <span i18n class="field-label">Grant type</span>
       <div class="segmented">
         <button
+          i18n
           type="button"
           [class.selected]="usesBrowser()"
           (click)="selectGrantType(OAuth2GrantType.OAuth2GrantAuthorizationCode)"
@@ -164,6 +167,7 @@
           Authorization code (PKCE)
         </button>
         <button
+          i18n
           type="button"
           [class.selected]="value().GrantType === OAuth2GrantType.OAuth2GrantClientCredentials"
           (click)="selectGrantType(OAuth2GrantType.OAuth2GrantClientCredentials)"
@@ -171,6 +175,7 @@
           Client credentials
         </button>
         <button
+          i18n
           type="button"
           [class.selected]="value().GrantType === OAuth2GrantType.OAuth2GrantPassword"
           (click)="selectGrantType(OAuth2GrantType.OAuth2GrantPassword)"
@@ -183,92 +188,101 @@
     <div class="grid">
       @if (value().GrantType === OAuth2GrantType.OAuth2GrantPassword) {
         <label class="field">
-          <span class="field-label">Username</span>
+          <span i18n class="field-label">Username</span>
           <app-variable-input
             [value]="value().Username"
             (valueChange)="update('Username', $event)"
             placeholder="{{ '{{username}}' }}"
+            i18n-ariaLabel
             ariaLabel="Username"
           />
         </label>
         <label class="field">
-          <span class="field-label">Password</span>
+          <span i18n class="field-label">Password</span>
           <app-secret-input
             [value]="value().Password"
             (valueChange)="update('Password', $event)"
             placeholder="{{ '{{password}}' }}"
+            i18n-ariaLabel
             ariaLabel="Password"
           />
         </label>
       }
       @if (usesBrowser()) {
         <label class="field">
-          <span class="field-label">Authorization URL</span>
+          <span i18n class="field-label">Authorization URL</span>
           <app-variable-input
             [value]="value().AuthorizationURL"
             (valueChange)="update('AuthorizationURL', $event)"
             placeholder="https://identity.example.com/authorize"
+            i18n-ariaLabel
             ariaLabel="Authorization URL"
           />
         </label>
       }
       <label class="field">
-        <span class="field-label">Token URL</span>
+        <span i18n class="field-label">Token URL</span>
         <app-variable-input
           [value]="value().TokenURL"
           (valueChange)="update('TokenURL', $event)"
           placeholder="https://identity.example.com/token"
+          i18n-ariaLabel
           ariaLabel="Token URL"
         />
       </label>
       <label class="field">
-        <span class="field-label">Client ID</span>
+        <span i18n class="field-label">Client ID</span>
         <app-variable-input
           [value]="value().ClientID"
           (valueChange)="update('ClientID', $event)"
           placeholder="{{ '{{clientId}}' }}"
+          i18n-ariaLabel
           ariaLabel="Client ID"
         />
       </label>
       <label class="field">
-        <span class="field-label">Client secret</span>
+        <span i18n class="field-label">Client secret</span>
         <app-secret-input
           [value]="value().ClientSecret"
           (valueChange)="update('ClientSecret', $event)"
           placeholder="{{ '{{clientSecret}}' }}"
+          i18n-ariaLabel
           ariaLabel="Client secret"
         />
       </label>
       <label class="field">
-        <span class="field-label">Scopes</span>
+        <span i18n class="field-label">Scopes</span>
         <input
           class="input mono"
           type="text"
           [value]="scopesText()"
           (change)="updateScopes(inputValue($event))"
+          i18n-placeholder
           placeholder="read write"
           spellcheck="false"
         />
       </label>
       <label class="field">
-        <span class="field-label">Audience</span>
+        <span i18n class="field-label">Audience</span>
         <app-variable-input
           [value]="value().Audience"
           (valueChange)="update('Audience', $event)"
           placeholder="https://api.example.com"
+          i18n-ariaLabel
           ariaLabel="Audience"
         />
       </label>
       @if (usesBrowser()) {
         <label class="field wide">
-          <span class="field-label">Redirect URL</span>
+          <span i18n class="field-label">Redirect URL</span>
           <app-variable-input
             [value]="value().RedirectURL"
             (valueChange)="update('RedirectURL', $event)"
             placeholder="http://127.0.0.1:53682/callback"
+            i18n-ariaLabel
             ariaLabel="Redirect URL"
           />
-          <span class="hint">
+          <span i18n class="hint">
             Leave empty to listen on a random loopback port. The redirect must point to this
             computer.
           </span>
@@ -322,10 +336,10 @@
           }
         </label>
       } @empty {
-        <p class="hint">The {{ plugin.label }} authentication needs no setting.</p>
+        <p i18n class="hint">The {{ plugin.label }} authentication needs no setting.</p>
       }
     </div>
-    <p class="hint">
+    <p i18n class="hint">
       Provided by the {{ plugin.pluginId }} plugin, which signs the request just before it is sent.
       Reference secrets as <code>{{ '{{variables}}' }}</code>; values written here are saved in the
       request file.
@@ -333,7 +347,7 @@
   } @else {
     <div class="usage-banner invalid" role="alert">
       <app-icon name="alert" [size]="15" />
-      <p>
+      <p i18n>
         This authentication comes from the <code>{{ pluginIdOf(value().Type) }}</code> plugin, which
         is not enabled on this computer: requests fail until you enable it in Plugins.
       </p>

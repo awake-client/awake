@@ -18,6 +18,9 @@ import { Protocol } from '@bindings/github.com/awake-client/awake/src/domain/mod
 import { Bitwarden } from '@core/bitwarden';
 import { WorkspaceStore } from '@core/workspace-store';
 import { Icon, IconName } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { currentLanguage } from '@core/language';
+import { translate } from '@core/translations';
 
 const POLL_INTERVAL_MILLISECONDS = 250;
 
@@ -27,7 +30,7 @@ const POLL_INTERVAL_MILLISECONDS = 250;
  */
 @Component({
   selector: 'app-stream-panel',
-  imports: [FormsModule, Icon],
+  imports: [Translate, FormsModule, Icon],
   templateUrl: './stream-panel.html',
   styleUrl: './stream-panel.css',
 })
@@ -184,7 +187,7 @@ export class StreamPanel {
 
   protected displayData(event: StreamEvent): string {
     if (event.Encoding === 'base64') {
-      return '(binary message)';
+      return translate('(binary message)');
     }
     return event.Data;
   }
@@ -206,11 +209,11 @@ export class StreamPanel {
   protected directionLabel(event: StreamEvent): string {
     switch (event.Direction) {
       case 'in':
-        return 'Received';
+        return translate('Received');
       case 'out':
-        return 'Sent';
+        return translate('Sent');
       default:
-        return 'Connection';
+        return translate('Connection');
     }
   }
 
@@ -222,7 +225,7 @@ export class StreamPanel {
   }
 
   protected formatTime(milliseconds: number): string {
-    return new Date(milliseconds).toLocaleTimeString([], {
+    return new Date(milliseconds).toLocaleTimeString(currentLanguage(), {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -230,7 +233,7 @@ export class StreamPanel {
   }
 
   protected protocolLabel(): string {
-    return this.isWebSocket() ? 'WebSocket' : 'Server-sent events';
+    return this.isWebSocket() ? 'WebSocket' : translate('Server-sent events');
   }
 
   private startPolling(): void {

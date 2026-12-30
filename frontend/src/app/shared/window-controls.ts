@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, signal } from '@angular/core';
 import { Events, Window } from '@wailsio/runtime';
 import { isWindowsPlatform } from '@core/platform';
+import { Translate } from './translate';
 
 const maximiseEvent = 'common:WindowMaximise';
 const unmaximiseEvent = 'common:WindowUnMaximise';
@@ -13,6 +14,7 @@ const unmaximiseEvent = 'common:WindowUnMaximise';
  * platforms, where the operating system draws them.
  */
 @Component({
+  imports: [Translate],
   selector: 'app-window-controls',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -22,7 +24,9 @@ const unmaximiseEvent = 'common:WindowUnMaximise';
     <button
       type="button"
       class="control"
+      i18n-title
       title="Minimize"
+      i18n-aria-label
       aria-label="Minimize"
       (click)="minimise()"
     >
@@ -32,8 +36,8 @@ const unmaximiseEvent = 'common:WindowUnMaximise';
     <button
       type="button"
       class="control"
-      [title]="maximised() ? 'Restore' : 'Maximize'"
-      [attr.aria-label]="maximised() ? 'Restore' : 'Maximize'"
+      [title]="maximised() ? ('Restore' | translate) : ('Maximize' | translate)"
+      [attr.aria-label]="maximised() ? ('Restore' | translate) : ('Maximize' | translate)"
       (click)="toggleMaximise()"
     >
       @if (maximised()) {
@@ -46,7 +50,15 @@ const unmaximiseEvent = 'common:WindowUnMaximise';
       }
     </button>
 
-    <button type="button" class="control close" title="Close" aria-label="Close" (click)="close()">
+    <button
+      type="button"
+      class="control close"
+      i18n-title
+      title="Close"
+      i18n-aria-label
+      aria-label="Close"
+      (click)="close()"
+    >
       <svg viewBox="0 0 10 10" aria-hidden="true"><path d="m0.5 0.5 9 9M9.5 0.5l-9 9" /></svg>
     </button>
   `,

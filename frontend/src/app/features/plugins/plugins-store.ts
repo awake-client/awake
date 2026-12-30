@@ -9,6 +9,7 @@ import * as PluginsService from '@bindings/github.com/awake-client/awake/src/fea
 import { PluginContributions } from '@core/plugin-contributions';
 import { WorkspaceStore } from '@core/workspace-store';
 import { needsAttention } from './plugin-labels';
+import { translate } from '@core/translations';
 
 /** What the approval dialog asks the user to confirm. */
 export interface PluginReview {
@@ -69,7 +70,7 @@ export class PluginsStore {
     return this.run('add-marketplace', async () => {
       const added = await PluginsService.AddMarketplace(this.rootPath, repository.trim());
       this.marketplaces.update((marketplaces) => [...marketplaces, added]);
-      return `Added the ${added.name} marketplace.`;
+      return translate('Added the {name} marketplace.', { name: added.name });
     });
   }
 
@@ -94,7 +95,7 @@ export class PluginsStore {
     return this.run(`update:${pluginID}`, async () => {
       const preview = await PluginsService.CheckUpdate(this.rootPath, pluginID);
       if (!preview) {
-        return 'This plugin is up to date.';
+        return translate('This plugin is up to date.');
       }
       this.review.set({ kind: 'update', preview });
       return undefined;
@@ -107,7 +108,7 @@ export class PluginsStore {
       const downloaded = await PluginsService.Download(this.rootPath, view.declaration.id);
       this.replacePlugin(downloaded);
       if (!downloaded.manifest) {
-        throw new Error(downloaded.problem || 'The plugin could not be read.');
+        throw new Error(downloaded.problem || translate('The plugin could not be read.'));
       }
       this.review.set({
         kind: 'approve',
@@ -137,8 +138,15 @@ export class PluginsStore {
       this.review.set(null);
       this.replacePlugin(view);
       this.markInstalled(view.declaration.id);
-      const verbs = { install: 'Installed', update: 'Updated', approve: 'Enabled' };
-      return `${verbs[review.kind]} ${preview.manifest.name}.`;
+      const values = { name: preview.manifest.name };
+      switch (review.kind) {
+        case 'install':
+          return translate('Installed {name}.', values);
+        case 'update':
+          return translate('Updated {name}.', values);
+        case 'approve':
+          return translate('Enabled {name}.', values);
+      }
     });
   }
 
@@ -150,7 +158,9 @@ export class PluginsStore {
     return this.run(`revoke:${pluginID}`, async () => {
       await PluginsService.Revoke(this.rootPath, pluginID);
       await this.reloadPlugins();
-      return 'The plugin is disabled on this computer. It stays installed for your team.';
+      return translate(
+        'The plugin is disabled on this computer. It stays installed for your team.',
+      );
     });
   }
 
@@ -199,7 +209,7 @@ export class PluginsStore {
         }
       }
       await this.reloadPlugins();
-      return 'Settings saved. Secret values stay on this computer.';
+      return translate('Settings saved. Secret values stay on this computer.');
     });
   }
 

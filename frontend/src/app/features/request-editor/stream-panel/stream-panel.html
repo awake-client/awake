@@ -3,12 +3,12 @@
     @if (isConnecting()) {
       <span class="connection" data-state="connecting">
         <span class="connection-dot" aria-hidden="true"></span>
-        Connecting…
+        <ng-container i18n>Connecting…</ng-container>
       </span>
     } @else if (stream(); as current) {
       <span class="connection" [attr.data-state]="current.Closed ? 'closed' : 'live'">
         <span class="connection-dot" aria-hidden="true"></span>
-        {{ current.Closed ? 'Disconnected' : 'Connected' }}
+        {{ current.Closed ? ('Disconnected' | translate) : ('Connected' | translate) }}
       </span>
       @if (current.Status) {
         <span class="stream-meta" [title]="current.Status">{{ current.Status }}</span>
@@ -16,7 +16,7 @@
     } @else {
       <span class="connection" data-state="closed">
         <span class="connection-dot" aria-hidden="true"></span>
-        Not connected
+        <ng-container i18n>Not connected</ng-container>
       </span>
     }
 
@@ -30,9 +30,10 @@
           [class.active]="activeTab() === 'events'"
           (click)="selectTab('events')"
         >
-          Events <span class="tab-count">{{ eventCount() }}</span>
+          <ng-container i18n>Events</ng-container> <span class="tab-count">{{ eventCount() }}</span>
         </button>
         <button
+          i18n
           type="button"
           class="tab"
           [class.active]="activeTab() === 'headers'"
@@ -46,19 +47,23 @@
         <button
           type="button"
           class="disconnect"
+          i18n-title
           title="Disconnect"
+          i18n-aria-label
           aria-label="Disconnect"
           (click)="disconnect()"
         >
           <app-icon name="unplug" [size]="13" />
-          <span class="disconnect-label">Disconnect</span>
+          <span i18n class="disconnect-label">Disconnect</span>
         </button>
       }
 
       <button
         type="button"
         class="stream-close"
+        i18n-aria-label
         aria-label="Close stream"
+        i18n-title
         title="Close stream"
         (click)="release()"
       >
@@ -96,7 +101,7 @@
         } @empty {
           <div class="empty-stream">
             <span class="empty-spinner" aria-hidden="true"></span>
-            <p>Waiting for events…</p>
+            <p i18n>Waiting for events…</p>
           </div>
         }
       </div>
@@ -109,7 +114,7 @@
           </div>
         } @empty {
           <div class="empty-stream">
-            <p>No response headers.</p>
+            <p i18n>No response headers.</p>
           </div>
         }
       </div>
@@ -123,6 +128,7 @@
           [ngModel]="message()"
           (ngModelChange)="message.set($event)"
           (keydown)="handleComposerKeydown($event)"
+          i18n-placeholder
           placeholder="Message to send"
           autocomplete="off"
           spellcheck="false"
@@ -134,7 +140,7 @@
           (click)="sendMessage()"
         >
           <app-icon name="send" [size]="13" />
-          Send
+          <ng-container i18n>Send</ng-container>
         </button>
       </div>
     }
@@ -143,7 +149,7 @@
       <span class="empty-icon" aria-hidden="true">
         <app-icon name="plug" [size]="18" />
       </span>
-      <p>Press Connect to open the {{ protocolLabel() }} session.</p>
+      <p i18n>Press Connect to open the {{ protocolLabel() }} session.</p>
     </div>
   }
 </section>

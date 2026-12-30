@@ -12,6 +12,7 @@ import { CancellablePromise } from '@wailsio/runtime';
 import { Bitwarden, describeVaultError } from '@core/bitwarden';
 import { Icon } from './icon';
 import { KEEP_UNLOCKED_OPTIONS } from './keep-unlocked';
+import { Translate } from './translate';
 
 /**
  * Asks to unlock the Bitwarden vault, with the master password or through the
@@ -19,7 +20,7 @@ import { KEEP_UNLOCKED_OPTIONS } from './keep-unlocked';
  */
 @Component({
   selector: 'app-bitwarden-dialog',
-  imports: [Icon],
+  imports: [Translate, Icon],
   template: `
     <dialog
       #dialog
@@ -32,16 +33,16 @@ import { KEEP_UNLOCKED_OPTIONS } from './keep-unlocked';
           <div class="body">
             <span class="badge" aria-hidden="true"><app-icon name="lock" [size]="16" /></span>
             <div class="text">
-              <h2 id="bitwarden-title">Unlock Bitwarden</h2>
+              <h2 i18n id="bitwarden-title">Unlock Bitwarden</h2>
               @if (isWaitingForApp()) {
-                <p role="status">
+                <p i18n role="status">
                   Approve in the Bitwarden app, with Touch ID or Windows Hello. It can take a few
                   seconds to appear.
                 </p>
               } @else {
-                <p>A secret is kept in your Bitwarden vault.</p>
+                <p i18n>A secret is kept in your Bitwarden vault.</p>
                 <label class="field">
-                  <span class="field-label">Master password</span>
+                  <span i18n class="field-label">Master password</span>
                   <input
                     #input
                     type="password"
@@ -60,11 +61,15 @@ import { KEEP_UNLOCKED_OPTIONS } from './keep-unlocked';
           </div>
           <footer>
             @if (isWaitingForApp()) {
-              <button type="button" class="btn" (click)="stopAttempt()">Use the password</button>
+              <button i18n type="button" class="btn" (click)="stopAttempt()">
+                Use the password
+              </button>
             } @else {
               <button
+                i18n
                 type="button"
                 class="btn"
+                i18n-title
                 title="With Touch ID or Windows Hello; the Bitwarden app must be open"
                 [disabled]="isBusy()"
                 (click)="unlockWithApp()"
@@ -73,14 +78,14 @@ import { KEEP_UNLOCKED_OPTIONS } from './keep-unlocked';
               </button>
             }
             <span class="spacer"></span>
-            <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+            <button i18n type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
             @if (!isWaitingForApp()) {
               <button
                 type="submit"
                 class="btn btn-primary"
                 [disabled]="isBusy() || password() === ''"
               >
-                {{ isBusy() ? 'Unlocking…' : 'Unlock' }}
+                {{ isBusy() ? ('Unlocking…' | translate) : ('Unlock' | translate) }}
               </button>
             }
           </footer>

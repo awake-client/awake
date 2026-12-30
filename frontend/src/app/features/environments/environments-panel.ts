@@ -9,6 +9,7 @@ import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { Select, SelectOption } from '@shared/select';
 import { ENVIRONMENTS_CHANGED_EVENT, EnvironmentEditor } from './environment-editor';
+import { translate } from '@core/translations';
 
 /**
  * Lists the environments of a scope, global or of a collection, and edits
@@ -30,7 +31,7 @@ export class EnvironmentsPanel {
   /** Number of environments by scope, null until they are read. */
   private readonly counts = signal<Map<string, number> | null>(null);
   protected readonly scopeOptions = computed(() => {
-    const options = [{ value: '', label: 'Global' }, ...this.scopes()];
+    const options = [{ value: '', label: translate('Global') }, ...this.scopes()];
     const scope = this.scope();
     // Named after its folder until the collections are read.
     const known = options.some((option) => option.value === scope)
@@ -90,12 +91,12 @@ export class EnvironmentsPanel {
 
   protected showClone(fileName: string): void {
     this.selectedFileName.set(fileName);
-    this.message.set('Environment cloned.');
+    this.message.set(translate('Environment cloned.'));
   }
 
   protected forgetSelection(): void {
     this.selectedFileName.set('');
-    this.message.set('Environment deleted.');
+    this.message.set(translate('Environment deleted.'));
   }
 
   protected newEnvironment(): void {
@@ -124,7 +125,9 @@ export class EnvironmentsPanel {
     for (const entry of entries) {
       result.push({
         value: entry.Path,
-        label: entry.Path.startsWith('local/') ? `${entry.Name} (private)` : entry.Name,
+        label: entry.Path.startsWith('local/')
+          ? translate('{name} (private)', { name: entry.Name })
+          : entry.Name,
       });
       const children = await CollectionsService.List(rootPath, entry.Path);
       for (const child of children ?? []) {

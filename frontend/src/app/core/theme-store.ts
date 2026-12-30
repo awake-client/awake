@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { translate } from './translations';
 
 const STORAGE_KEY = 'awake.theme';
 
@@ -11,17 +12,17 @@ export interface Theme {
 
 /** Every theme, light ones first. */
 export const THEMES: readonly Theme[] = [
-  { id: 'light', label: 'Dawn', scheme: 'light' },
-  { id: 'paper', label: 'Paper', scheme: 'light' },
-  { id: 'lagoon', label: 'Lagoon', scheme: 'light' },
-  { id: 'lilac', label: 'Lilac', scheme: 'light' },
-  { id: 'contrast-light', label: 'High contrast', scheme: 'light' },
-  { id: 'dark', label: 'Dusk', scheme: 'dark' },
-  { id: 'midnight', label: 'Midnight', scheme: 'dark' },
-  { id: 'graphite', label: 'Graphite', scheme: 'dark' },
-  { id: 'forest', label: 'Forest', scheme: 'dark' },
-  { id: 'plum', label: 'Plum', scheme: 'dark' },
-  { id: 'contrast-dark', label: 'High contrast', scheme: 'dark' },
+  { id: 'light', label: translate('Dawn'), scheme: 'light' },
+  { id: 'paper', label: translate('Paper'), scheme: 'light' },
+  { id: 'lagoon', label: translate('Lagoon'), scheme: 'light' },
+  { id: 'lilac', label: translate('Lilac'), scheme: 'light' },
+  { id: 'contrast-light', label: translate('High contrast'), scheme: 'light' },
+  { id: 'dark', label: translate('Dusk'), scheme: 'dark' },
+  { id: 'midnight', label: translate('Midnight'), scheme: 'dark' },
+  { id: 'graphite', label: translate('Graphite'), scheme: 'dark' },
+  { id: 'forest', label: translate('Forest'), scheme: 'dark' },
+  { id: 'plum', label: translate('Plum'), scheme: 'dark' },
+  { id: 'contrast-dark', label: translate('High contrast'), scheme: 'dark' },
 ];
 
 /** Theme chosen by the user: a theme id, or `system` to follow the operating system. */

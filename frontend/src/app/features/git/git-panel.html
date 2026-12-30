@@ -1,8 +1,8 @@
 <section class="git">
   <header class="git-header">
     <div>
-      <h1>Git</h1>
-      <p class="subtitle">Share this workspace with your team through its repository.</p>
+      <h1 i18n>Git</h1>
+      <p i18n class="subtitle">Share this workspace with your team through its repository.</p>
     </div>
   </header>
 
@@ -20,12 +20,12 @@
   }
 
   @if (isLoading()) {
-    <p class="muted">Reading the repository…</p>
+    <p i18n class="muted">Reading the repository…</p>
   } @else if (isRepository() === false) {
     <div class="empty">
       <span class="empty-icon"><app-icon name="git" [size]="28" /></span>
-      <h2>Track this workspace with git</h2>
-      <p>
+      <h2 i18n>Track this workspace with git</h2>
+      <p i18n>
         Awake stores requests as YAML files. A git repository keeps their history and lets your team
         pull and push changes, with conflicts resolved right here.
       </p>
@@ -35,7 +35,9 @@
         [disabled]="busy() !== null"
         (click)="initialize()"
       >
-        {{ busy() === 'initialize' ? 'Creating…' : 'Create a repository' }}
+        {{
+          busy() === 'initialize' ? ('Creating…' | translate) : ('Create a repository' | translate)
+        }}
       </button>
     </div>
   } @else if (status(); as current) {
@@ -60,11 +62,12 @@
             type="button"
             class="btn btn-ghost btn-sm"
             [disabled]="busy() !== null"
+            i18n-title
             title="Fetch and merge the team's commits"
             (click)="pull()"
           >
             <app-icon name="download" [size]="14" />
-            Pull
+            <ng-container i18n>Pull</ng-container>
             @if (behind() > 0) {
               <span class="count">{{ behind() }}</span>
             }
@@ -73,11 +76,12 @@
             type="button"
             class="btn btn-ghost btn-sm"
             [disabled]="busy() !== null || ahead() === 0"
+            i18n-title
             title="Publish your commits"
             (click)="push()"
           >
             <app-icon name="upload" [size]="14" />
-            Push
+            <ng-container i18n>Push</ng-container>
             @if (ahead() > 0) {
               <span class="count">{{ ahead() }}</span>
             }
@@ -86,22 +90,24 @@
             type="button"
             class="btn btn-primary"
             [disabled]="busy() !== null || conflicts().length > 0"
+            i18n-title
             title="Pull, then push your commits"
             (click)="sync()"
           >
             <app-icon name="refresh" [size]="14" [class.spinning]="busy() === 'sync'" />
-            {{ busy() === 'sync' ? 'Syncing…' : 'Sync' }}
+            {{ busy() === 'sync' ? ('Syncing…' | translate) : ('Sync' | translate) }}
           </button>
         } @else if (hasRemote()) {
           <button
             type="button"
             class="btn btn-primary"
             [disabled]="busy() !== null || conflicts().length > 0"
+            i18n-title
             title="Publish this branch and its commits"
             (click)="push()"
           >
             <app-icon name="upload" [size]="14" />
-            {{ busy() === 'push' ? 'Pushing…' : 'Push' }}
+            {{ busy() === 'push' ? ('Pushing…' | translate) : ('Push' | translate) }}
           </button>
         }
       </div>
@@ -112,17 +118,17 @@
       <div class="remote-head">
         <span class="remote-icon"><app-icon name="globe" [size]="16" /></span>
         <div class="remote-text">
-          <p class="remote-label">Remote repository</p>
+          <p i18n class="remote-label">Remote repository</p>
           @if (remoteUrl(); as url) {
             <p class="remote-url" [title]="url">{{ url }}</p>
           } @else {
-            <p class="remote-url unlinked">Not linked yet</p>
+            <p i18n class="remote-url unlinked">Not linked yet</p>
           }
         </div>
         @if (hasRemote() && !editingRemote()) {
           <button type="button" class="btn btn-ghost btn-sm" (click)="editRemote()">
             <app-icon name="pencil" [size]="14" />
-            Change
+            <ng-container i18n>Change</ng-container>
           </button>
         }
       </div>
@@ -136,6 +142,7 @@
             (input)="remoteDraft.set(inputValue($event))"
             (keydown)="handleRemoteKeydown($event)"
             placeholder="git@github.com:team/workspace.git"
+            i18n-aria-label
             aria-label="Remote repository URL"
           />
           <button
@@ -145,18 +152,18 @@
             (click)="saveRemote()"
           >
             @if (busy() === 'remote') {
-              Saving…
+              <ng-container i18n>Saving…</ng-container>
             } @else {
-              {{ hasRemote() ? 'Update remote' : 'Add origin' }}
+              {{ hasRemote() ? ('Update remote' | translate) : ('Add origin' | translate) }}
             }
           </button>
           @if (editingRemote()) {
-            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelRemoteEdit()">
+            <button i18n type="button" class="btn btn-ghost btn-sm" (click)="cancelRemoteEdit()">
               Cancel
             </button>
           }
         </div>
-        <p class="hint">
+        <p i18n class="hint">
           Use the HTTPS or SSH URL of the repository your team shares. Push your commits to publish
           this branch.
         </p>
@@ -169,8 +176,10 @@
           <section class="card conflicts">
             <header class="card-header">
               <app-icon name="alert" [size]="15" />
-              <h2>Conflicts</h2>
-              <span class="hint">You and a teammate changed the same file. Pick a version.</span>
+              <h2 i18n>Conflicts</h2>
+              <span i18n class="hint"
+                >You and a teammate changed the same file. Pick a version.</span
+              >
             </header>
             @for (change of conflicts(); track change.Path) {
               <button
@@ -179,25 +188,26 @@
                 [class.selected]="conflictPath() === change.Path"
                 (click)="openConflict(change.Path)"
               >
-                <span class="badge" data-tone="conflict">Conflict</span>
+                <span i18n class="badge" data-tone="conflict">Conflict</span>
                 <span class="file-path">
                   <span class="folder">{{ pathParts(change.Path).folder }}</span
                   >{{ pathParts(change.Path).file }}
                 </span>
-                <span class="resolve-link">Resolve</span>
+                <span i18n class="resolve-link">Resolve</span>
               </button>
             }
 
             @if (conflictPath(); as path) {
               <div class="resolver">
                 @if (isLoadingConflict()) {
-                  <p class="muted">Loading both versions…</p>
+                  <p i18n class="muted">Loading both versions…</p>
                 } @else if (conflictVersions(); as versions) {
                   <div class="versions">
                     <article class="version">
                       <header>
-                        <h3>Yours</h3>
+                        <h3 i18n>Yours</h3>
                         <button
+                          i18n
                           type="button"
                           class="btn btn-sm"
                           [disabled]="busy() !== null"
@@ -214,8 +224,9 @@
                     </article>
                     <article class="version">
                       <header>
-                        <h3>Theirs</h3>
+                        <h3 i18n>Theirs</h3>
                         <button
+                          i18n
                           type="button"
                           class="btn btn-sm"
                           [disabled]="busy() !== null"
@@ -235,8 +246,8 @@
                     @if (suggestion(); as proposal) {
                       <header class="claude-header">
                         <app-icon name="sparkles" [size]="15" />
-                        <h3>Claude's proposal</h3>
-                        <span class="hint">Review and edit it before using it.</span>
+                        <h3 i18n>Claude's proposal</h3>
+                        <span i18n class="hint">Review and edit it before using it.</span>
                       </header>
                       @if (proposal.summary) {
                         <p class="claude-summary">{{ proposal.summary }}</p>
@@ -249,6 +260,7 @@
                       />
                       <div class="claude-actions">
                         <button
+                          i18n
                           type="button"
                           class="btn btn-ghost btn-sm"
                           (click)="discardSuggestion()"
@@ -256,6 +268,7 @@
                           Discard
                         </button>
                         <button
+                          i18n
                           type="button"
                           class="btn btn-primary btn-sm"
                           [disabled]="busy() !== null"
@@ -274,16 +287,16 @@
                         <app-icon name="sparkles" [size]="15" [class.pulsing]="isSuggesting()" />
                         {{
                           isSuggesting()
-                            ? 'Claude is merging both versions…'
-                            : 'Resolve with Claude'
+                            ? ('Claude is merging both versions…' | translate)
+                            : ('Resolve with Claude' | translate)
                         }}
                       </button>
-                      <span class="hint">
+                      <span i18n class="hint">
                         Claude Code combines both versions. It only sees this file and cannot change
                         anything until you accept its proposal.
                       </span>
                     } @else {
-                      <span class="hint">
+                      <span i18n class="hint">
                         Install Claude Code to get a merged version proposed automatically.
                       </span>
                     }
@@ -291,7 +304,7 @@
                       <p class="claude-error">{{ error }}</p>
                     }
                   </div>
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="closeConflict()">
+                  <button i18n type="button" class="btn btn-ghost btn-sm" (click)="closeConflict()">
                     Decide later
                   </button>
                 }
@@ -303,7 +316,7 @@
         <section class="card">
           <header class="card-header">
             <app-icon name="file" [size]="15" />
-            <h2>Changes</h2>
+            <h2 i18n>Changes</h2>
             @if (pending().length > 0) {
               <span class="count">{{ pending().length }}</span>
             }
@@ -312,7 +325,7 @@
           @if (pending().length === 0) {
             <p class="clean">
               <app-icon name="check" [size]="15" />
-              Nothing to commit. Your files match the last commit.
+              <ng-container i18n>Nothing to commit. Your files match the last commit.</ng-container>
             </p>
           } @else {
             <div class="files">
@@ -336,10 +349,11 @@
                 [value]="commitMessage()"
                 (input)="commitMessage.set(inputValue($event))"
                 (keydown)="handleCommitKeydown($event)"
+                i18n-placeholder
                 placeholder="Describe your changes, for example: add the invoices endpoints"
               ></textarea>
               <div class="commit-actions">
-                <span class="hint">
+                <span i18n class="hint">
                   All changes are included. {{ shortcuts.key(shortcuts.enter) }} to commit.
                 </span>
                 <button
@@ -348,7 +362,7 @@
                   [disabled]="busy() !== null || commitMessage().trim() === ''"
                   (click)="commit(false)"
                 >
-                  {{ busy() === 'commit' ? 'Committing…' : 'Commit' }}
+                  {{ busy() === 'commit' ? ('Committing…' | translate) : ('Commit' | translate) }}
                 </button>
                 @if (hasRemote()) {
                   <button
@@ -357,7 +371,11 @@
                     [disabled]="busy() !== null || commitMessage().trim() === ''"
                     (click)="commit(true)"
                   >
-                    {{ busy() === 'commit-push' ? 'Publishing…' : 'Commit & push' }}
+                    {{
+                      busy() === 'commit-push'
+                        ? ('Publishing…' | translate)
+                        : ('Commit & push' | translate)
+                    }}
                   </button>
                 }
               </div>
@@ -369,7 +387,7 @@
       <aside class="card side">
         <header class="card-header">
           <app-icon name="refresh" [size]="15" />
-          <h2>Automatic sync</h2>
+          <h2 i18n>Automatic sync</h2>
         </header>
         <p class="sync-state" [attr.data-state]="gitSync.state()">
           <span class="dot"></span>
@@ -386,7 +404,7 @@
             (change)="updateSync({ AutomaticCommit: checked($event) })"
           />
           <span class="track"></span>
-          <span>Commit my changes</span>
+          <span i18n>Commit my changes</span>
         </label>
         <label class="switch">
           <input
@@ -395,7 +413,7 @@
             (change)="updateSync({ AutomaticPull: checked($event) })"
           />
           <span class="track"></span>
-          <span>Pull the team's changes</span>
+          <span i18n>Pull the team's changes</span>
         </label>
         <label class="switch">
           <input
@@ -404,13 +422,11 @@
             (change)="updateSync({ AutomaticPush: checked($event) })"
           />
           <span class="track"></span>
-          <span>Push my commits</span>
+          <span i18n>Push my commits</span>
         </label>
         <select
           [disabled]="
-            !settings()?.AutomaticCommit &&
-            !settings()?.AutomaticPull &&
-            !settings()?.AutomaticPush
+            !settings()?.AutomaticCommit && !settings()?.AutomaticPull && !settings()?.AutomaticPush
           "
           (change)="updateSync({ SynchronizationInterval: inputValue($event) })"
         >
@@ -423,7 +439,7 @@
             </option>
           }
         </select>
-        <p class="hint">
+        <p i18n class="hint">
           Saved in <code>awake.yaml</code>, so the whole team shares these settings. Only committed
           changes are pushed: turn on commit to save them before each sync. Syncing pauses while a
           conflict is open.

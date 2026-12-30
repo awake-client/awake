@@ -5,6 +5,7 @@ import {
   PluginView,
   SettingType,
 } from '@bindings/github.com/awake-client/awake/src/features/plugins/models';
+import { translate } from '@core/translations';
 
 /** Characters of a commit hash shown in lists, as git abbreviates it. */
 const SHORT_COMMIT_LENGTH = 7;
@@ -12,10 +13,10 @@ const SHORT_COMMIT_LENGTH = 7;
 /** What a permission lets a plugin do, in the words the approval dialog uses. */
 // Wails enums also carry an empty $zero value, hence Partial.
 export const PERMISSION_DESCRIPTIONS: Partial<Record<Permission, string>> = {
-  [Permission.PermissionNetwork]: 'Send HTTP requests to any server',
-  [Permission.PermissionSecrets]: 'Read secret variables from your keychain',
-  [Permission.PermissionWorkspaceWrite]: 'Change the files of this workspace',
-  [Permission.PermissionClipboard]: 'Write to your clipboard',
+  [Permission.PermissionNetwork]: translate('Send HTTP requests to any server'),
+  [Permission.PermissionSecrets]: translate('Read secret variables from your keychain'),
+  [Permission.PermissionWorkspaceWrite]: translate('Change the files of this workspace'),
+  [Permission.PermissionClipboard]: translate('Write to your clipboard'),
 };
 
 export function describePermission(permission: Permission): string {
@@ -29,12 +30,12 @@ export interface StateBadge {
 }
 
 const STATE_BADGES: Partial<Record<PluginState, StateBadge>> = {
-  [PluginState.PluginApproved]: { label: 'Enabled', tone: 'success' },
-  [PluginState.PluginNeedsApproval]: { label: 'Needs approval', tone: 'attention' },
-  [PluginState.PluginNotDownloaded]: { label: 'Not downloaded', tone: 'muted' },
-  [PluginState.PluginIncompatible]: { label: 'Needs a newer Awake', tone: 'danger' },
-  [PluginState.PluginInvalid]: { label: 'Invalid', tone: 'danger' },
-  [PluginState.PluginFailed]: { label: 'Failed to load', tone: 'danger' },
+  [PluginState.PluginApproved]: { label: translate('Enabled'), tone: 'success' },
+  [PluginState.PluginNeedsApproval]: { label: translate('Needs approval'), tone: 'attention' },
+  [PluginState.PluginNotDownloaded]: { label: translate('Not downloaded'), tone: 'muted' },
+  [PluginState.PluginIncompatible]: { label: translate('Needs a newer Awake'), tone: 'danger' },
+  [PluginState.PluginInvalid]: { label: translate('Invalid'), tone: 'danger' },
+  [PluginState.PluginFailed]: { label: translate('Failed to load'), tone: 'danger' },
 };
 
 export function stateBadge(state: PluginState): StateBadge {
@@ -57,30 +58,79 @@ export function pluginTitle(view: PluginView): string {
   return view.manifest?.name || view.declaration.id;
 }
 
-function plural(count: number, singular: string, pluralForm = singular + 's'): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
-}
-
 /** One line per kind of contribution, for the approval dialog and the list. */
 export function contributionSummary(manifest: Manifest): string[] {
   const contributions = manifest.contributes ?? {};
   const lines: string[] = [];
   const hooks = contributions.hooks ?? [];
   if (hooks.length > 0) {
-    lines.push(`Runs ${hooks.length === 1 ? 'a hook' : 'hooks'} on every request`);
+    lines.push(
+      translate(
+        '{count, plural, =1 {Runs a hook on every request} other {Runs hooks on every request}}',
+        { count: hooks.length },
+      ),
+    );
   }
-  const counted: [unknown[] | null | undefined, string, string?][] = [
-    [contributions.dynamicVariables, 'dynamic variable'],
-    [contributions.authentication, 'authentication type'],
-    [contributions.importFormats, 'import format'],
-    [contributions.exportFormats, 'export format'],
-    [contributions.commands, 'command'],
-    [contributions.responseViewers, 'response viewer'],
-    [contributions.requestTabs, 'request tab'],
+  const counted: [unknown[] | null | undefined, (count: number) => string][] = [
+    [
+      contributions.dynamicVariables,
+      (count) =>
+        translate(
+          '{count, plural, =1 {Adds {count} dynamic variable} other {Adds {count} dynamic variables}}',
+          { count },
+        ),
+    ],
+    [
+      contributions.authentication,
+      (count) =>
+        translate(
+          '{count, plural, =1 {Adds {count} authentication type} other {Adds {count} authentication types}}',
+          { count },
+        ),
+    ],
+    [
+      contributions.importFormats,
+      (count) =>
+        translate(
+          '{count, plural, =1 {Adds {count} import format} other {Adds {count} import formats}}',
+          { count },
+        ),
+    ],
+    [
+      contributions.exportFormats,
+      (count) =>
+        translate(
+          '{count, plural, =1 {Adds {count} export format} other {Adds {count} export formats}}',
+          { count },
+        ),
+    ],
+    [
+      contributions.commands,
+      (count) =>
+        translate('{count, plural, =1 {Adds {count} command} other {Adds {count} commands}}', {
+          count,
+        }),
+    ],
+    [
+      contributions.responseViewers,
+      (count) =>
+        translate(
+          '{count, plural, =1 {Adds {count} response viewer} other {Adds {count} response viewers}}',
+          { count },
+        ),
+    ],
+    [
+      contributions.requestTabs,
+      (count) =>
+        translate(
+          '{count, plural, =1 {Adds {count} request tab} other {Adds {count} request tabs}}',
+          { count },
+        ),
+    ],
   ];
-  for (const [items, singular, pluralForm] of counted) {
+  for (const [items, describe] of counted) {
     if (items && items.length > 0) {
-      lines.push(`Adds ${plural(items.length, singular, pluralForm)}`);
+      lines.push(describe(items.length));
     }
   }
   const views =
@@ -88,7 +138,10 @@ export function contributionSummary(manifest: Manifest): string[] {
   if (views > 0) {
     // A sandboxed page can still navigate its frame to a website.
     lines.push(
-      `Its ${views === 1 ? 'view' : 'views'} could send what ${views === 1 ? 'it shows' : 'they show'} to a website, even without the network permission`,
+      translate(
+        '{count, plural, =1 {Its view could send what it shows to a website, even without the network permission} other {Its views could send what they show to a website, even without the network permission}}',
+        { count: views },
+      ),
     );
   }
   return lines;

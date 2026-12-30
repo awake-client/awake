@@ -8,6 +8,7 @@ import {
   Protocol,
 } from '@bindings/github.com/awake-client/awake/src/domain/models';
 import { isFormBody, parseFormContent } from '@shared/form-body';
+import { translate } from '@core/translations';
 
 /** What the smart request field recognised in the text typed or pasted. */
 export type RequestInputKind = 'empty' | 'url' | 'method-url' | 'curl';
@@ -152,7 +153,11 @@ function parseCurl(command: string): ParsedRequestInput {
       case '--data-urlencode': {
         const content = value();
         if (content.startsWith('@')) {
-          warnings.push(`Data read from the file ${content.slice(1)} was not imported.`);
+          warnings.push(
+            translate('Data read from the file {path} was not imported.', {
+              path: content.slice(1),
+            }),
+          );
         } else {
           data.push(content);
         }
@@ -192,12 +197,12 @@ function parseCurl(command: string): ParsedRequestInput {
       case '-F':
       case '--form':
         value();
-        warnings.push('Multipart form fields (-F) are not supported yet.');
+        warnings.push(translate('Multipart form fields (-F) are not supported yet.'));
         break;
       case '-T':
       case '--upload-file':
         value();
-        warnings.push('File uploads (-T) are not supported yet.');
+        warnings.push(translate('File uploads (-T) are not supported yet.'));
         break;
       default:
         if (IGNORED_VALUE_OPTIONS.has(option)) {
@@ -245,7 +250,7 @@ function parseCurl(command: string): ParsedRequestInput {
     result.protocol = Protocol.ProtocolSSE;
   }
   if (url === '') {
-    result.warnings.push('The command has no URL.');
+    result.warnings.push(translate('The command has no URL.'));
   }
   return result;
 }

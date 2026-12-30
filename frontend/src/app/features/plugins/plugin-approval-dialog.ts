@@ -2,12 +2,18 @@ import { Component, ElementRef, computed, effect, input, output, viewChild } fro
 import { Icon } from '@shared/icon';
 import { contributionSummary, describePermission, shortCommit } from './plugin-labels';
 import { PluginReview } from './plugins-store';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
-const CONFIRM_LABELS = { install: 'Install', update: 'Update', approve: 'Enable' } as const;
+const CONFIRM_LABELS = {
+  install: translate('Install'),
+  update: translate('Update'),
+  approve: translate('Enable'),
+} as const;
 const TITLES = {
-  install: 'Install this plugin?',
-  update: 'Update this plugin?',
-  approve: 'Enable this plugin on this computer?',
+  install: translate('Install this plugin?'),
+  update: translate('Update this plugin?'),
+  approve: translate('Enable this plugin on this computer?'),
 } as const;
 
 /**
@@ -17,7 +23,7 @@ const TITLES = {
  */
 @Component({
   selector: 'app-plugin-approval-dialog',
-  imports: [Icon],
+  imports: [Translate, Icon],
   template: `
     <dialog #dialog class="approval" (cancel)="$event.preventDefault(); cancelled.emit()">
       @if (review(); as current) {
@@ -34,9 +40,9 @@ const TITLES = {
             }
 
             <dl class="origin">
-              <dt>Repository</dt>
+              <dt i18n>Repository</dt>
               <dd class="mono">{{ current.preview.repository }}</dd>
-              <dt>Commit</dt>
+              <dt i18n>Commit</dt>
               <dd class="mono">
                 @if (current.preview.installedCommit) {
                   {{ short(current.preview.installedCommit) }} →
@@ -48,9 +54,9 @@ const TITLES = {
               </dd>
             </dl>
 
-            <h3>Permissions</h3>
+            <h3 i18n>Permissions</h3>
             @if (permissions().length === 0) {
-              <p class="muted">None: the plugin only works on the requests it is given.</p>
+              <p i18n class="muted">None: the plugin only works on the requests it is given.</p>
             } @else {
               <ul class="permissions">
                 @for (permission of permissions(); track permission) {
@@ -63,7 +69,7 @@ const TITLES = {
             }
 
             @if (contributions().length > 0) {
-              <h3>Adds to Awake</h3>
+              <h3 i18n>Adds to Awake</h3>
               <ul class="contributions">
                 @for (line of contributions(); track line) {
                   <li>{{ line }}</li>
@@ -73,23 +79,30 @@ const TITLES = {
 
             <p class="warning">
               @if (current.kind === 'approve') {
-                A teammate added this plugin to awake.yaml. It runs with your credentials once
-                enabled, so check that you trust its repository.
+                <ng-container i18n
+                  >A teammate added this plugin to awake.yaml. It runs with your credentials once
+                  enabled, so check that you trust its repository.</ng-container
+                >
               } @else {
-                The commit is pinned in awake.yaml: your teammates will be asked to enable it too.
+                <ng-container i18n
+                  >The commit is pinned in awake.yaml: your teammates will be asked to enable it
+                  too.</ng-container
+                >
               }
             </p>
           </div>
         </div>
         <footer>
-          <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancel</button>
+          <button i18n type="button" class="btn btn-ghost" (click)="cancelled.emit()">
+            Cancel
+          </button>
           <button
             type="button"
             class="btn btn-primary"
             [disabled]="busy()"
             (click)="confirmed.emit()"
           >
-            {{ busy() ? 'Working…' : confirmLabel() }}
+            {{ busy() ? ('Working…' | translate) : confirmLabel() }}
           </button>
         </footer>
       }

@@ -5,7 +5,7 @@
 
   <button type="button" class="search-trigger" (click)="openCommandPalette()">
     <app-icon name="search" [size]="14" />
-    <span>Search requests</span>
+    <span i18n>Search requests</span>
     <kbd>{{ shortcuts.key('P') }}</kbd>
   </button>
 
@@ -29,6 +29,7 @@
   <aside class="sidebar" [inert]="settingsOpen()">
     <app-resize-handle
       orientation="vertical"
+      i18n-title
       title="Drag to resize, double click to reset"
       (resize)="resizeSidebar($event.x)"
       (reset)="layout.setSidebarWidth(defaultSidebarWidth)"
@@ -47,16 +48,17 @@
         [class.active]="activeSection() !== null"
         aria-haspopup="menu"
         [attr.aria-expanded]="toolsOpen()"
+        i18n-title
         title="Workspace tools"
         (click)="toggleTools()"
       >
         <app-icon name="menu" [size]="15" />
-        <span>Tools</span>
+        <span i18n>Tools</span>
         <app-icon class="chevron" name="chevron-down" [size]="12" />
       </button>
 
       @if (toolsOpen()) {
-        <div class="tools-menu" role="menu" aria-label="Workspace tools">
+        <div class="tools-menu" role="menu" i18n-aria-label aria-label="Workspace tools">
           @for (section of sections; track section.route) {
             <a
               role="menuitem"
@@ -108,7 +110,9 @@
         #settingsButton
         type="button"
         class="icon-btn"
+        i18n-title
         title="Settings"
+        i18n-aria-label
         aria-label="Settings"
         aria-haspopup="dialog"
         (click)="settingsOpen.set(true)"
@@ -119,7 +123,8 @@
         type="button"
         class="icon-btn"
         [class.has-update]="updates.hint() !== null"
-        [title]="'Check for updates (' + versionLabel() + ')'"
+        [title]="'Check for updates ({version})' | translate: { version: versionLabel() }"
+        i18n-aria-label
         aria-label="Check for updates"
         (click)="showUpdates()"
       >

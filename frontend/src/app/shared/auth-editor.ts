@@ -17,6 +17,8 @@ import { Icon, IconName } from './icon';
 import { Select, SelectOption } from './select';
 import { SecretInput } from './secret-input';
 import { VariableInput } from './variable-input';
+import { translate } from '@core/translations';
+import { translateBackendText } from '@core/backend-texts';
 
 /** Fields of an authentication edited as plain text. */
 export type AuthenticationField =
@@ -40,11 +42,15 @@ interface TypeOption {
 }
 
 const TYPES: TypeOption[] = [
-  { type: AuthenticationType.AuthenticationInherit, label: 'Inherit', icon: 'layers' },
-  { type: AuthenticationType.AuthenticationNone, label: 'None', icon: 'close' },
+  { type: AuthenticationType.AuthenticationInherit, label: translate('Inherit'), icon: 'layers' },
+  { type: AuthenticationType.AuthenticationNone, label: translate('None'), icon: 'close' },
   { type: AuthenticationType.AuthenticationBasic, label: 'Basic', icon: 'lock' },
   { type: AuthenticationType.AuthenticationBearer, label: 'Bearer', icon: 'key' },
-  { type: AuthenticationType.AuthenticationAPIKey, label: 'API key', icon: 'code' },
+  {
+    type: AuthenticationType.AuthenticationAPIKey,
+    label: translate('API key'),
+    icon: 'code',
+  },
   { type: AuthenticationType.AuthenticationOAuth2, label: 'OAuth 2', icon: 'globe' },
 ];
 
@@ -64,26 +70,30 @@ export function pluginOfAuthentication(type: string): string {
 /** Human readable name of an authentication type. */
 export function describeAuthentication(authentication: Authentication | null | undefined): string {
   if (isPluginAuthentication(authentication?.Type)) {
-    return `Authentication from the ${pluginOfAuthentication(authentication!.Type)} plugin`;
+    return translate('Authentication from the {name} plugin', {
+      name: pluginOfAuthentication(authentication!.Type),
+    });
   }
   switch (authentication?.Type) {
     case AuthenticationType.AuthenticationBasic:
-      return 'Basic authentication';
+      return translate('Basic authentication');
     case AuthenticationType.AuthenticationBearer:
-      return 'Bearer token';
+      return translate('Bearer token');
     case AuthenticationType.AuthenticationAPIKey:
-      return `API key in the ${authentication.Location === 'query' ? 'query' : 'headers'}`;
+      return authentication.Location === 'query'
+        ? translate('API key in the query')
+        : translate('API key in the headers');
     case AuthenticationType.AuthenticationOAuth2:
       switch (authentication.GrantType) {
         case OAuth2GrantType.OAuth2GrantClientCredentials:
-          return 'OAuth 2, client credentials';
+          return translate('OAuth 2, client credentials');
         case OAuth2GrantType.OAuth2GrantPassword:
-          return 'OAuth 2, password';
+          return translate('OAuth 2, password');
         default:
-          return 'OAuth 2, authorization code';
+          return translate('OAuth 2, authorization code');
       }
     default:
-      return 'No authentication';
+      return translate('No authentication');
   }
 }
 
@@ -141,7 +151,7 @@ export class AuthEditor {
 
   /** Where a reserved variable comes from, such as "collection environment". */
   protected variableSource(name: string): string {
-    return this.variableStore.variables().get(name)?.source ?? 'environment';
+    return translateBackendText(this.variableStore.variables().get(name)?.source ?? 'environment');
   }
 
   protected readonly AuthenticationType = AuthenticationType;

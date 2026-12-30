@@ -1,21 +1,21 @@
 <section class="assistant">
   <header class="assistant-header">
     <div>
-      <h1>Assistant</h1>
-      <p class="assistant-hint">
+      <h1 i18n>Assistant</h1>
+      <p i18n class="assistant-hint">
         Chat with a coding agent. It can read and edit the YAML files of this workspace directly.
       </p>
     </div>
     @if (messages().length > 0) {
       <button type="button" class="btn btn-ghost btn-sm" (click)="clear()">
         <app-icon name="plus" [size]="14" />
-        New chat
+        <ng-container i18n>New chat</ng-container>
       </button>
     }
   </header>
 
   <div class="agent-bar">
-    <div class="agent-selector" role="group" aria-label="Agent">
+    <div class="agent-selector" role="group" i18n-aria-label aria-label="Agent">
       @for (option of agents(); track option.Name) {
         <button
           type="button"
@@ -25,7 +25,7 @@
           [title]="
             option.Installed
               ? option.Label + ' ' + option.Version
-              : option.Label + ' is not installed'
+              : ('{name} is not installed' | translate: { name: option.Label })
           "
           (click)="selectAgent(option.Name)"
         >
@@ -34,15 +34,16 @@
           @if (option.Installed) {
             <span class="agent-version">{{ option.Version }}</span>
           } @else {
-            <span class="agent-missing">not installed</span>
+            <span i18n class="agent-missing">not installed</span>
           }
         </button>
       }
     </div>
     @if (agent() === 'opencode') {
       <div class="model-picker">
-        <span class="model-label">Model</span>
+        <span i18n class="model-label">Model</span>
         <app-select
+          i18n-ariaLabel
           ariaLabel="OpenCode model used by the chat"
           [searchable]="true"
           [options]="modelOptions()"
@@ -52,24 +53,30 @@
         />
       </div>
       @if (isLoadingModels()) {
-        <span class="muted">Loading models…</span>
+        <span i18n class="muted">Loading models…</span>
       }
     }
     @if (isLoadingAgents()) {
-      <span class="muted">Checking agents…</span>
+      <span i18n class="muted">Checking agents…</span>
     }
   </div>
 
   @if (!isLoadingAgents() && !hasInstalledAgent()) {
     <p class="notice warning">
       <app-icon name="alert" [size]="14" />
-      Neither Claude Code nor OpenCode is installed. Install one of them to use the assistant.
+      <ng-container i18n
+        >Neither Claude Code nor OpenCode is installed. Install one of them to use the
+        assistant.</ng-container
+      >
     </p>
   }
 
   <p class="context-line">
     <app-icon name="sparkles" [size]="13" />
-    Context sent with every message: Awake workspace, YAML requests and environments
+    <ng-container i18n
+      >Context sent with every message: Awake workspace, YAML requests and
+      environments</ng-container
+    >
     @if (workspaceRoot()) {
       · <code>{{ workspaceRoot() }}</code>
     }
@@ -81,8 +88,8 @@
     @if (messages().length === 0) {
       <div class="empty">
         <span class="empty-icon"><app-icon name="sparkles" [size]="26" /></span>
-        <h2>What should I change?</h2>
-        <p>
+        <h2 i18n>What should I change?</h2>
+        <p i18n>
           Ask for a request rename, a new environment, a cleanup, or anything about this codebase.
         </p>
         <div class="suggestions">
@@ -97,17 +104,23 @@
       @for (message of messages(); track $index) {
         <article class="message" [attr.data-role]="message.role">
           <span class="message-author">
-            {{ message.role === 'user' ? 'You' : message.agent || 'Assistant' }}
+            {{
+              message.role === 'user'
+                ? ('You' | translate)
+                : message.agent || ('Assistant' | translate)
+            }}
           </span>
           <p class="message-content">{{ message.content }}</p>
         </article>
       }
       @if (isSending()) {
         <article class="message" data-role="assistant">
-          <span class="message-author">{{ selectedAgent()?.Label || 'Assistant' }}</span>
+          <span class="message-author">{{
+            selectedAgent()?.Label || ('Assistant' | translate)
+          }}</span>
           <p class="message-content working">
             <app-icon name="refresh" [size]="13" class="spinning" />
-            Working on it…
+            <ng-container i18n>Working on it…</ng-container>
           </p>
         </article>
       }
@@ -117,8 +130,10 @@
   @if (createdAgentFile()) {
     <p class="notice info">
       <app-icon name="file" [size]="14" />
-      Added <code>AGENT.md</code> at the workspace root so the agent follows the same conventions in
-      future conversations.
+      <ng-container i18n
+        >Added <code>AGENT.md</code> at the workspace root so the agent follows the same conventions
+        in future conversations.</ng-container
+      >
     </p>
   }
 
@@ -134,14 +149,15 @@
       [ngModel]="draft()"
       (ngModelChange)="draft.set($event)"
       (keydown)="handleKeydown($event)"
+      i18n-placeholder
       placeholder="Ask the agent to change something in this workspace…"
       rows="3"
     ></textarea>
     <div class="composer-actions">
-      <span class="composer-hint">Enter to send · Shift+Enter for a new line</span>
+      <span i18n class="composer-hint">Enter to send · Shift+Enter for a new line</span>
       <button type="button" class="btn btn-primary" [disabled]="!canSend()" (click)="send()">
         <app-icon name="send" [size]="14" />
-        Send
+        <ng-container i18n>Send</ng-container>
       </button>
     </div>
   </div>

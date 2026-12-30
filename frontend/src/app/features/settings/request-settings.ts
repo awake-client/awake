@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import * as HTTPClientService from '@bindings/github.com/awake-client/awake/src/features/httpclient/service';
 import { Settings } from '@bindings/github.com/awake-client/awake/src/features/httpclient/models';
 import { Icon } from '@shared/icon';
+import { translate } from '@core/translations';
 
 /** Bounds of the timeout, as the backend checks them. */
 const MINIMUM_TIMEOUT_SECONDS = 1;
@@ -40,7 +41,10 @@ export class RequestSettings {
       // Puts the saved value back rather than keeping one that was not applied.
       input.value = String(current.TimeoutSeconds);
       this.errorMessage.set(
-        `The timeout must be a whole number between ${MINIMUM_TIMEOUT_SECONDS} and ${MAXIMUM_TIMEOUT_SECONDS} seconds.`,
+        translate('The timeout must be a whole number between {minimum} and {maximum} seconds.', {
+          minimum: MINIMUM_TIMEOUT_SECONDS,
+          maximum: MAXIMUM_TIMEOUT_SECONDS,
+        }),
       );
       return;
     }
@@ -58,7 +62,9 @@ export class RequestSettings {
     try {
       this.settings.set(await HTTPClientService.Settings());
     } catch (error) {
-      this.errorMessage.set(`Could not read the request settings: ${String(error)}`);
+      this.errorMessage.set(
+        translate('Could not read the request settings: {error}', { error: String(error) }),
+      );
     }
   }
 
@@ -70,7 +76,9 @@ export class RequestSettings {
       await HTTPClientService.SetSettings(settings);
     } catch (error) {
       this.settings.set(previous);
-      this.errorMessage.set(`Could not save the request settings: ${String(error)}`);
+      this.errorMessage.set(
+        translate('Could not save the request settings: {error}', { error: String(error) }),
+      );
     }
   }
 }

@@ -3,6 +3,7 @@ import {
   BodyType,
   Parameter,
 } from '@bindings/github.com/awake-client/awake/src/domain/models';
+import { translate } from '@core/translations';
 
 /**
  * A way a local override no longer matches the shared version it was copied
@@ -40,12 +41,16 @@ export function parameterDrift(
   const issues: DriftIssue[] = [];
   for (const name of sharedNames) {
     if (!localNames.has(name)) {
-      issues.push({ kind: 'missing', path: name, message: 'not in the local override' });
+      issues.push({ kind: 'missing', path: name, message: translate('not in the local override') });
     }
   }
   for (const name of localNames) {
     if (!sharedNames.has(name)) {
-      issues.push({ kind: 'extra', path: name, message: 'no longer in the shared version' });
+      issues.push({
+        kind: 'extra',
+        path: name,
+        message: translate('no longer in the shared version'),
+      });
     }
   }
   return issues;
@@ -62,7 +67,10 @@ export function bodyDrift(shared: Body, local: Body): DriftIssue[] {
       {
         kind: 'type',
         path: '',
-        message: `the shared body is now ${bodyTypeLabel(shared.Type)}, not ${bodyTypeLabel(local.Type)}`,
+        message: translate('the shared body is now {shared}, not {local}', {
+          shared: bodyTypeLabel(shared.Type),
+          local: bodyTypeLabel(local.Type),
+        }),
       },
     ];
   }
@@ -84,7 +92,7 @@ export function jsonDrift(sharedContent: string, localContent: string): DriftIss
   }
   const local = parseJsonWithVariables(localContent);
   if (local === undefined) {
-    return [{ kind: 'invalid', path: '', message: 'the local body is not valid JSON' }];
+    return [{ kind: 'invalid', path: '', message: translate('the local body is not valid JSON') }];
   }
   const issues: DriftIssue[] = [];
   compareJson(shared, local, '', issues);
@@ -154,7 +162,10 @@ function compareJson(shared: unknown, local: unknown, path: string, issues: Drif
     issues.push({
       kind: 'type',
       path: displayPath(path),
-      message: `${article(sharedKind)} in the shared body, ${article(localKind)} here`,
+      message: translate('{shared} in the shared body, {local} here', {
+        shared: article(sharedKind),
+        local: article(localKind),
+      }),
     });
     return;
   }
@@ -165,7 +176,11 @@ function compareJson(shared: unknown, local: unknown, path: string, issues: Drif
     for (const key of Object.keys(sharedObject)) {
       const childPath = joinPath(path, key);
       if (!(key in localObject)) {
-        issues.push({ kind: 'missing', path: displayPath(childPath), message: 'missing here' });
+        issues.push({
+          kind: 'missing',
+          path: displayPath(childPath),
+          message: translate('missing here'),
+        });
       } else {
         compareJson(sharedObject[key], localObject[key], childPath, issues);
       }
@@ -175,7 +190,7 @@ function compareJson(shared: unknown, local: unknown, path: string, issues: Drif
         issues.push({
           kind: 'extra',
           path: displayPath(joinPath(path, key)),
-          message: 'no longer in the shared body',
+          message: translate('no longer in the shared body'),
         });
       }
     }
@@ -210,12 +225,19 @@ function kindOf(value: unknown): JsonKind {
 function article(kind: JsonKind): string {
   switch (kind) {
     case 'object':
+      return translate('an object');
     case 'array':
-      return `an ${kind}`;
+      return translate('an array');
+    case 'string':
+      return translate('a string');
+    case 'number':
+      return translate('a number');
+    case 'boolean':
+      return translate('a boolean');
+    case 'variable':
+      return translate('a variable');
     case 'null':
       return 'null';
-    default:
-      return `a ${kind}`;
   }
 }
 
@@ -225,7 +247,7 @@ function joinPath(path: string, key: string): string {
 }
 
 function displayPath(path: string): string {
-  return path === '' ? '(root)' : path;
+  return path === '' ? translate('(root)') : path;
 }
 
 function namesOf(parameters: readonly Parameter[]): Set<string> {
@@ -244,17 +266,17 @@ function bodyTypeLabel(type: BodyType): string {
     case BodyType.BodyJSON:
       return 'JSON';
     case BodyType.BodyText:
-      return 'text';
+      return translate('text');
     case BodyType.BodyXML:
       return 'XML';
     case BodyType.BodyBinary:
-      return 'a file';
+      return translate('a file');
     case BodyType.BodyNone:
-      return 'empty';
+      return translate('empty');
     case BodyType.BodyFormURLEncoded:
-      return 'a URL encoded form';
+      return translate('a URL encoded form');
     case BodyType.BodyMultipart:
-      return 'a multipart form';
+      return translate('a multipart form');
     default:
       return String(type);
   }

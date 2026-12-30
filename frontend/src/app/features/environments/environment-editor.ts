@@ -42,6 +42,8 @@ import {
   savedRows,
   unlockRow,
 } from './variable-rows';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 /** Shared variables live in the tracked file, local ones on this machine. */
 type VariableList = 'shared' | 'local';
@@ -55,7 +57,7 @@ export const ENVIRONMENTS_CHANGED_EVENT = 'awake:environments-changed';
  */
 @Component({
   selector: 'app-environment-editor',
-  imports: [FormsModule, Icon, ColorPicker, EmptyState, SecretInput, Select],
+  imports: [Translate, FormsModule, Icon, ColorPicker, EmptyState, SecretInput, Select],
   templateUrl: './environment-editor.html',
   styleUrl: './environment-editor.css',
   host: {
@@ -293,12 +295,15 @@ export class EnvironmentEditor {
     const state = this.secretState(row);
     const edited = row.reference.trim();
     if (!state?.Reference || edited !== (this.savedReferences[row.name.trim()] ?? '')) {
-      return { label: 'Not saved', approvable: false, ready: false };
+      return { label: translate('Not saved'), approvable: false, ready: false };
     }
-    const origin = state.Reference === edited ? 'Password manager' : 'Replaced by your local file';
+    const origin =
+      state.Reference === edited
+        ? translate('Password manager')
+        : translate('Replaced by your local file');
     return state.IsApproved
       ? { label: origin, approvable: false, ready: true }
-      : { label: 'Waiting for your approval', approvable: true, ready: false };
+      : { label: translate('Waiting for your approval'), approvable: true, ready: false };
   }
 
   /** True when a local file points a secret of the keychain to a vault. */
@@ -313,9 +318,12 @@ export class EnvironmentEditor {
       return;
     }
     const confirmed = await this.confirmation.ask({
-      title: `Let this workspace read ${name}?`,
-      message: `It is read from ${reference}. The requests and scripts of this workspace can send the value to any server.`,
-      confirmLabel: 'Approve',
+      title: translate('Let this workspace read {name}?', { name }),
+      message: translate(
+        'It is read from {reference}. The requests and scripts of this workspace can send the value to any server.',
+        { reference },
+      ),
+      confirmLabel: translate('Approve'),
     });
     if (!confirmed) {
       return;
@@ -362,7 +370,9 @@ export class EnvironmentEditor {
     for (const secretName of collected.secretNames) {
       if (Object.hasOwn(localVariables, secretName)) {
         this.errorMessage.set(
-          `${secretName} is a secret: remove its local override, or use the lock beside it.`,
+          translate('{name} is a secret: remove its local override, or use the lock beside it.', {
+            name: secretName,
+          }),
         );
         return;
       }
@@ -373,7 +383,7 @@ export class EnvironmentEditor {
 
     const targetFileName = this.targetFileName();
     if (targetFileName === '') {
-      this.errorMessage.set('Choose a name with at least one letter or digit.');
+      this.errorMessage.set(translate('Choose a name with at least one letter or digit.'));
       return;
     }
 
@@ -410,12 +420,15 @@ export class EnvironmentEditor {
       this.saved.emit();
       const warning =
         exposed.length > 0
-          ? ` If ${exposed.join(', ')} was ever committed, git still has the old value: change it.`
+          ? ' ' +
+            translate('If {names} was ever committed, git still has the old value: change it.', {
+              names: exposed.join(', '),
+            })
           : '';
       if (targetFileName !== fileName) {
         this.carriedMessage = failure
           ? null
-          : `Environment saved as ${targetFileName}.yaml.${warning}`;
+          : translate('Environment saved as {file}.', { file: `${targetFileName}.yaml` }) + warning;
         this.carriedError = failure;
         this.renamed.emit(targetFileName);
       } else {
@@ -423,13 +436,16 @@ export class EnvironmentEditor {
         if (failure) {
           this.errorMessage.set(failure);
         } else {
-          this.message.set(`Environment saved.${warning}`);
+          this.message.set(translate('Environment saved.') + warning);
         }
       }
     } catch (error) {
       this.errorMessage.set(
         describeError(error).includes('already exists')
-          ? `Another environment already uses the file ${targetFileName}.yaml. Choose another name.`
+          ? translate(
+              'Another environment already uses the file {name}.yaml. Choose another name.',
+              { name: targetFileName },
+            )
           : describeError(error),
       );
     } finally {
@@ -454,7 +470,10 @@ export class EnvironmentEditor {
         await SecretsService.SetSecret(rootPath, this.scope(), fileName, name, value);
       } catch (error) {
         this.carriedSecrets[name] = value;
-        failure = `The environment is saved, but not the value of ${name}, still in its field: ${describeError(error)}`;
+        failure = translate(
+          'The environment is saved, but not the value of {name}, still in its field: {error}',
+          { name, error: describeError(error) },
+        );
       }
     }
     return failure;
@@ -485,13 +504,14 @@ export class EnvironmentEditor {
     }
 
     const name = await this.prompt.ask({
-      title: `Clone “${this.name() || sourceFileName}”`,
-      message:
+      title: translate('Clone “{name}”', { name: this.name() || sourceFileName }),
+      message: translate(
         'The copy gets the saved variables, local overrides and stored secrets. Unsaved changes are not copied.',
-      label: 'Name of the copy',
+      ),
+      label: translate('Name of the copy'),
       icon: 'copy',
-      value: `${this.name() || sourceFileName} copy`,
-      confirmLabel: 'Clone environment',
+      value: translate('{name} copy', { name: this.name() || sourceFileName }),
+      confirmLabel: translate('Clone environment'),
     });
     if (name === null) {
       return;
@@ -499,7 +519,7 @@ export class EnvironmentEditor {
 
     const targetFileName = slugify(name);
     if (targetFileName === '') {
-      this.errorMessage.set('Choose a name with at least one letter or digit.');
+      this.errorMessage.set(translate('Choose a name with at least one letter or digit.'));
       return;
     }
 
@@ -511,7 +531,7 @@ export class EnvironmentEditor {
     } catch (error) {
       this.errorMessage.set(
         describeError(error).includes('already exists')
-          ? `An environment named ${targetFileName} already exists.`
+          ? translate('An environment named {name} already exists.', { name: targetFileName })
           : describeError(error),
       );
       return;
@@ -522,7 +542,9 @@ export class EnvironmentEditor {
       await SecretsService.CopySecrets(rootPath, this.scope(), sourceFileName, targetFileName);
     } catch (error) {
       this.errorMessage.set(
-        `Cloned, but the secret values were not copied: ${describeError(error)}`,
+        translate('Cloned, but the secret values were not copied: {error}', {
+          error: describeError(error),
+        }),
       );
     }
     this.cloned.emit(targetFileName);
@@ -540,13 +562,17 @@ export class EnvironmentEditor {
     }
 
     const targetFile = this.isPrivate() ? `${fileName}.local.yaml` : `${fileName}.yaml`;
-    const overrides = this.isPrivate() ? '' : ', its local overrides';
-    const message = `${this.scope() ? `${this.scope()}/` : ''}environments/${targetFile}${overrides} and its stored secret values will be removed.`;
+    const path = `${this.scope() ? `${this.scope()}/` : ''}environments/${targetFile}`;
+    const message = this.isPrivate()
+      ? translate('{path} and its stored secret values will be removed.', { path })
+      : translate('{path}, its local overrides and its stored secret values will be removed.', {
+          path,
+        });
 
     const confirmed = await this.confirmation.ask({
-      title: `Delete the environment “${this.name() || fileName}”?`,
+      title: translate('Delete the environment “{name}”?', { name: this.name() || fileName }),
       message,
-      confirmLabel: 'Delete environment',
+      confirmLabel: translate('Delete environment'),
       danger: true,
     });
     if (!confirmed) {
@@ -587,7 +613,7 @@ export class EnvironmentEditor {
       await SecretsService.DeleteSecret(rootPath, this.scope(), this.fileName(), name);
       await this.loadSecretStates();
       notifyEnvironmentsChanged();
-      this.message.set(`Secret ${name} cleared.`);
+      this.message.set(translate('Secret {name} cleared.', { name }));
     } catch (error) {
       this.errorMessage.set(describeError(error));
     }
@@ -596,7 +622,7 @@ export class EnvironmentEditor {
   private toEnvironment(collected: CollectedVariables): Environment | null {
     const name = this.name().trim();
     if (name === '') {
-      this.errorMessage.set('An environment needs a name.');
+      this.errorMessage.set(translate('An environment needs a name.'));
       return null;
     }
     return {

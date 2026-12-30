@@ -4,6 +4,8 @@ import { Confirmation } from '@core/confirmation';
 import { RequestTab, TabsStore } from '@core/tabs-store';
 import { Shortcuts } from '@core/shortcuts';
 import { Icon } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 /** What a tab menu entry closes, relative to the tab clicked. */
 type CloseTarget = 'this' | 'others' | 'left' | 'right' | 'saved' | 'all';
@@ -36,9 +38,9 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
     '(window:blur)': 'closeMenu()',
     '(window:resize)': 'closeMenu()',
   },
-  imports: [Icon],
+  imports: [Translate, Icon],
   template: `
-    <div #strip class="tab-strip" role="tablist" aria-label="Open requests">
+    <div #strip class="tab-strip" role="tablist" i18n-aria-label aria-label="Open requests">
       @for (tab of tabs.tabs(); track tab.path; let index = $index) {
         <div
           class="tab"
@@ -73,8 +75,12 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
             type="button"
             class="tab-close"
             [class.dirty]="tab.dirty"
-            [attr.aria-label]="'Close ' + tab.name"
-            [title]="tab.dirty ? 'Unsaved changes' : 'Close (' + shortcuts.key('W') + ')'"
+            [attr.aria-label]="'Close {name}' | translate: { name: tab.name }"
+            [title]="
+              tab.dirty
+                ? ('Unsaved changes' | translate)
+                : ('Close ({key})' | translate: { key: shortcuts.key('W') })
+            "
             (click)="close(tab, $event)"
           >
             <span class="dirty-dot" aria-hidden="true"></span>
@@ -99,14 +105,15 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
         (click)="$event.stopPropagation()"
       >
         <button type="button" role="menuitem" class="menu-item" (click)="togglePinFromMenu()">
-          {{ open.tab.pinned ? 'Unpin tab' : 'Pin tab' }}
+          {{ open.tab.pinned ? ('Unpin tab' | translate) : ('Pin tab' | translate) }}
         </button>
         <hr class="menu-separator" />
         <button type="button" role="menuitem" class="menu-item" (click)="closeFromMenu('this')">
-          Close
+          <ng-container i18n>Close</ng-container>
           <kbd>{{ shortcuts.key('W') }}</kbd>
         </button>
         <button
+          i18n
           type="button"
           role="menuitem"
           class="menu-item"
@@ -116,6 +123,7 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
           Close others
         </button>
         <button
+          i18n
           type="button"
           role="menuitem"
           class="menu-item"
@@ -125,6 +133,7 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
           Close to the left
         </button>
         <button
+          i18n
           type="button"
           role="menuitem"
           class="menu-item"
@@ -135,6 +144,7 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
         </button>
         <hr class="menu-separator" />
         <button
+          i18n
           type="button"
           role="menuitem"
           class="menu-item"
@@ -143,7 +153,7 @@ const METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
         >
           Close saved
         </button>
-        <button type="button" role="menuitem" class="menu-item" (click)="closeFromMenu('all')">
+        <button i18n type="button" role="menuitem" class="menu-item" (click)="closeFromMenu('all')">
           Close all
         </button>
       </div>
@@ -268,9 +278,11 @@ export class RequestTabs {
     if (dirty.length > 0) {
       const names = dirty.map((tab) => `“${tab.name}”`).join(', ');
       const confirmed = await this.confirmation.ask({
-        title: `Close ${closing.length} tabs without saving?`,
-        message: `Unsaved changes will be lost in ${names}.`,
-        confirmLabel: 'Discard changes',
+        title: translate('{count, plural, other {Close {count} tabs without saving?}}', {
+          count: closing.length,
+        }),
+        message: translate('Unsaved changes will be lost in {names}.', { names }),
+        confirmLabel: translate('Discard changes'),
         danger: true,
       });
       if (!confirmed) {
@@ -286,9 +298,9 @@ export class RequestTabs {
     event?.preventDefault();
     if (tab.dirty) {
       const confirmed = await this.confirmation.ask({
-        title: `Close “${tab.name}” without saving?`,
-        message: 'Your unsaved changes to this request will be lost.',
-        confirmLabel: 'Discard changes',
+        title: translate('Close “{name}” without saving?', { name: tab.name }),
+        message: translate('Your unsaved changes to this request will be lost.'),
+        confirmLabel: translate('Discard changes'),
         danger: true,
       });
       if (!confirmed) {

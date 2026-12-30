@@ -43,10 +43,11 @@ tasks:
       - task: frontend:test
 
   frontend:test:
-    summary: Runs the Angular unit tests
+    summary: Runs the Angular unit tests and checks the translations
     dir: frontend
     cmds:
       - npm test -- --watch=false
+      - npm run translations -- --check
 
   release:
     summary: Prepares a release from the Unreleased changelog section, tags it and asks before pushing

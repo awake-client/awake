@@ -10,6 +10,8 @@ import { notifyCollectionsChanged } from '@core/collection-events';
 import { chooseDirectory, chooseFile, chooseSaveFile } from '@core/dialogs';
 import { WorkspaceStore } from '@core/workspace-store';
 import { Icon } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 const FORMAT_LABELS: Record<Format, string> = {
   [Format.$zero]: '',
@@ -37,7 +39,7 @@ export function extensionPattern(extensions: string[] | null | undefined): strin
  */
 @Component({
   selector: 'app-interop-panel',
-  imports: [Icon],
+  imports: [Translate, Icon],
   templateUrl: './interop-panel.html',
   styleUrl: './interop-panel.css',
 })
@@ -86,34 +88,44 @@ export class InteropPanel {
   protected readonly importHint = computed(() => {
     const format = this.importFormat();
     if (isPluginFormat(format)) {
-      return `Path to a ${this.formatLabel(format)} document, read by its plugin.`;
+      return translate('Path to a {format} document, read by its plugin.', {
+        format: this.formatLabel(format),
+      });
     }
     switch (format) {
       case Format.FormatBruno:
-        return 'Path to a Bruno collection directory (.bru or OpenCollection YAML).';
+        return translate('Path to a Bruno collection directory (.bru or OpenCollection YAML).');
       case Format.FormatPostman:
-        return 'Path to a Postman collection JSON file.';
+        return translate('Path to a Postman collection JSON file.');
       default:
-        return 'Path to an OpenAPI JSON or YAML file.';
+        return translate('Path to an OpenAPI JSON or YAML file.');
     }
   });
 
   protected readonly exportHint = computed(() => {
     if (isPluginFormat(this.exportFormat())) {
-      return `File that receives the ${this.formatLabel(this.exportFormat())} document, written by its plugin.`;
+      return translate('File that receives the {format} document, written by its plugin.', {
+        format: this.formatLabel(this.exportFormat()),
+      });
     }
     if (this.exportFormat() === Format.FormatBruno) {
-      return 'Directory that receives one folder per collection, with their environments.';
+      return translate(
+        'Directory that receives one folder per collection, with their environments.',
+      );
     }
     if (this.exportSplit()) {
       return this.exportFormat() === Format.FormatPostman
-        ? 'Directory that receives one Postman collection per Awake collection, plus environments.'
-        : 'Directory that receives one OpenAPI document per collection.';
+        ? translate(
+            'Directory that receives one Postman collection per Awake collection, plus environments.',
+          )
+        : translate('Directory that receives one OpenAPI document per collection.');
     }
     if (this.exportFormat() === Format.FormatPostman) {
-      return 'File that receives the collection. Environments go to a .environments folder beside it.';
+      return translate(
+        'File that receives the collection. Environments go to a .environments folder beside it.',
+      );
     }
-    return 'File that receives the OpenAPI document.';
+    return translate('File that receives the OpenAPI document.');
   });
 
   constructor() {
@@ -146,13 +158,18 @@ export class InteropPanel {
   /** Opens a folder chooser for Bruno, a file chooser for the other formats. */
   protected async browseImport(): Promise<void> {
     const path = this.importIsDirectory()
-      ? await chooseDirectory({ title: 'Choose a Bruno collection', buttonText: 'Import' })
+      ? await chooseDirectory({
+          title: translate('Choose a Bruno collection'),
+          buttonText: translate('Import'),
+        })
       : await chooseFile({
-          title: `Choose a ${this.formatLabel(this.importFormat())} document`,
-          buttonText: 'Choose',
+          title: translate('Choose a {format} document', {
+            format: this.formatLabel(this.importFormat()),
+          }),
+          buttonText: translate('Choose'),
           types: [
             {
-              name: 'API documents',
+              name: translate('API documents'),
               pattern: isPluginFormat(this.importFormat())
                 ? extensionPattern(this.pluginFormat(this.importFormat())?.extensions)
                 : '*.json;*.yaml;*.yml',
@@ -172,13 +189,13 @@ export class InteropPanel {
       ? await chooseDirectory({
           title:
             format === Format.FormatBruno
-              ? 'Choose where to write the Bruno collections'
-              : 'Choose where to write the collections',
-          buttonText: 'Export here',
+              ? translate('Choose where to write the Bruno collections')
+              : translate('Choose where to write the collections'),
+          buttonText: translate('Export here'),
         })
       : await chooseSaveFile({
-          title: `Save the ${this.formatLabel(format)} export`,
-          buttonText: 'Save',
+          title: translate('Save the {format} export', { format: this.formatLabel(format) }),
+          buttonText: translate('Save'),
           fileName: this.exportFileName(format),
         });
     if (path) {
@@ -215,7 +232,7 @@ export class InteropPanel {
       return;
     }
     if (sourcePath === '') {
-      this.importError.set('Choose the document to import.');
+      this.importError.set(translate('Choose the document to import.'));
       return;
     }
 
@@ -227,10 +244,22 @@ export class InteropPanel {
     try {
       const result = await InteropService.Import(workspaceRoot, sourcePath, this.importFormat());
 
-      const environments = result.Environments ? ` and ${result.Environments} environment(s)` : '';
-      this.importMessage.set(
-        `Imported ${result.Requests} request(s)${environments} into ${result.Collections} collection(s).`,
-      );
+      const counts = [
+        translate('{count, plural, =1 {{count} request} other {{count} requests}}', {
+          count: result.Requests,
+        }),
+        translate('{count, plural, =1 {{count} collection} other {{count} collections}}', {
+          count: result.Collections,
+        }),
+      ];
+      if (result.Environments) {
+        counts.push(
+          translate('{count, plural, =1 {{count} environment} other {{count} environments}}', {
+            count: result.Environments,
+          }),
+        );
+      }
+      this.importMessage.set(translate('Imported: {items}.', { items: counts.join(', ') }));
       this.importWarnings.set(result.Warnings ?? []);
       this.importPath.set('');
       notifyCollectionsChanged();
@@ -248,7 +277,7 @@ export class InteropPanel {
       return;
     }
     if (destinationPath === '') {
-      this.exportError.set('Choose where to write the export.');
+      this.exportError.set(translate('Choose where to write the export.'));
       return;
     }
 
@@ -270,7 +299,11 @@ export class InteropPanel {
       const paths = result.Paths ?? [];
       this.exportPaths.set(paths);
       this.exportMessage.set(
-        paths.length === 1 ? 'Export written.' : `Export written as ${paths.length} files.`,
+        paths.length === 1
+          ? translate('Export written.')
+          : translate('{count, plural, other {Export written as {count} files.}}', {
+              count: paths.length,
+            }),
       );
     } catch (error) {
       this.exportError.set(describeError(error));

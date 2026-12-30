@@ -83,6 +83,8 @@ export type IconName = keyof typeof ICONS;
     'aria-hidden': 'true',
     '[style.width.px]': 'size()',
     '[style.height.px]': 'size()',
+    // Turned around by the global styles in languages read from right to left.
+    '[class.mirrored]': "name() === 'chevron-right'",
   },
   template: `<svg
     viewBox="0 0 24 24"

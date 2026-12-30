@@ -8,6 +8,8 @@ import { CodeEditor, CodeLanguage, prettyJson } from '@shared/code-editor';
 import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { looksLikeMarkup, prettyMarkup } from '@shared/markup-format';
+import { translate } from '@core/translations';
+import { currentLanguage } from '@core/language';
 
 const PAGE_SIZE = 30;
 
@@ -133,10 +135,11 @@ export class RequestHistory {
       return;
     }
     const confirmed = await this.confirmation.ask({
-      title: 'Clear the history of this request?',
-      message:
+      title: translate('Clear the history of this request?'),
+      message: translate(
         'Every recorded execution of this request, with its payload and response, will be deleted.',
-      confirmLabel: 'Clear history',
+      ),
+      confirmLabel: translate('Clear history'),
       danger: true,
     });
     if (!confirmed) {
@@ -203,15 +206,15 @@ export class RequestHistory {
   protected relativeTime(executedAt: string): string {
     const seconds = Math.round((Date.now() - new Date(executedAt).getTime()) / 1000);
     if (seconds < 60) {
-      return 'just now';
+      return translate('just now');
     }
     if (seconds < 3600) {
-      return `${Math.floor(seconds / 60)} min ago`;
+      return translate('{count} min ago', { count: Math.floor(seconds / 60) });
     }
     if (seconds < 86_400) {
-      return `${Math.floor(seconds / 3600)} h ago`;
+      return translate('{count} h ago', { count: Math.floor(seconds / 3600) });
     }
-    return new Date(executedAt).toLocaleDateString();
+    return new Date(executedAt).toLocaleDateString(currentLanguage());
   }
 
   protected timingWidth(entry: HistoryEntry): number {

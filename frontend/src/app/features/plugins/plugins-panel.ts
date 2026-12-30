@@ -23,6 +23,8 @@ import {
   storedSettings,
 } from './plugin-labels';
 import { PluginsStore } from './plugins-store';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 type PluginsTab = 'installed' | 'marketplaces';
 
@@ -33,7 +35,7 @@ type PluginsTab = 'installed' | 'marketplaces';
  */
 @Component({
   selector: 'app-plugins-panel',
-  imports: [Icon, Select, PluginApprovalDialog],
+  imports: [Translate, Icon, Select, PluginApprovalDialog],
   providers: [PluginsStore],
   templateUrl: './plugins-panel.html',
   styleUrl: './plugins-panel.css',
@@ -69,7 +71,7 @@ export class PluginsPanel {
   protected async addMarketplace(): Promise<void> {
     const repository = this.marketplaceDraft().trim();
     if (!repository) {
-      this.store.errorMessage.set('Enter the git URL of the marketplace repository.');
+      this.store.errorMessage.set(translate('Enter the git URL of the marketplace repository.'));
       return;
     }
     if (await this.store.addMarketplace(repository)) {
@@ -79,9 +81,11 @@ export class PluginsPanel {
 
   protected async removeMarketplace(marketplace: MarketplaceView): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: `Remove the ${marketplace.name} marketplace?`,
-      message: 'Plugins installed from it keep working; they just stop receiving updates from it.',
-      confirmLabel: 'Remove marketplace',
+      title: translate('Remove the {name} marketplace?', { name: marketplace.name }),
+      message: translate(
+        'Plugins installed from it keep working; they just stop receiving updates from it.',
+      ),
+      confirmLabel: translate('Remove marketplace'),
       danger: true,
     });
     if (confirmed) {
@@ -99,7 +103,7 @@ export class PluginsPanel {
   protected installFromRepository(): void {
     const repository = this.repositoryDraft().trim();
     if (!repository) {
-      this.store.errorMessage.set('Enter the git URL of the plugin repository.');
+      this.store.errorMessage.set(translate('Enter the git URL of the plugin repository.'));
       return;
     }
     void this.store.reviewInstall({ repository, ref: this.refDraft().trim() }, 'repository');
@@ -115,9 +119,11 @@ export class PluginsPanel {
 
   protected async uninstall(view: PluginView): Promise<void> {
     const confirmed = await this.confirmation.ask({
-      title: `Uninstall ${pluginTitle(view)}?`,
-      message: 'It is removed from awake.yaml, so your teammates lose it on their next pull.',
-      confirmLabel: 'Uninstall',
+      title: translate('Uninstall {name}?', { name: pluginTitle(view) }),
+      message: translate(
+        'It is removed from awake.yaml, so your teammates lose it on their next pull.',
+      ),
+      confirmLabel: translate('Uninstall'),
       danger: true,
     });
     if (confirmed) {

@@ -4,6 +4,7 @@ import * as PlatformService from '@bindings/github.com/awake-client/awake/src/fe
 import { WorkspaceStore } from '@core/workspace-store';
 import { Icon } from '@shared/icon';
 import { copyText } from '@core/clipboard';
+import { Translate } from '@shared/translate';
 
 /**
  * Shows how to give an external coding agent, such as Claude Code, access to
@@ -11,18 +12,18 @@ import { copyText } from '@core/clipboard';
  */
 @Component({
   selector: 'app-mcp-setup',
-  imports: [Icon],
+  imports: [Translate, Icon],
   template: `
     <div class="mcp" [class.open]="isOpen() && enabled()">
       <div class="header">
         <app-icon name="terminal" [size]="14" />
         <span class="title">
-          <strong>MCP server</strong>
+          <strong i18n>MCP server</strong>
           <small>
             {{
               enabled()
-                ? 'Claude Code and other agents can use this workspace.'
-                : 'Off: agents that start awake mcp for this workspace are refused.'
+                ? ('Claude Code and other agents can use this workspace.' | translate)
+                : ('Off: agents that start awake mcp for this workspace are refused.' | translate)
             }}
           </small>
         </span>
@@ -33,7 +34,7 @@ import { copyText } from '@core/clipboard';
             [attr.aria-expanded]="isOpen()"
             (click)="isOpen.set(!isOpen())"
           >
-            Set up
+            <ng-container i18n>Set up</ng-container>
             <app-icon class="chevron" name="chevron-down" [size]="13" />
           </button>
         }
@@ -45,9 +46,10 @@ import { copyText } from '@core/clipboard';
           [attr.aria-checked]="enabled()"
           [title]="
             enabled()
-              ? 'Turn the MCP server off for this workspace'
-              : 'Turn the MCP server on for this workspace'
+              ? ('Turn the MCP server off for this workspace' | translate)
+              : ('Turn the MCP server on for this workspace' | translate)
           "
+          i18n-aria-label
           aria-label="Allow agents to use this workspace through MCP"
           [disabled]="saving()"
           (click)="setEnabled(!enabled())"
@@ -62,14 +64,15 @@ import { copyText } from '@core/clipboard';
 
       @if (enabled() && isOpen()) {
         <div class="body">
-          <p class="hint">
+          <p i18n class="hint">
             Agents can list, read, send, create and update the requests of this workspace. Secrets
             and credentials never leave Awake. The server runs only when the agent starts it, over
             stdio, without opening a port.
           </p>
 
-          <div class="access" role="radiogroup" aria-label="Access">
+          <div class="access" role="radiogroup" i18n-aria-label aria-label="Access">
             <button
+              i18n
               type="button"
               role="radio"
               [class.selected]="!readOnly()"
@@ -79,6 +82,7 @@ import { copyText } from '@core/clipboard';
               Read and write
             </button>
             <button
+              i18n
               type="button"
               role="radio"
               [class.selected]="readOnly()"
@@ -94,12 +98,12 @@ import { copyText } from '@core/clipboard';
               <code>{{ text }}</code>
               <button type="button" class="btn btn-sm" (click)="copy(text)">
                 <app-icon [name]="copied() ? 'check' : 'copy'" [size]="13" />
-                {{ copied() ? 'Copied' : 'Copy' }}
+                {{ copied() ? ('Copied' | translate) : ('Copy' | translate) }}
               </button>
             </div>
-            <p class="hint">Run it once in a terminal, then restart Claude Code.</p>
+            <p i18n class="hint">Run it once in a terminal, then restart Claude Code.</p>
           }
-          <p class="hint">
+          <p i18n class="hint">
             Saved on this computer only. Turning the switch off stops a running agent at its next
             call.
           </p>
@@ -141,7 +145,7 @@ import { copyText } from '@core/clipboard';
       gap: 4px;
     }
     .chevron {
-      transition: transform 120ms ease;
+      transition: inset-inline-start 120ms ease;
     }
     .mcp.open .chevron {
       transform: rotate(180deg);
@@ -179,16 +183,16 @@ import { copyText } from '@core/clipboard';
     .knob {
       position: absolute;
       top: 2px;
-      left: 2px;
+      inset-inline-start: 2px;
       width: 16px;
       height: 16px;
       border-radius: 50%;
       background: #fff;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-      transition: transform 120ms ease;
+      transition: inset-inline-start 120ms ease;
     }
     .switch.on .knob {
-      transform: translateX(14px);
+      inset-inline-start: 16px;
     }
     .hint code {
       font-family: var(--font-mono);
@@ -225,7 +229,8 @@ import { copyText } from '@core/clipboard';
       align-items: flex-start;
       gap: 8px;
       margin: 10px 12px 0;
-      padding: 8px 8px 8px 10px;
+      padding-block: 8px;
+      padding-inline: 10px 8px;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-sm);
       background: var(--color-background);

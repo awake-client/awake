@@ -5,6 +5,8 @@ import { EnvironmentStore } from './environment-store';
 import { TabsStore } from './tabs-store';
 import { WorkspaceStore } from './workspace-store';
 import { PluginContributions } from './plugin-contributions';
+import { translate } from './translations';
+import { translateBackendText } from './backend-texts';
 
 /** Where a variable value comes from, by increasing precedence. */
 /**
@@ -65,7 +67,7 @@ export class VariableStore {
     ...this.builtInDynamicVariables(),
     ...this.pluginContributions.contributions().dynamicVariables.map((variable) => ({
       name: variable.name,
-      value: variable.description || 'Computed by a plugin',
+      value: variable.description || translate('Computed by a plugin'),
       source: 'dynamic' as const,
     })),
   ]);
@@ -100,7 +102,7 @@ export class VariableStore {
         this.builtInDynamicVariables.set(
           (variables ?? []).map((variable) => ({
             name: variable.Name,
-            value: variable.Description,
+            value: translateBackendText(variable.Description),
             source: 'dynamic' as const,
           })),
         ),
@@ -182,7 +184,7 @@ export class VariableStore {
       this.environmentVariables.set(
         resolved.map((variable) => ({
           name: variable.Name,
-          value: variable.Secret ? 'secret' : variable.Value,
+          value: variable.Secret ? translateBackendText('secret') : variable.Value,
           source: variable.Secret ? 'secret' : variable.Source,
         })),
       );

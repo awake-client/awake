@@ -7,11 +7,12 @@ import { Bitwarden, describeVaultError } from '@core/bitwarden';
 import { Icon } from '@shared/icon';
 import { KEEP_UNLOCKED_OPTIONS } from '@shared/keep-unlocked';
 import { Select } from '@shared/select';
+import { Translate } from '@shared/translate';
 
 /** The state of the Bitwarden vault, and how long it stays unlocked. */
 @Component({
   selector: 'app-bitwarden-settings',
-  imports: [Icon, Select],
+  imports: [Translate, Icon, Select],
   templateUrl: './bitwarden-settings.html',
   styleUrl: './settings-rows.css',
   styles: `

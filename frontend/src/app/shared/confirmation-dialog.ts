@@ -24,7 +24,7 @@ import { Icon } from './icon';
           </div>
         </div>
         <footer>
-          <button type="button" class="btn btn-ghost" (click)="confirmation.answer(false)">
+          <button i18n type="button" class="btn btn-ghost" (click)="confirmation.answer(false)">
             Cancel
           </button>
           <button

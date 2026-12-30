@@ -21,6 +21,8 @@ import { applyEnvironmentAuthentication } from '@shared/environment-authenticati
 import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { VariableInput } from '@shared/variable-input';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 type SettingsTab = 'overview' | 'variables' | 'headers' | 'authentication';
 
@@ -37,6 +39,7 @@ interface VariableRow {
 @Component({
   selector: 'app-collection-settings',
   imports: [
+    Translate,
     AuthEditor,
     ColorPicker,
     DocumentationEditor,
@@ -111,6 +114,24 @@ export class CollectionSettings {
     };
   });
 
+  protected readonly variablesHint = computed(() =>
+    this.isFolder()
+      ? translate(
+          'Default values for every request of the folder. An environment variable with the same name takes precedence.',
+        )
+      : translate(
+          'Default values for every request of the collection. An environment variable with the same name takes precedence.',
+        ),
+  );
+  protected readonly headersHint = computed(() =>
+    this.isFolder()
+      ? translate(
+          'Default headers for every request of the folder. A header of the same name on a request overrides them.',
+        )
+      : translate(
+          'Default headers for every request of the collection. A header of the same name on a request overrides them.',
+        ),
+  );
   protected readonly isDirty = computed(() => JSON.stringify(this.draft()) !== this.snapshot());
 
   /** The authentication in effect: its own, or the one a folder inherits. */
@@ -216,7 +237,11 @@ export class CollectionSettings {
       return;
     }
     if (draft.Name === '') {
-      this.errorMessage.set(`A ${this.isFolder() ? 'folder' : 'collection'} needs a name.`);
+      this.errorMessage.set(
+        this.isFolder()
+          ? translate('A folder needs a name.')
+          : translate('A collection needs a name.'),
+      );
       return;
     }
 
@@ -227,7 +252,7 @@ export class CollectionSettings {
       await CollectionsService.UpdateCollection(rootPath, this.collectionPath(), draft);
       this.snapshot.set(JSON.stringify(this.draft()));
       this.savedRevision.update((revision) => revision + 1);
-      this.statusMessage.set('Saved');
+      this.statusMessage.set(translate('Saved'));
       notifyCollectionsChanged();
     } catch (error) {
       this.errorMessage.set(error instanceof Error ? error.message : String(error));

@@ -131,6 +131,33 @@ configuration, not in duplicated constants. Keep functions short enough that
 the name of the function and the names of its locals explain the code without
 extra comments.
 
+## Texts and translations
+
+The interface is written in English in the code and translated into French,
+Spanish, Chinese, Arabic and Russian. The English text is the key of its
+translations, in `frontend/src/translations/<language>.json`.
+
+- In a template, plain text and attributes take the `i18n` attribute:
+  `<h1 i18n>History</h1>`, `<button i18n-title title="Close">`. Mark the whole
+  sentence, tags included, rather than its pieces.
+- In a binding, use the `translate` pipe:
+  `{{ isSaving() ? ('Saving…' | translate) : ('Save' | translate) }}`.
+- In TypeScript, call `translate('Edit {name}', { name })`. It only takes
+  literals. Never build a sentence by joining translated words.
+- A text that depends on a count is a plural, in both places:
+  `{count, plural, =1 {One file} other {{count} files}}`.
+- Errors of the backend stay in English, since agents, scripts and logs read
+  them. Those a user meets often are translated in `core/backend-texts.ts`.
+
+`npm run translations` adds the new texts to every catalogue, empty, and drops
+those no longer used. An empty text shows in English. With `-- --check`, as in
+continuous integration, it fails until every text is translated with the same
+placeholders and the plural forms of the language.
+
+Arabic reads from right to left: in styles, use `margin-inline-start` or
+`inset-inline-end` rather than `left` and `right`. The title bar keeps physical
+sides, because the buttons of the window do not move.
+
 ## Error handling
 
 - Go: wrap errors with context and `%w`, return typed failures from

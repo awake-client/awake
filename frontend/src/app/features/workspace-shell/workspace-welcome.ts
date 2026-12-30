@@ -9,11 +9,13 @@ import { WorkspaceStore } from '@core/workspace-store';
 import { requestEntryCreation } from '@core/collection-events';
 import { ColorPicker } from '@shared/color-picker';
 import { Icon } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 /** Workspace overview shown in the editor area until a request is selected. */
 @Component({
   selector: 'app-workspace-welcome',
-  imports: [RouterLink, Icon, ColorPicker],
+  imports: [Translate, RouterLink, Icon, ColorPicker],
   templateUrl: './workspace-welcome.html',
   styleUrl: './workspace-welcome.css',
 })
@@ -22,7 +24,7 @@ export class WorkspaceWelcome {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly workspaceName = computed(
-    () => this.workspaceStore.workspace()?.configuration.Name ?? 'Workspace',
+    () => this.workspaceStore.workspace()?.configuration.Name ?? translate('Workspace'),
   );
   protected readonly rootPath = computed(() => this.workspaceStore.rootPath() ?? '');
 

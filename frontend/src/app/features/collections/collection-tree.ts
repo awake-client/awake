@@ -35,6 +35,12 @@ import { Shortcuts } from '@core/shortcuts';
 import { TabsStore } from '@core/tabs-store';
 import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
+import { isRightToLeft } from '@core/language';
+
+/** Width kept for the menu of a row. */
+const ROW_MENU_WIDTH = 190;
 
 const ROW_HEIGHT = 28;
 
@@ -78,7 +84,7 @@ interface TreeRow {
  */
 @Component({
   selector: 'app-collection-tree',
-  imports: [ScrollingModule, EmptyState, Icon],
+  imports: [Translate, ScrollingModule, EmptyState, Icon],
   templateUrl: './collection-tree.html',
   styleUrl: './collection-tree.css',
 })
@@ -401,9 +407,17 @@ export class CollectionTree {
     const target = event.currentTarget as HTMLElement | null;
     if (event.type === 'click' && target) {
       const rect = target.getBoundingClientRect();
-      this.rowMenu.set({ row, top: rect.bottom + 4, left: rect.right - 190 });
+      this.rowMenu.set({
+        row,
+        top: rect.bottom + 4,
+        left: isRightToLeft() ? rect.left : rect.right - ROW_MENU_WIDTH,
+      });
     } else {
-      this.rowMenu.set({ row, top: event.clientY, left: event.clientX });
+      this.rowMenu.set({
+        row,
+        top: event.clientY,
+        left: Math.min(event.clientX, window.innerWidth - ROW_MENU_WIDTH),
+      });
     }
   }
 
@@ -471,12 +485,12 @@ export class CollectionTree {
     }
 
     const name = await this.prompt.ask({
-      title: `Rename the collection “${row.entry.Name}”`,
-      message: 'The name shown in the tree and the collection settings.',
-      label: 'Collection name',
+      title: translate('Rename the collection “{name}”', { name: row.entry.Name }),
+      message: translate('The name shown in the tree and the collection settings.'),
+      label: translate('Collection name'),
       icon: 'box',
       value: row.entry.Name,
-      confirmLabel: 'Rename',
+      confirmLabel: translate('Rename'),
     });
     if (!name || name === row.entry.Name) {
       return;
@@ -547,7 +561,7 @@ export class CollectionTree {
 
       await CollectionsService.CreateRequest(workspaceRoot, copyPath, {
         ...request,
-        Name: `${request.Name} copy`,
+        Name: translate('{name} copy', { name: request.Name }),
       });
       notifyCollectionsChanged({ created: copyPath, kind: 'request' });
       this.requestSelected.emit(copyPath);
@@ -572,15 +586,31 @@ export class CollectionTree {
     }
 
     const kind = this.isRequest(row) ? 'request' : row.depth === 0 ? 'collection' : 'folder';
+    const values = { name: row.entry.Name };
+    const titles = {
+      request: translate('Delete the request “{name}”?', values),
+      collection: translate('Delete the collection “{name}”?', values),
+      folder: translate('Delete the folder “{name}”?', values),
+    };
+    const confirmLabels = {
+      request: translate('Delete request'),
+      collection: translate('Delete collection'),
+      folder: translate('Delete folder'),
+    };
+    const path = { path: row.entry.Path };
+    const message =
+      kind === 'request'
+        ? translate('{path} will be removed from disk.', path)
+        : this.isPrivate(row)
+          ? translate('{path} and everything inside it will be removed from disk.', path)
+          : translate(
+              '{path} and everything inside it will be removed from disk. Committed files can still be restored with git.',
+              path,
+            );
     const confirmed = await this.confirmation.ask({
-      title: `Delete the ${kind} “${row.entry.Name}”?`,
-      message:
-        kind === 'request'
-          ? `${row.entry.Path} will be removed from disk.`
-          : `${row.entry.Path} and everything inside it will be removed from disk.${
-              this.isPrivate(row) ? '' : ' Committed files can still be restored with git.'
-            }`,
-      confirmLabel: `Delete ${kind}`,
+      title: titles[kind],
+      message,
+      confirmLabel: confirmLabels[kind],
       danger: true,
     });
     if (!confirmed) {
@@ -1017,7 +1047,7 @@ function privateSectionRow(): TreeRow {
   return {
     entry: {
       Path: PRIVATE_SECTION_PATH,
-      Name: 'Private',
+      Name: translate('Private'),
       Kind: Kind.KindCollection,
       Method: '',
       HasChildren: false,
@@ -1032,13 +1062,13 @@ function privateSectionRow(): TreeRow {
 function describeMoveError(error: unknown): string {
   const message = describeError(error);
   if (message.includes('already exists')) {
-    return 'An entry with the same file name already exists there.';
+    return translate('An entry with the same file name already exists there.');
   }
   if (message.includes('into itself')) {
-    return 'A folder cannot move into itself.';
+    return translate('A folder cannot move into itself.');
   }
   if (message.includes('reserved')) {
-    return 'A folder named "environments" cannot sit at the root of a collection.';
+    return translate('A folder named "environments" cannot sit at the root of a collection.');
   }
   return message;
 }

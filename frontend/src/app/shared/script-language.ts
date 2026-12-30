@@ -13,6 +13,7 @@ import { Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import { EditorState, Extension, Prec } from '@codemirror/state';
 import { EditorView, hoverTooltip, keymap } from '@codemirror/view';
 import type { SyntaxNode, Tree } from '@lezer/common';
+import { translate } from '@core/translations';
 
 /** When a script runs, which decides the globals it can use. */
 export type ScriptKind = 'pre-request' | 'post-response';
@@ -47,106 +48,141 @@ const requestEntry = (editable: boolean): ApiEntry => ({
   type: 'variable',
   detail: 'Request',
   documentation: editable
-    ? 'The request about to be sent. Changes to it are applied before sending.'
-    : 'The request that was sent, as a read-only copy.',
+    ? translate('The request about to be sent. Changes to it are applied before sending.')
+    : translate('The request that was sent, as a read-only copy.'),
   members: {
-    method: { type: 'property', detail: 'string', documentation: 'HTTP method, such as GET.' },
+    method: {
+      type: 'property',
+      detail: 'string',
+      documentation: translate('HTTP method, such as GET.'),
+    },
     url: {
       type: 'property',
       detail: 'string',
-      documentation: 'URL, before variable interpolation.',
+      documentation: translate('URL, before variable interpolation.'),
     },
     headers: {
       type: 'property',
       detail: 'Record<string, string>',
-      documentation: 'Enabled headers by name. Delete a key to drop the header.',
+      documentation: translate('Enabled headers by name. Delete a key to drop the header.'),
     },
     query: {
       type: 'property',
       detail: 'Record<string, string>',
-      documentation: 'Enabled query parameters by name.',
+      documentation: translate('Enabled query parameters by name.'),
     },
-    body: { type: 'property', detail: 'string', documentation: 'Raw body content.' },
+    body: { type: 'property', detail: 'string', documentation: translate('Raw body content.') },
   },
 });
 
 const responseEntry: ApiEntry = {
   type: 'variable',
   detail: 'Response',
-  documentation: 'The response received. The body holds the first 256 KiB.',
+  documentation: translate('The response received. The body holds the first 256 KiB.'),
   members: {
-    status: { type: 'property', detail: 'number', documentation: 'Status code, such as 200.' },
+    status: {
+      type: 'property',
+      detail: 'number',
+      documentation: translate('Status code, such as 200.'),
+    },
     statusText: {
       type: 'property',
       detail: 'string',
-      documentation: 'Status line, such as "200 OK".',
+      documentation: translate('Status line, such as "200 OK".'),
     },
     headers: {
       type: 'property',
       detail: 'Record<string, string>',
-      documentation: 'Response headers by canonical name; repeated values are joined with ", ".',
+      documentation: translate(
+        'Response headers by canonical name; repeated values are joined with ", ".',
+      ),
     },
     body: {
       type: 'property',
       detail: 'string',
-      documentation: 'Body preview, base64 encoded when encoding is "base64".',
+      documentation: translate('Body preview, base64 encoded when encoding is "base64".'),
     },
     encoding: { type: 'property', detail: 'string', documentation: '"utf-8" or "base64".' },
-    duration: { type: 'property', detail: 'number', documentation: 'Duration in milliseconds.' },
+    duration: {
+      type: 'property',
+      detail: 'number',
+      documentation: translate('Duration in milliseconds.'),
+    },
     cookies: {
       type: 'property',
       detail: 'Record<string, string>',
-      documentation: 'Cookies set by the response, by name, parsed from every Set-Cookie header.',
+      documentation: translate(
+        'Cookies set by the response, by name, parsed from every Set-Cookie header.',
+      ),
     },
     cookieHeader: {
       type: 'property',
       detail: 'string',
-      documentation:
+      documentation: translate(
         'The cookies set by the response as "name=value; other=value", ready for a Cookie request header.',
+      ),
     },
     json: {
       type: 'method',
       detail: '(): any',
-      documentation: 'Parses the body as JSON. Throws when the body is not valid JSON.',
+      documentation: translate('Parses the body as JSON. Throws when the body is not valid JSON.'),
     },
   },
 };
 
-const environmentMembers = (subject: string): Record<string, ApiEntry> => ({
+const environmentMembers = (subject: 'selected' | 'named'): Record<string, ApiEntry> => ({
   get: {
     type: 'method',
     detail: '(name: string): string | null',
-    documentation: `Reads a variable of ${subject}.`,
+    documentation:
+      subject === 'selected'
+        ? translate('Reads a variable of the selected environment.')
+        : translate('Reads a variable of this environment.'),
   },
   set: {
     type: 'method',
     detail: '(name: string, value: any): void',
-    documentation: `Saves a variable in ${subject}, in its local overrides, which git ignores. A declared secret is saved in the keychain. Non-string values are stored as JSON.`,
+    documentation:
+      subject === 'selected'
+        ? translate(
+            'Saves a variable in the selected environment, in its local overrides, which git ignores. A declared secret is saved in the keychain. Non-string values are stored as JSON.',
+          )
+        : translate(
+            'Saves a variable in this environment, in its local overrides, which git ignores. A declared secret is saved in the keychain. Non-string values are stored as JSON.',
+          ),
   },
   unset: {
     type: 'method',
     detail: '(name: string): void',
-    documentation: `Removes a variable from the local overrides of ${subject}, or a secret from the keychain.`,
+    documentation:
+      subject === 'selected'
+        ? translate(
+            'Removes a variable from the local overrides of the selected environment, or a secret from the keychain.',
+          )
+        : translate(
+            'Removes a variable from the local overrides of this environment, or a secret from the keychain.',
+          ),
   },
 });
 
 const namedEnvironmentEntry: ApiEntry = {
   type: 'variable',
   detail: 'NamedEnvironment',
-  documentation:
+  documentation: translate(
     'An environment opened by name. Its changes are saved but do not affect the running request.',
+  ),
   members: {
     name: {
       type: 'property',
       detail: 'string',
-      documentation: 'Display name of the environment, such as "Production".',
+      documentation: translate('Display name of the environment, such as "Production".'),
     },
     fileName: {
       type: 'property',
       detail: 'string',
-      documentation: 'File name of the environment, without the .yaml extension.',
+      documentation: translate('File name of the environment, without the .yaml extension.'),
     },
-    ...environmentMembers('this environment'),
+    ...environmentMembers('named'),
   },
 };
 
@@ -159,38 +195,41 @@ const logEntry = (documentation: string): ApiEntry => ({
 const consoleEntry: ApiEntry = {
   type: 'namespace',
   detail: 'Console',
-  documentation: 'Writes to the script logs shown with the response.',
+  documentation: translate('Writes to the script logs shown with the response.'),
   members: {
-    log: logEntry('Appends a line to the script logs.'),
-    info: logEntry('Appends a line to the script logs.'),
-    debug: logEntry('Appends a line to the script logs.'),
-    warn: logEntry('Appends a line prefixed with "warning:" to the script logs.'),
-    error: logEntry('Appends a line prefixed with "error:" to the script logs.'),
+    log: logEntry(translate('Appends a line to the script logs.')),
+    info: logEntry(translate('Appends a line to the script logs.')),
+    debug: logEntry(translate('Appends a line to the script logs.')),
+    warn: logEntry(translate('Appends a line prefixed with "warning:" to the script logs.')),
+    error: logEntry(translate('Appends a line prefixed with "error:" to the script logs.')),
   },
 };
 
 const awakeEntry = (kind: ScriptKind): ApiEntry => ({
   type: 'namespace',
   detail: 'Awake',
-  documentation: 'Helpers provided by Awake.',
+  documentation: translate('Helpers provided by Awake.'),
   members: {
     log: {
       type: 'method',
       detail: '(...values: any[]): void',
-      documentation: 'Appends a line to the script logs shown with the response.',
+      documentation: translate('Appends a line to the script logs shown with the response.'),
     },
     test: {
       type: 'method',
       detail: '(name: string, assertion: boolean | (() => boolean | void)): void',
-      documentation: 'Records an assertion. A function fails when it throws or returns false.',
+      documentation: translate(
+        'Records an assertion. A function fails when it throws or returns false.',
+      ),
     },
     ...(kind === 'pre-request'
       ? {
           runRequest: {
             type: 'method' as const,
             detail: '(path: string, options?: { timeout?: number }): Response',
-            documentation:
+            documentation: translate(
               'Runs another saved request before this one and returns its response. The path is relative to the workspace, such as collections/auth/login.yaml. The timeout, in milliseconds, bounds that request; the call stays out of the request history.',
+            ),
             returns: responseEntry,
           },
         }
@@ -198,53 +237,58 @@ const awakeEntry = (kind: ScriptKind): ApiEntry => ({
     getVariable: {
       type: 'method',
       detail: '(name: string): string | null',
-      documentation: 'Reads a resolved variable.',
+      documentation: translate('Reads a resolved variable.'),
     },
     setVariable: {
       type: 'method',
       detail: '(name: string, value: any): void',
-      documentation: 'Sets a variable for this execution only. Nothing is saved.',
+      documentation: translate('Sets a variable for this execution only. Nothing is saved.'),
     },
     environment: {
       type: 'namespace',
       detail: 'Environment',
-      documentation:
+      documentation: translate(
         'The selected environment. Values set here apply to this request and are saved for the next ones.',
-      members: environmentMembers('the selected environment'),
+      ),
+      members: environmentMembers('selected'),
     },
     collection: {
       type: 'namespace',
       detail: 'Collection',
-      documentation:
+      documentation: translate(
         'The collection of the request. Values set here are saved in its collection.yaml, shared with the team through git, or in collection.local.yaml when written through .local, which git ignores.',
+      ),
       members: {
         setVariable: {
           type: 'method',
           detail: '(name: string, value: any): void',
-          documentation:
+          documentation: translate(
             'Saves a variable in the collection of the request, committed to git with the collection. The collection must have been saved once in the interface.',
+          ),
         },
         unset: {
           type: 'method',
           detail: '(name: string): void',
-          documentation: 'Removes a variable from the collection of the request.',
+          documentation: translate('Removes a variable from the collection of the request.'),
         },
         local: {
           type: 'namespace',
           detail: 'LocalCollection',
-          documentation:
+          documentation: translate(
             'The local overrides of the collection, stored in the git ignored collection.local.yaml and kept on this machine.',
+          ),
           members: {
             setVariable: {
               type: 'method',
               detail: '(name: string, value: any): void',
-              documentation:
+              documentation: translate(
                 'Saves a variable in collection.local.yaml, which git ignores so the value stays on this machine. Good for session values such as cookies.',
+              ),
             },
             unset: {
               type: 'method',
               detail: '(name: string): void',
-              documentation: 'Removes a variable from collection.local.yaml.',
+              documentation: translate('Removes a variable from collection.local.yaml.'),
             },
           },
         },
@@ -253,13 +297,14 @@ const awakeEntry = (kind: ScriptKind): ApiEntry => ({
     environments: {
       type: 'namespace',
       detail: 'Environments',
-      documentation: 'Any environment visible to this request, opened by name.',
+      documentation: translate('Any environment visible to this request, opened by name.'),
       members: {
         get: {
           type: 'method',
           detail: '(name: string): NamedEnvironment',
-          documentation:
+          documentation: translate(
             'Opens an environment by file name or display name, such as "production" or "Production". Throws when no environment matches.',
+          ),
           returns: namedEnvironmentEntry,
         },
       },
@@ -270,7 +315,7 @@ const awakeEntry = (kind: ScriptKind): ApiEntry => ({
 const variablesEntry: ApiEntry = {
   type: 'variable',
   detail: 'Record<string, string>',
-  documentation: 'Every resolved variable by name. Writes apply to this execution only.',
+  documentation: translate('Every resolved variable by name. Writes apply to this execution only.'),
 };
 
 function globalsFor(kind: ScriptKind): Record<string, ApiEntry> {
@@ -476,7 +521,7 @@ function diagnose(
             from: reference.from,
             to: reference.to,
             severity: 'error',
-            message: 'response is only available in the post-response script.',
+            message: translate('response is only available in the post-response script.'),
           });
         }
       }
@@ -503,7 +548,7 @@ function syntaxError(state: EditorState, from: number, to: number): Diagnostic {
     from: start,
     to: end,
     severity: 'error',
-    message: `Syntax error on line ${line.number}.`,
+    message: translate('Syntax error on line {number}.', { number: line.number }),
   };
 }
 
@@ -533,8 +578,8 @@ function unknownMember(
     to: property.to,
     severity: 'warning',
     message:
-      `${segments.join('.')} has no member "${name}".` +
-      (suggestion ? ` Did you mean "${suggestion}"?` : ''),
+      translate('{owner} has no member "{name}".', { owner: segments.join('.'), name }) +
+      (suggestion ? ' ' + translate('Did you mean "{name}"?', { name: suggestion }) : ''),
   };
 }
 

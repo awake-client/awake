@@ -31,6 +31,8 @@ import { ColorPicker } from '@shared/color-picker';
 import { Icon, IconName } from '@shared/icon';
 import { Select, SelectOption } from '@shared/select';
 import { ParsedRequestInput, isCurlCommand, parseRequestInput } from './request-input';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 const COLLECTIONS_DIRECTORY = 'collections';
 /** Collections kept on this computer only; the workspace ignores it in git. */
@@ -52,10 +54,15 @@ interface RequestTypeOption {
 }
 
 const REQUEST_TYPES: RequestTypeOption[] = [
-  { type: 'http', label: 'HTTP', hint: 'REST call', icon: 'send' },
-  { type: 'sse', label: 'Events', hint: 'Server-sent', icon: 'layers' },
-  { type: 'websocket', label: 'WebSocket', hint: 'Live socket', icon: 'switch' },
-  { type: 'curl', label: 'From cURL', hint: 'Paste & go', icon: 'terminal' },
+  { type: 'http', label: 'HTTP', hint: translate('REST call'), icon: 'send' },
+  {
+    type: 'sse',
+    label: translate('Events'),
+    hint: translate('Server-sent'),
+    icon: 'layers',
+  },
+  { type: 'websocket', label: 'WebSocket', hint: translate('Live socket'), icon: 'switch' },
+  { type: 'curl', label: translate('From cURL'), hint: translate('Paste & go'), icon: 'terminal' },
 ];
 
 const KIND_ICONS: Record<CreationKind, IconName> = {
@@ -66,10 +73,10 @@ const KIND_ICONS: Record<CreationKind, IconName> = {
 };
 
 const NAME_PLACEHOLDERS: Record<CreationKind, string> = {
-  request: 'Get users',
-  folder: 'Invoices',
-  collection: 'Platform API',
-  environment: 'Staging',
+  request: translate('Get users'),
+  folder: translate('Invoices'),
+  collection: translate('Platform API'),
+  environment: translate('Staging'),
 };
 
 /** A directory that can receive the new entry. */
@@ -86,7 +93,7 @@ interface FolderOption {
  */
 @Component({
   selector: 'app-new-entry-dialog',
-  imports: [FormsModule, Icon, ColorPicker, Select],
+  imports: [Translate, FormsModule, Icon, ColorPicker, Select],
   templateUrl: './new-entry-dialog.html',
   styleUrl: './new-entry-dialog.css',
 })
@@ -121,8 +128,11 @@ export class NewEntryDialog {
   protected readonly environmentScope = signal('');
   private readonly collectionScopes = signal<FolderOption[]>([]);
   protected readonly scopeOptions = computed<SelectOption[]>(() => [
-    { value: '', label: 'Global — every collection' },
-    ...this.collectionScopes().map(({ path, label }) => ({ value: path, label: `${label} only` })),
+    { value: '', label: translate('Global — every collection') },
+    ...this.collectionScopes().map(({ path, label }) => ({
+      value: path,
+      label: translate('{name} only', { name: label }),
+    })),
   ]);
   protected readonly locationOptions = computed<SelectOption[]>(() =>
     this.folders().map(({ path, label }) => ({ value: path, label })),
@@ -136,13 +146,13 @@ export class NewEntryDialog {
   protected readonly title = computed(() => {
     switch (this.kind()) {
       case 'request':
-        return 'New request';
+        return translate('New request');
       case 'folder':
-        return 'New folder';
+        return translate('New folder');
       case 'environment':
-        return 'New environment';
+        return translate('New environment');
       default:
-        return 'New collection';
+        return translate('New collection');
     }
   });
 
@@ -160,26 +170,30 @@ export class NewEntryDialog {
       return null;
     }
     if (parsed.kind === 'curl') {
-      const parts = [`cURL command`, parsed.method];
+      const parts = [translate('cURL command'), parsed.method];
       if (parsed.headers.length > 0) {
-        parts.push(`${parsed.headers.length} header${parsed.headers.length > 1 ? 's' : ''}`);
+        parts.push(
+          translate('{count, plural, =1 {{count} header} other {{count} headers}}', {
+            count: parsed.headers.length,
+          }),
+        );
       }
       if (parsed.body) {
-        parts.push(`${parsed.body.Type} body`);
+        parts.push(translate('{type} body', { type: parsed.body.Type }));
       }
       if (parsed.authentication) {
-        parts.push('basic auth');
+        parts.push(translate('basic auth'));
       }
       if (parsed.protocol === Protocol.ProtocolSSE) {
-        parts.push('event stream');
+        parts.push(translate('event stream'));
       }
       return parts.join(' · ');
     }
     if (parsed.protocol === Protocol.ProtocolWebSocket) {
-      return 'WebSocket URL';
+      return translate('WebSocket URL');
     }
     if (parsed.kind === 'method-url') {
-      return `${parsed.method} request`;
+      return translate('{method} request', { method: parsed.method });
     }
     return null;
   });
@@ -332,16 +346,16 @@ export class NewEntryDialog {
       return;
     }
     if (name === '') {
-      this.errorMessage.set('Give it a name.');
+      this.errorMessage.set(translate('Give it a name.'));
       this.nameField()?.nativeElement.focus();
       return;
     }
     if (slug === '') {
-      this.errorMessage.set('The name needs at least one letter or digit.');
+      this.errorMessage.set(translate('The name needs at least one letter or digit.'));
       return;
     }
     if ((this.kind() === 'request' || this.kind() === 'folder') && this.location() === '') {
-      this.errorMessage.set('Create a collection first.');
+      this.errorMessage.set(translate('Create a collection first.'));
       return;
     }
 
@@ -388,7 +402,7 @@ export class NewEntryDialog {
         const scope = this.environmentScope();
         const existing = (await EnvironmentsService.List(rootPath, scope)) ?? [];
         if (existing.some((environment) => environment.FileName === slug)) {
-          throw new Error('An environment with this name already exists here.');
+          throw new Error(translate('An environment with this name already exists here.'));
         }
         const environment = {
           Name: name,
@@ -521,7 +535,7 @@ export class NewEntryDialog {
     };
 
     await visit('', '', 0);
-    await visit(PRIVATE_DIRECTORY, 'Private', 0);
+    await visit(PRIVATE_DIRECTORY, translate('Private'), 0);
     this.folders.set(folders);
   }
 
@@ -551,10 +565,10 @@ export class NewEntryDialog {
 function describeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   if (message.includes('already exists')) {
-    return 'Something with this name already exists here.';
+    return translate('Something with this name already exists here.');
   }
   if (message.includes('entry not found')) {
-    return 'The chosen location no longer exists.';
+    return translate('The chosen location no longer exists.');
   }
   return message;
 }

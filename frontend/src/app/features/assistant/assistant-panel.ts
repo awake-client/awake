@@ -11,11 +11,13 @@ import { Icon, IconName } from '@shared/icon';
 import { Select, SelectOption } from '@shared/select';
 import { AssistantChatStore } from './assistant-chat-store';
 import { McpSetup } from './mcp-setup';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 const SUGGESTIONS = [
-  'Rename the unclear requests in this workspace.',
-  'Extract localhost URLs into a development environment.',
-  'Review my collections and suggest useful environments.',
+  translate('Rename the unclear requests in this workspace.'),
+  translate('Extract localhost URLs into a development environment.'),
+  translate('Review my collections and suggest useful environments.'),
 ];
 
 const AGENT_ICONS: Record<string, IconName> = {
@@ -29,7 +31,7 @@ const AGENT_ICONS: Record<string, IconName> = {
  */
 @Component({
   selector: 'app-assistant-panel',
-  imports: [FormsModule, Icon, McpSetup, Select],
+  imports: [Translate, FormsModule, Icon, McpSetup, Select],
   templateUrl: './assistant-panel.html',
   styleUrl: './assistant-panel.css',
 })
@@ -49,7 +51,7 @@ export class AssistantPanel {
         ? [model, ...this.models()]
         : this.models();
     return [
-      { value: '', label: 'OpenCode default' },
+      { value: '', label: translate('OpenCode default') },
       ...models.map((name) => ({ value: name, label: name })),
     ];
   });

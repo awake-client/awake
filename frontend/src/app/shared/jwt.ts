@@ -1,3 +1,6 @@
+import { currentLanguage } from '@core/language';
+import { translate } from '@core/translations';
+
 /** A JSON Web Token split into its parts and decoded. */
 export interface DecodedJwt {
   /** The three encoded segments, as they appear in the token. */
@@ -19,21 +22,21 @@ export interface ClaimDescription {
 }
 
 const TIMESTAMP_CLAIMS: Record<string, string> = {
-  exp: 'Expires',
-  iat: 'Issued at',
-  nbf: 'Not before',
-  auth_time: 'Authenticated at',
+  exp: translate('Expires'),
+  iat: translate('Issued at'),
+  nbf: translate('Not before'),
+  auth_time: translate('Authenticated at'),
 };
 
 const TEXT_CLAIMS: Record<string, string> = {
-  iss: 'Issuer',
-  sub: 'Subject',
-  aud: 'Audience',
-  azp: 'Authorized party',
-  jti: 'Token ID',
-  scope: 'Scope',
-  scp: 'Scope',
-  client_id: 'Client ID',
+  iss: translate('Issuer'),
+  sub: translate('Subject'),
+  aud: translate('Audience'),
+  azp: translate('Authorized party'),
+  jti: translate('Token ID'),
+  scope: translate('Scope'),
+  scp: translate('Scope'),
+  client_id: translate('Client ID'),
 };
 
 /**
@@ -44,25 +47,28 @@ const TEXT_CLAIMS: Record<string, string> = {
 export function decodeJwt(token: string): JwtDecoding {
   const compact = token.trim().replace(/^bearer\s+/i, '');
   if (compact === '') {
-    return { ok: false, error: 'Paste a token to decode it.' };
+    return { ok: false, error: translate('Paste a token to decode it.') };
   }
 
   const segments = compact.split('.');
   if (segments.length === 5) {
-    return { ok: false, error: 'This is an encrypted token (JWE); its content cannot be read.' };
+    return {
+      ok: false,
+      error: translate('This is an encrypted token (JWE); its content cannot be read.'),
+    };
   }
   if (segments.length !== 3) {
-    return { ok: false, error: 'Not a JWT: expected three segments separated by dots.' };
+    return { ok: false, error: translate('Not a JWT: expected three segments separated by dots.') };
   }
 
   const [header, payload, signature] = segments;
   const decodedHeader = decodeSegment(header);
   if (!decodedHeader) {
-    return { ok: false, error: 'The header is not valid base64url-encoded JSON.' };
+    return { ok: false, error: translate('The header is not valid base64url-encoded JSON.') };
   }
   const decodedPayload = decodeSegment(payload);
   if (!decodedPayload) {
-    return { ok: false, error: 'The payload is not valid base64url-encoded JSON.' };
+    return { ok: false, error: translate('The payload is not valid base64url-encoded JSON.') };
   }
 
   return {
@@ -84,7 +90,7 @@ export function describeClaims(payload: Record<string, unknown>): ClaimDescripti
         name,
         label: TIMESTAMP_CLAIMS[name],
         value: String(value),
-        detail: new Date(value * 1000).toLocaleString(),
+        detail: new Date(value * 1000).toLocaleString(currentLanguage()),
       });
     } else if (name in TEXT_CLAIMS) {
       claims.push({

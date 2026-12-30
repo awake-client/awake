@@ -2,8 +2,8 @@
   <div class="rows">
     <label class="row">
       <span class="row-text">
-        <span class="row-label">Timeout</span>
-        <span class="row-hint">How long to wait for a response before giving up.</span>
+        <span i18n class="row-label">Timeout</span>
+        <span i18n class="row-hint">How long to wait for a response before giving up.</span>
       </span>
       <span class="timeout">
         <input
@@ -17,7 +17,7 @@
           (change)="setTimeoutSeconds($event)"
           aria-describedby="settings-timeout-unit"
         />
-        <span id="settings-timeout-unit" class="unit">seconds</span>
+        <span i18n id="settings-timeout-unit" class="unit">seconds</span>
       </span>
     </label>
 
@@ -29,15 +29,17 @@
       (click)="setVerifyCertificates(!current.VerifyCertificates)"
     >
       <span class="row-text">
-        <span class="row-label">Verify TLS certificates</span>
+        <span i18n class="row-label">Verify TLS certificates</span>
         @if (current.VerifyCertificates) {
-          <span class="row-hint">
+          <span i18n class="row-hint">
             Refuse servers whose certificate is self-signed, expired or for another name.
           </span>
         } @else {
           <span class="row-hint warning">
             <app-icon name="alert" [size]="12" />
-            Any certificate is accepted. Keep this for local and test servers.
+            <ng-container i18n
+              >Any certificate is accepted. Keep this for local and test servers.</ng-container
+            >
           </span>
         }
       </span>
@@ -47,7 +49,7 @@
     </button>
   </div>
 } @else if (!errorMessage()) {
-  <p class="row-hint">Loading…</p>
+  <p i18n class="row-hint">Loading…</p>
 }
 @if (errorMessage(); as message) {
   <p class="error" role="alert">{{ message }}</p>

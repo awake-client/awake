@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { Icon } from './icon';
 import { VariableInput } from './variable-input';
+import { Translate } from './translate';
 
 /**
  * True when the text holds a variable reference, complete (`{{password}}`) or
@@ -18,7 +19,7 @@ export function referencesVariables(value: string): boolean {
  */
 @Component({
   selector: 'app-secret-input',
-  imports: [Icon, VariableInput],
+  imports: [Translate, Icon, VariableInput],
   template: `
     <app-variable-input
       class="field"
@@ -32,8 +33,10 @@ export function referencesVariables(value: string): boolean {
       <button
         type="button"
         class="reveal"
-        [title]="visible() ? 'Hide' : 'Show'"
-        [attr.aria-label]="visible() ? 'Hide the value' : 'Show the value'"
+        [title]="visible() ? ('Hide' | translate) : ('Show' | translate)"
+        [attr.aria-label]="
+          visible() ? ('Hide the value' | translate) : ('Show the value' | translate)
+        "
         [attr.aria-pressed]="visible()"
         (click)="toggle()"
       >
@@ -54,7 +57,7 @@ export function referencesVariables(value: string): boolean {
     .reveal {
       position: absolute;
       top: 50%;
-      right: 4px;
+      inset-inline-end: 4px;
       display: inline-flex;
       align-items: center;
       justify-content: center;

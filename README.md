@@ -28,6 +28,8 @@ through git instead of a cloud account.
   [docs/plugins.md](docs/plugins.md).
 - **Built to stay fast** — virtualized tree, SQLite index, search, command
   palette, request history, light and dark themes.
+- **In your language** — English, French, Spanish, Simplified Chinese, Arabic
+  and Russian.
 
 ## Install
 

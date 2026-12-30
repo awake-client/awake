@@ -7,6 +7,7 @@ import { CommandItem } from '@bindings/github.com/awake-client/awake/src/feature
 import * as PluginsService from '@bindings/github.com/awake-client/awake/src/features/plugins/service';
 import { PluginContributions } from '@core/plugin-contributions';
 import { WorkspaceStore } from '@core/workspace-store';
+import { translate } from '@core/translations';
 
 const RESULT_LIMIT = 500;
 const VISIBLE_RESULT_LIMIT = 50;
@@ -152,7 +153,9 @@ export class CommandPalette {
     this.commandOutput.set(null);
     try {
       const logs = await PluginsService.RunCommand(workspaceRoot, command.pluginId, command.id);
-      this.commandOutput.set(logs && logs.length > 0 ? logs : [`${command.title}: done.`]);
+      this.commandOutput.set(
+        logs && logs.length > 0 ? logs : [translate('{name}: done.', { name: command.title })],
+      );
     } catch (error) {
       this.errorMessage.set(describeError(error));
     } finally {

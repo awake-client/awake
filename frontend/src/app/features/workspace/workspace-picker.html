@@ -1,12 +1,12 @@
 <section class="workspace-picker">
   <header>
-    <h1>Open a workspace</h1>
-    <p class="hint">Point to a directory containing a workspace, or create a new one.</p>
+    <h1 i18n>Open a workspace</h1>
+    <p i18n class="hint">Point to a directory containing a workspace, or create a new one.</p>
   </header>
 
   @if (recent().length > 0) {
     <div class="field">
-      <span class="field-label" id="recent-label">Recent</span>
+      <span i18n class="field-label" id="recent-label">Recent</span>
       <ul class="recent" aria-labelledby="recent-label">
         @for (workspace of recent(); track workspace.rootPath) {
           <li class="recent-item">
@@ -24,7 +24,7 @@
                 <span class="recent-name">
                   {{ workspace.name }}
                   @if (busyPath() === workspace.rootPath) {
-                    <span class="busy">opening…</span>
+                    <span i18n class="busy">opening…</span>
                   }
                 </span>
                 <span class="recent-path">{{ workspace.rootPath }}</span>
@@ -33,8 +33,10 @@
             <button
               type="button"
               class="recent-forget"
-              [title]="'Remove ' + workspace.name + ' from recent workspaces'"
-              [attr.aria-label]="'Remove ' + workspace.name + ' from recent workspaces'"
+              [title]="'Remove {name} from recent workspaces' | translate: { name: workspace.name }"
+              [attr.aria-label]="
+                'Remove {name} from recent workspaces' | translate: { name: workspace.name }
+              "
               (click)="forgetRecent(workspace)"
             >
               <app-icon name="close" [size]="13" />
@@ -46,7 +48,7 @@
   }
 
   <div class="field">
-    <label class="field-label" for="workspace-path">Directory</label>
+    <label i18n class="field-label" for="workspace-path">Directory</label>
     <div class="path-field">
       <input
         id="workspace-path"
@@ -60,32 +62,35 @@
       />
       <button type="button" class="browse-button" [disabled]="isBusy()" (click)="browseWorkspace()">
         <app-icon name="folder-open" [size]="15" />
-        Browse…
+        <ng-container i18n>Browse…</ng-container>
       </button>
     </div>
   </div>
 
   <div class="actions">
-    <button type="button" (click)="openWorkspace()" [disabled]="isBusy()">Open workspace</button>
+    <button i18n type="button" (click)="openWorkspace()" [disabled]="isBusy()">
+      Open workspace
+    </button>
   </div>
 
   <hr />
 
-  <h2>Create a workspace</h2>
+  <h2 i18n>Create a workspace</h2>
 
   <label class="field">
-    <span class="field-label">Name</span>
+    <span i18n class="field-label">Name</span>
     <input
       type="text"
       [ngModel]="workspaceName()"
       (ngModelChange)="workspaceName.set($event)"
+      i18n-placeholder
       placeholder="Platform API"
       autocomplete="off"
     />
   </label>
 
   <div class="field">
-    <label class="field-label" for="create-path">Location</label>
+    <label i18n class="field-label" for="create-path">Location</label>
     <div class="path-field">
       <input
         id="create-path"
@@ -103,25 +108,25 @@
         (click)="browseCreateLocation()"
       >
         <app-icon name="folder-open" [size]="15" />
-        Browse…
+        <ng-container i18n>Browse…</ng-container>
       </button>
     </div>
-    <span class="field-hint">
+    <span i18n class="field-hint">
       The workspace files are written in this directory. Create an empty folder from the dialog if
       needed.
     </span>
   </div>
 
   <label class="field">
-    <span class="field-label">Mode</span>
+    <span i18n class="field-label">Mode</span>
     <select [value]="mode()" (change)="selectMode($event)">
-      <option value="team">Team</option>
-      <option value="personal">Personal</option>
+      <option i18n value="team">Team</option>
+      <option i18n value="personal">Personal</option>
     </select>
   </label>
 
   <div class="actions">
-    <button type="button" (click)="createWorkspace()" [disabled]="isBusy()">
+    <button i18n type="button" (click)="createWorkspace()" [disabled]="isBusy()">
       Create workspace
     </button>
   </div>
@@ -132,14 +137,14 @@
 
   <footer class="app-footer">
     <span class="version">Awake {{ versionLabel() }}</span>
-    <a class="link-button" routerLink="/setup">Guided setup</a>
+    <a i18n class="link-button" routerLink="/setup">Guided setup</a>
     <button
       type="button"
       class="link-button"
       [class.update-hint]="updates.hint() !== null"
       (click)="showUpdates()"
     >
-      {{ updates.hint() ?? 'Check for updates' }}
+      {{ updates.hint() ?? ('Check for updates' | translate) }}
     </button>
   </footer>
 </section>

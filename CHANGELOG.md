@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A request can be copied as a `fetch` call for the console of a browser, or as
   a Node.js script, in addition to cURL. Placeholders can take the place of the
   tokens and credentials, to share the copy.
+- The interface is available in French, Spanish, Simplified Chinese, Arabic and
+  Russian, besides English. It follows the language of the computer; Settings ›
+  Appearance and the first launch let you choose another one. Arabic is laid out
+  from right to left, and dates follow the language.
 
 ### Changed
 
@@ -41,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Collections, requests and environments can be named in any alphabet. Names
+  without a Latin letter or a digit were refused.
 - The macOS icon follows the system grid, so macOS 26 no longer shrinks it onto
   a gray tile.
 - On macOS 15 and later, a right click on the title bar no longer opens the

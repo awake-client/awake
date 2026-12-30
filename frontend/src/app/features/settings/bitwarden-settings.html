@@ -3,40 +3,43 @@
     <div class="row">
       <span class="row-text">
         @if (!current.Installed) {
-          <span class="row-label">Not installed</span>
-          <span class="row-hint">
+          <span i18n class="row-label">Not installed</span>
+          <span i18n class="row-hint">
             Install the Bitwarden command line client, <code>bw</code>, then run
             <code>bw login</code> in a terminal to read secrets from your vault.
           </span>
         } @else if (current.Unlocked) {
-          <span class="row-label">Unlocked</span>
-          <span class="row-hint">Requests read their secrets without asking.</span>
+          <span i18n class="row-label">Unlocked</span>
+          <span i18n class="row-hint">Requests read their secrets without asking.</span>
         } @else {
-          <span class="row-label">Locked</span>
-          <span class="row-hint">Awake asks to unlock it when a request needs it.</span>
+          <span i18n class="row-label">Locked</span>
+          <span i18n class="row-hint">Awake asks to unlock it when a request needs it.</span>
         }
       </span>
       @if (current.Unlocked) {
-        <button type="button" class="btn" (click)="lock()">Lock now</button>
+        <button i18n type="button" class="btn" (click)="lock()">Lock now</button>
       }
     </div>
 
     @if (current.Installed) {
       <div class="row">
         <span class="row-text">
-          <span class="row-label">Ask to unlock</span>
+          <span i18n class="row-label">Ask to unlock</span>
           @if (current.KeepUnlocked === keepAfterRestart) {
             <span class="row-hint warning">
               <app-icon name="alert" [size]="12" />
-              The session is stored in the keychain of this computer. On Windows, any program you
-              run can read it.
+              <ng-container i18n
+                >The session is stored in the keychain of this computer. On Windows, any program you
+                run can read it.</ng-container
+              >
             </span>
           } @else {
-            <span class="row-hint">How often to ask for Touch ID or the master password.</span>
+            <span i18n class="row-hint">How often to ask for Touch ID or the master password.</span>
           }
         </span>
         <app-select
           class="choice"
+          i18n-ariaLabel
           ariaLabel="Ask to unlock"
           [options]="keepOptions"
           [value]="current.KeepUnlocked"
@@ -46,11 +49,11 @@
 
       <div class="row">
         <span class="row-text">
-          <span class="row-label">Synchronize</span>
-          <span class="row-hint">Download the items added or changed on other devices.</span>
+          <span i18n class="row-label">Synchronize</span>
+          <span i18n class="row-hint">Download the items added or changed on other devices.</span>
         </span>
         <button type="button" class="btn" [disabled]="isSynchronizing()" (click)="synchronize()">
-          {{ isSynchronizing() ? 'Synchronizing…' : 'Synchronize' }}
+          {{ isSynchronizing() ? ('Synchronizing…' | translate) : ('Synchronize' | translate) }}
         </button>
       </div>
     }

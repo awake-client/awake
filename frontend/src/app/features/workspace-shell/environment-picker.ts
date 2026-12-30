@@ -16,6 +16,8 @@ import {
   type EnvironmentChoice,
   type EnvironmentSort,
 } from './environment-choice';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 /**
  * Environment picker of the title bar. A custom menu rather than a native
@@ -24,7 +26,7 @@ import {
  */
 @Component({
   selector: 'app-environment-picker',
-  imports: [Icon],
+  imports: [Translate, Icon],
   host: {
     '(document:click)': 'handleOutsideClick($event)',
   },
@@ -37,6 +39,7 @@ import {
       [attr.data-color]="selectedColor() || null"
       aria-haspopup="listbox"
       [attr.aria-expanded]="isOpen()"
+      i18n-title
       title="Active environment"
       (click)="toggle()"
       (keydown)="handleKeydown($event)"
@@ -53,7 +56,9 @@ import {
             <input
               #searchInput
               type="search"
+              i18n-placeholder
               placeholder="Search environments"
+              i18n-aria-label
               aria-label="Search environments"
               autocomplete="off"
               spellcheck="false"
@@ -64,9 +69,13 @@ import {
           <button
             type="button"
             class="sort"
-            [title]="sort() === 'ascending' ? 'Sort Z to A' : 'Sort A to Z'"
+            [title]="
+              sort() === 'ascending' ? ('Sort Z to A' | translate) : ('Sort A to Z' | translate)
+            "
             [attr.aria-label]="
-              sort() === 'ascending' ? 'Sort environments Z to A' : 'Sort environments A to Z'
+              sort() === 'ascending'
+                ? ('Sort environments Z to A' | translate)
+                : ('Sort environments A to Z' | translate)
             "
             (click)="toggleSort()"
           >
@@ -77,7 +86,7 @@ import {
           </button>
         </div>
 
-        <div class="options" role="listbox" aria-label="Environments">
+        <div class="options" role="listbox" i18n-aria-label aria-label="Environments">
           @for (option of options(); track option.FileName; let index = $index) {
             <div
               class="option-row"
@@ -99,12 +108,12 @@ import {
                 <span class="option-dot" [attr.data-color]="option.Color || null"></span>
                 <span class="option-name">{{ option.Name }}</span>
                 @if (option.Private) {
-                  <span class="badge">private</span>
+                  <span i18n class="badge">private</span>
                 } @else if (option.HasLocalOverrides) {
-                  <span class="badge">local</span>
+                  <span i18n class="badge">local</span>
                 }
                 @if (option.CollectionOnly) {
-                  <span class="badge">collection</span>
+                  <span i18n class="badge">collection</span>
                 }
               </button>
               @if (option.FileName) {
@@ -112,8 +121,16 @@ import {
                   type="button"
                   class="pin"
                   [class.pinned]="isPinned(option.FileName)"
-                  [title]="(isPinned(option.FileName) ? 'Unpin ' : 'Pin ') + option.Name"
-                  [attr.aria-label]="(isPinned(option.FileName) ? 'Unpin ' : 'Pin ') + option.Name"
+                  [title]="
+                    isPinned(option.FileName)
+                      ? ('Unpin {name}' | translate: { name: option.Name })
+                      : ('Pin {name}' | translate: { name: option.Name })
+                  "
+                  [attr.aria-label]="
+                    isPinned(option.FileName)
+                      ? ('Unpin {name}' | translate: { name: option.Name })
+                      : ('Pin {name}' | translate: { name: option.Name })
+                  "
                   [attr.aria-pressed]="isPinned(option.FileName)"
                   (click)="togglePin(option.FileName)"
                 >
@@ -122,8 +139,8 @@ import {
                 <button
                   type="button"
                   class="edit"
-                  [title]="'Edit ' + option.Name"
-                  [attr.aria-label]="'Edit ' + option.Name"
+                  [title]="'Edit {name}' | translate: { name: option.Name }"
+                  [attr.aria-label]="'Edit {name}' | translate: { name: option.Name }"
                   (click)="edit(option)"
                 >
                   <app-icon name="pencil" [size]="13" />
@@ -132,18 +149,18 @@ import {
             </div>
           }
           @if (options().length === 0) {
-            <p class="empty">No environment matches this search.</p>
+            <p i18n class="empty">No environment matches this search.</p>
           }
         </div>
 
         <hr />
         <button type="button" class="action" (click)="create()">
           <app-icon name="plus" [size]="14" />
-          New environment…
+          <ng-container i18n>New environment…</ng-container>
         </button>
         <button type="button" class="action" (click)="manage()">
           <app-icon name="settings" [size]="14" />
-          Manage environments
+          <ng-container i18n>Manage environments</ng-container>
         </button>
       </div>
     }
@@ -187,7 +204,7 @@ export class EnvironmentPicker {
   protected readonly selectedLabel = computed(
     () =>
       this.environments().find((environment) => environment.FileName === this.selected())?.Name ??
-      'No environment',
+      translate('No environment'),
   );
 
   protected toggle(): void {

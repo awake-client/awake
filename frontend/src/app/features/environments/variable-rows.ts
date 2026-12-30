@@ -1,5 +1,6 @@
 import { reservedVariable } from '@shared/environment-authentication';
 import { isSecretReference } from '@shared/secret-reference';
+import { translate } from '@core/translations';
 
 /** A variable of the editor, plain or secret. */
 export interface VariableRow {
@@ -155,7 +156,10 @@ export function looksLikeSecret(row: VariableRow): boolean {
  *
  * @throws Error when a name is missing or used twice, or a reference is wrong.
  */
-export function collectVariables(rows: VariableRow[], label = 'variable'): CollectedVariables {
+export function collectVariables(
+  rows: VariableRow[],
+  kind: 'variable' | 'local override' = 'variable',
+): CollectedVariables {
   const collected: CollectedVariables = {
     variables: {},
     secretNames: [],
@@ -167,12 +171,16 @@ export function collectVariables(rows: VariableRow[], label = 'variable'): Colle
     const name = row.name.trim();
     if (name === '') {
       if (row.isSecret && (row.value !== '' || row.reference !== '')) {
-        throw new Error('A secret needs a name.');
+        throw new Error(translate('A secret needs a name.'));
       }
       continue;
     }
     if (names.has(name)) {
-      throw new Error(`The ${label} ${name} is declared twice.`);
+      throw new Error(
+        kind === 'variable'
+          ? translate('The variable {name} is declared twice.', { name })
+          : translate('The local override {name} is declared twice.', { name }),
+      );
     }
     names.add(name);
 
@@ -184,7 +192,11 @@ export function collectVariables(rows: VariableRow[], label = 'variable'): Colle
     const reference = row.reference.trim();
     if (reference !== '') {
       if (!isSecretReference(reference)) {
-        throw new Error(`The reference of ${name} must look like bitwarden://<item id>/password.`);
+        throw new Error(
+          translate('The reference of {name} must look like bitwarden://<item id>/password.', {
+            name,
+          }),
+        );
       }
       collected.secretReferences[name] = reference;
     } else if (row.value !== '') {

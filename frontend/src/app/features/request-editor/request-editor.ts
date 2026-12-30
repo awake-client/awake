@@ -81,6 +81,9 @@ import { copyText } from '@core/clipboard';
 import { ViewItem } from '@bindings/github.com/awake-client/awake/src/features/plugins/models';
 import { PluginContributions } from '@core/plugin-contributions';
 import { PluginFrame } from '@shared/plugin-frame';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
+import { currentLanguage, isRightToLeft } from '@core/language';
 
 /** Sections of the request editor. */
 type EditorTab =
@@ -148,13 +151,13 @@ const STATUS_TEXTS: Record<number, string> = {
 };
 
 const TAB_LABELS: Record<EditorTab, string> = {
-  parameters: 'Parameters',
-  headers: 'Headers',
-  authentication: 'Authentication',
-  body: 'Body',
-  scripts: 'Scripts',
-  documentation: 'Documentation',
-  history: 'History',
+  parameters: translate('Parameters'),
+  headers: translate('Headers'),
+  authentication: translate('Authentication'),
+  body: translate('Body'),
+  scripts: translate('Scripts'),
+  documentation: translate('Documentation'),
+  history: translate('History'),
 };
 
 /**
@@ -176,6 +179,7 @@ function valueOf(parameters: PathParameter[] | null, name: string): string | und
 @Component({
   selector: 'app-request-editor',
   imports: [
+    Translate,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -271,13 +275,13 @@ export class RequestEditor {
   protected readonly tabLabels = TAB_LABELS;
   /** Labels used when the request pane is narrow, side by side. */
   protected readonly shortTabLabels: Record<EditorTab, string> = {
-    parameters: 'Params',
-    headers: 'Headers',
-    authentication: 'Auth',
-    body: 'Body',
-    scripts: 'Scripts',
-    documentation: 'Docs',
-    history: 'History',
+    parameters: translate('Params'),
+    headers: translate('Headers'),
+    authentication: translate('Auth'),
+    body: translate('Body'),
+    scripts: translate('Scripts'),
+    documentation: translate('Docs'),
+    history: translate('History'),
   };
   protected readonly copyPreferences = inject(CopyPreferences);
   protected readonly copyFormats: {
@@ -289,30 +293,30 @@ export class RequestEditor {
     {
       format: CopyFormat.CopyFormatCurl,
       label: 'cURL',
-      hint: 'with headers and body',
+      hint: translate('with headers and body'),
       icon: 'terminal',
     },
     {
       format: CopyFormat.CopyFormatFetch,
       label: 'fetch',
-      hint: 'for a browser console',
+      hint: translate('for a browser console'),
       icon: 'globe',
     },
     {
       format: CopyFormat.CopyFormatNode,
       label: 'Node.js',
-      hint: 'script, ready to run',
+      hint: translate('script, ready to run'),
       icon: 'code',
     },
   ];
   protected readonly bodyTypes = [
-    { type: BodyType.BodyNone, label: 'None' },
+    { type: BodyType.BodyNone, label: translate('None') },
     { type: BodyType.BodyJSON, label: 'JSON' },
-    { type: BodyType.BodyText, label: 'Text' },
+    { type: BodyType.BodyText, label: translate('Text') },
     { type: BodyType.BodyXML, label: 'XML' },
-    { type: BodyType.BodyFormURLEncoded, label: 'Form' },
-    { type: BodyType.BodyMultipart, label: 'Multipart' },
-    { type: BodyType.BodyBinary, label: 'Binary' },
+    { type: BodyType.BodyFormURLEncoded, label: translate('Form') },
+    { type: BodyType.BodyMultipart, label: translate('Multipart') },
+    { type: BodyType.BodyBinary, label: translate('Binary') },
   ];
   protected readonly selectedEnvironment = this.environmentStore.selected;
 
@@ -424,13 +428,13 @@ export class RequestEditor {
 
     const body = this.localBody() ?? this.body();
     if (body.Type && body.Type !== BodyType.BodyNone) {
-      inUse.body = 'Sends a body';
+      inUse.body = translate('Sends a body');
     }
     if (this.preRequestScript().trim() || this.postResponseScript().trim()) {
-      inUse.scripts = 'Runs scripts';
+      inUse.scripts = translate('Runs scripts');
     }
     if (this.documentation().trim()) {
-      inUse.documentation = 'Documented';
+      inUse.documentation = translate('Documented');
     }
     return inUse;
   });
@@ -704,21 +708,24 @@ export class RequestEditor {
     const noEnvironment = !this.selectedEnvironment();
     return {
       label: noEnvironment
-        ? 'No environment'
+        ? translate('No environment')
         : missing.length === 1
-          ? `${missing[0]} undefined`
-          : `${missing.length} undefined`,
+          ? translate('{name} undefined', { name: missing[0] })
+          : translate('{count, plural, other {{count} undefined}}', { count: missing.length }),
       title: noEnvironment
-        ? `Select an environment to resolve ${missing.join(', ')}.`
-        : `Not defined in the active environment: ${missing.join(', ')}. Click to edit environments.`,
+        ? translate('Select an environment to resolve {missing}.', { missing: missing.join(', ') })
+        : translate(
+            'Not defined in the active environment: {missing}. Click to edit environments.',
+            { missing: missing.join(', ') },
+          ),
     };
   });
 
   protected readonly sendLabel = computed(() => {
     if (this.isStreaming()) {
-      return this.streamLive() ? 'Disconnect' : 'Connect';
+      return this.streamLive() ? translate('Disconnect') : translate('Connect');
     }
-    return this.isSending() ? 'Sending…' : 'Send';
+    return this.isSending() ? translate('Sending…') : translate('Send');
   });
 
   constructor() {
@@ -789,7 +796,7 @@ export class RequestEditor {
         return;
       }
       this.tabsStore.describe(path, {
-        name: this.name() || 'Untitled',
+        name: this.name() || translate('Untitled'),
         method: this.method(),
         protocol: this.protocol(),
       });
@@ -809,7 +816,7 @@ export class RequestEditor {
     const rect = this.editor().nativeElement.getBoundingClientRect();
     const side = this.layout.responsePlacement() === 'side';
     let ratio = side
-      ? (rect.right - position.x) / rect.width
+      ? (isRightToLeft() ? position.x - rect.left : rect.right - position.x) / rect.width
       : (rect.bottom - position.y) / rect.height;
 
     // Beside the request, the pane stays wide enough for its toolbar without
@@ -861,7 +868,7 @@ export class RequestEditor {
   protected async save(): Promise<boolean> {
     const draft = this.draft();
     if (draft.Name.trim() === '' || draft.URL.trim() === '') {
-      this.errorMessage.set('A request needs a name and a URL.');
+      this.errorMessage.set(translate('A request needs a name and a URL.'));
       return false;
     }
 
@@ -896,7 +903,7 @@ export class RequestEditor {
       this.name.set(request.Name);
       this.url.set(request.URL);
       this.snapshot.set(JSON.stringify(this.draft()));
-      this.statusMessage.set('Saved');
+      this.statusMessage.set(translate('Saved'));
       this.savedRevision.update((revision) => revision + 1);
       // The tree labels requests with their name from the file, so a rename
       // only shows there once it reloads.
@@ -1046,11 +1053,15 @@ export class RequestEditor {
     }
 
     if (response.Size === 0) {
-      this.imageError.set('The response has no image data.');
+      this.imageError.set(translate('The response has no image data.'));
       return;
     }
     if (response.Size > MAX_IMAGE_BYTES) {
-      this.imageError.set(`Image too large to preview (${this.formatSize(response.Size)}).`);
+      this.imageError.set(
+        translate('Image too large to preview ({size}).', {
+          size: this.formatSize(response.Size),
+        }),
+      );
       return;
     }
 
@@ -1085,7 +1096,7 @@ export class RequestEditor {
       while (response.ID && offset < response.Size) {
         const chunk = await HTTPClientService.ReadChunk(response.ID, offset, 1 << 20);
         if (token !== this.imageLoadToken) {
-          throw new Error('Image preview replaced.');
+          throw new Error(translate('Image preview replaced.'));
         }
         text += decodeChunk(chunk);
         if (!chunk.HasMore) {
@@ -1101,7 +1112,7 @@ export class RequestEditor {
       return preview;
     }
     if (!response.ID) {
-      throw new Error('This image is truncated in the history.');
+      throw new Error(translate('This image is truncated in the history.'));
     }
 
     const parts = [preview];
@@ -1109,7 +1120,7 @@ export class RequestEditor {
     while (offset < response.Size) {
       const chunk = await HTTPClientService.ReadChunk(response.ID, offset, 1 << 20);
       if (token !== this.imageLoadToken) {
-        throw new Error('Image preview replaced.');
+        throw new Error(translate('Image preview replaced.'));
       }
       parts.push(base64Bytes(chunk.Content));
       if (!chunk.HasMore) {
@@ -1203,8 +1214,8 @@ export class RequestEditor {
 
   protected scriptOutcomes(response: HTTPResponse): { label: string; outcome: ScriptOutcome }[] {
     return [
-      { label: 'Before the request', outcome: response.PreRequestOutcome },
-      { label: 'After the response', outcome: response.PostResponseOutcome },
+      { label: translate('Before the request'), outcome: response.PreRequestOutcome },
+      { label: translate('After the response'), outcome: response.PostResponseOutcome },
     ].filter((entry) => hasScriptContent(entry.outcome));
   }
 
@@ -1416,15 +1427,15 @@ export class RequestEditor {
   protected lastRunLabel(executedAt: string): string {
     const minutes = Math.round((Date.now() - new Date(executedAt).getTime()) / 60_000);
     if (minutes < 1) {
-      return 'just now';
+      return translate('just now');
     }
     if (minutes < 60) {
-      return `${minutes} min ago`;
+      return translate('{count} min ago', { count: minutes });
     }
     if (minutes < 1440) {
-      return `${Math.floor(minutes / 60)} h ago`;
+      return translate('{count} h ago', { count: Math.floor(minutes / 60) });
     }
-    return new Date(executedAt).toLocaleDateString();
+    return new Date(executedAt).toLocaleDateString(currentLanguage());
   }
 
   private async loadInheritedAuthentication(requestPath: string): Promise<void> {
@@ -1581,7 +1592,11 @@ export class RequestEditor {
       );
       await copyText(text);
       this.errorMessage.set(null);
-      this.statusMessage.set(included ? `${label} copied` : `${label} copied without credentials`);
+      this.statusMessage.set(
+        included
+          ? translate('{label} copied', { label })
+          : translate('{label} copied without credentials', { label }),
+      );
     } catch (error) {
       this.errorMessage.set(describeError(error));
     }

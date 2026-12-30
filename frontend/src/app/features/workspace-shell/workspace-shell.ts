@@ -48,6 +48,9 @@ import type { EnvironmentChoice } from './environment-choice';
 import { EnvironmentPicker } from './environment-picker';
 import { RequestTabs } from './request-tabs';
 import { WorkspaceSwitcher } from './workspace-switcher';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
+import { isRightToLeft } from '@core/language';
 
 type EnvironmentOption = EnvironmentChoice;
 
@@ -62,12 +65,12 @@ interface SidebarSection {
 const SHEET_MIN_WIDTH = 600;
 
 const SIDEBAR_SECTIONS: SidebarSection[] = [
-  { route: '/workspace/assistant', label: 'Assistant', icon: 'sparkles' },
-  { route: '/workspace/environments', label: 'Environments', icon: 'globe' },
-  { route: '/workspace/history', label: 'History', icon: 'history' },
+  { route: '/workspace/assistant', label: translate('Assistant'), icon: 'sparkles' },
+  { route: '/workspace/environments', label: translate('Environments'), icon: 'globe' },
+  { route: '/workspace/history', label: translate('History'), icon: 'history' },
   { route: '/workspace/git', label: 'Git', icon: 'git' },
-  { route: '/workspace/interop', label: 'Import / Export', icon: 'download' },
-  { route: '/workspace/plugins', label: 'Plugins', icon: 'plug' },
+  { route: '/workspace/interop', label: translate('Import / Export'), icon: 'download' },
+  { route: '/workspace/plugins', label: translate('Plugins'), icon: 'plug' },
 ];
 
 /**
@@ -82,6 +85,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     '(document:keydown.escape)': 'closeTools()',
   },
   imports: [
+    Translate,
     RouterOutlet,
     RouterLink,
     CollectionTree,
@@ -233,7 +237,8 @@ export class WorkspaceShell {
 
   /** Resizes the sidebar without letting it squeeze the request pane. */
   protected resizeSidebar(x: number): void {
-    this.layout.setSidebarWidth(Math.min(x, this.maxSidebarWidth()));
+    const width = isRightToLeft() ? window.innerWidth - x : x;
+    this.layout.setSidebarWidth(Math.min(width, this.maxSidebarWidth()));
   }
 
   /** Keeps the pane wide enough when the window shrinks. */

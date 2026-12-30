@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { EmptyState } from './empty-state';
 import { Icon } from './icon';
 import { MarkdownView } from './markdown-view';
+import { translate } from '@core/translations';
 
 type DocumentationMode = 'write' | 'preview';
 
@@ -16,8 +17,9 @@ type DocumentationMode = 'write' | 'preview';
   template: `
     <div class="header">
       <span class="field-label">{{ label() }}</span>
-      <div class="segmented" role="tablist" aria-label="Documentation mode">
+      <div class="segmented" role="tablist" i18n-aria-label aria-label="Documentation mode">
         <button
+          i18n
           type="button"
           role="tab"
           [class.selected]="mode() === 'write'"
@@ -27,6 +29,7 @@ type DocumentationMode = 'write' | 'preview';
           Write
         </button>
         <button
+          i18n
           type="button"
           role="tab"
           [class.selected]="mode() === 'preview'"
@@ -44,18 +47,26 @@ type DocumentationMode = 'write' | 'preview';
         [value]="value()"
         (input)="write($event)"
         [placeholder]="placeholder()"
+        i18n-aria-label
         aria-label="Documentation in Markdown"
       ></textarea>
-      <span class="field-hint">Markdown: headings, lists, links, code, quotes and tables.</span>
+      <span i18n class="field-hint"
+        >Markdown: headings, lists, links, code, quotes and tables.</span
+      >
     } @else {
-      <div class="preview" title="Double click to edit" (dblclick)="chosenMode.set('write')">
+      <div
+        class="preview"
+        i18n-title
+        title="Double click to edit"
+        (dblclick)="chosenMode.set('write')"
+      >
         @if (value().trim()) {
           <app-markdown-view [source]="value()" />
         } @else {
-          <app-empty-state icon="file" heading="Nothing documented yet">
+          <app-empty-state icon="file" i18n-heading heading="Nothing documented yet">
             <button type="button" class="btn btn-sm" (click)="chosenMode.set('write')">
               <app-icon name="pencil" [size]="14" />
-              Write
+              <ng-container i18n>Write</ng-container>
             </button>
           </app-empty-state>
         }
@@ -66,7 +77,7 @@ type DocumentationMode = 'write' | 'preview';
 })
 export class DocumentationEditor {
   readonly value = input.required<string>();
-  readonly label = input('Documentation');
+  readonly label = input(translate('Documentation'));
   readonly placeholder = input('');
   readonly valueChange = output<string>();
 

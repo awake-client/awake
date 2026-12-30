@@ -1,18 +1,19 @@
 <section class="history">
   <header class="history-header">
     <div>
-      <h1>History</h1>
-      <p class="history-hint">Requests executed in this workspace.</p>
+      <h1 i18n>History</h1>
+      <p i18n class="history-hint">Requests executed in this workspace.</p>
     </div>
 
     <div class="history-actions">
       @if (confirmingClear()) {
         <button type="button" class="danger-button" [disabled]="isClearing()" (click)="clear()">
-          {{ isClearing() ? 'Clearing…' : 'Confirm clear' }}
+          {{ isClearing() ? ('Clearing…' | translate) : ('Confirm clear' | translate) }}
         </button>
-        <button type="button" class="ghost-button" (click)="cancelClear()">Cancel</button>
+        <button i18n type="button" class="ghost-button" (click)="cancelClear()">Cancel</button>
       } @else {
         <button
+          i18n
           type="button"
           class="ghost-button"
           [disabled]="entries().length === 0"
@@ -29,9 +30,9 @@
   }
 
   @if (isLoading()) {
-    <p class="history-loading">Loading history…</p>
+    <p i18n class="history-loading">Loading history…</p>
   } @else if (entries().length === 0) {
-    <app-empty-state icon="history" heading="No requests executed yet">
+    <app-empty-state i18n icon="history" i18n-heading heading="No requests executed yet">
       Send a request and it will appear here.
     </app-empty-state>
   } @else {
@@ -60,7 +61,9 @@
             class="row-delete"
             role="button"
             tabindex="0"
+            i18n-title
             title="Delete this execution"
+            i18n-aria-label
             aria-label="Delete this execution"
             (click)="remove(entry, $event)"
             (keydown.enter)="remove(entry, $event)"
@@ -73,7 +76,7 @@
 
     @if (hasMore()) {
       <button type="button" class="load-more" [disabled]="isLoadingMore()" (click)="loadMore()">
-        {{ isLoadingMore() ? 'Loading…' : 'Load more' }}
+        {{ isLoadingMore() ? ('Loading…' | translate) : ('Load more' | translate) }}
       </button>
     }
   }

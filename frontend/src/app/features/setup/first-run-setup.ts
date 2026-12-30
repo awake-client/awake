@@ -21,25 +21,27 @@ import {
   ImportOutcome,
   ImportSummary,
   markSetupDone,
-  plural,
   repositoryName,
   summarizeImports,
 } from './setup-state';
+import { LanguageSelect } from '@shared/language-select';
+import { Translate } from '@shared/translate';
+import { translate } from '@core/translations';
 
 type Step = 'welcome' | 'workspace' | 'import' | 'done';
 type WorkspaceChoice = 'create' | 'clone';
 
 const STEPS: { id: Step; label: string }[] = [
-  { id: 'welcome', label: 'Welcome' },
-  { id: 'workspace', label: 'Workspace' },
-  { id: 'import', label: 'Import' },
-  { id: 'done', label: 'Ready' },
+  { id: 'welcome', label: translate('Welcome') },
+  { id: 'workspace', label: translate('Workspace') },
+  { id: 'import', label: translate('Import') },
+  { id: 'done', label: translate('Ready') },
 ];
 
 const THEME_CHOICES: { id: ThemePreference; label: string; icon: IconName }[] = [
-  { id: 'system', label: 'System', icon: 'monitor' },
-  { id: 'light', label: 'Light', icon: 'sun' },
-  { id: 'dark', label: 'Dark', icon: 'moon' },
+  { id: 'system', label: translate('System'), icon: 'monitor' },
+  { id: 'light', label: translate('Light'), icon: 'sun' },
+  { id: 'dark', label: translate('Dark'), icon: 'moon' },
 ];
 
 /** A collection the setup can import: from Bruno, a file or a folder. */
@@ -50,7 +52,7 @@ interface ImportSource {
   detail: string;
 }
 
-const DEFAULT_WORKSPACE_NAME = 'My APIs';
+const DEFAULT_WORKSPACE_NAME = translate('My APIs');
 
 /**
  * The first launch: picks a theme, creates or clones the first workspace,
@@ -60,7 +62,7 @@ const DEFAULT_WORKSPACE_NAME = 'My APIs';
  */
 @Component({
   selector: 'app-first-run-setup',
-  imports: [Icon],
+  imports: [LanguageSelect, Translate, Icon],
   templateUrl: './first-run-setup.html',
   styleUrl: './first-run-setup.css',
 })
@@ -71,7 +73,6 @@ export class FirstRunSetup {
 
   protected readonly steps = STEPS;
   protected readonly themeChoices = THEME_CHOICES;
-  protected readonly plural = plural;
   protected readonly step = signal<Step>('welcome');
   protected readonly stepIndex = computed(() => STEPS.findIndex((step) => step.id === this.step()));
   protected readonly isBusy = signal(false);
@@ -86,7 +87,14 @@ export class FirstRunSetup {
     const found: string[] = [];
     if (detected?.Bruno.Installed) {
       const count = detected.Bruno.Collections?.length ?? 0;
-      found.push(count > 0 ? `Bruno (${plural(count, 'collection')})` : 'Bruno');
+      found.push(
+        count > 0
+          ? translate(
+              '{count, plural, =1 {Bruno ({count} collection)} other {Bruno ({count} collections)}}',
+              { count: count },
+            )
+          : 'Bruno',
+      );
     }
     if (detected?.Postman.Installed) {
       found.push('Postman');
@@ -228,8 +236,11 @@ export class FirstRunSetup {
   protected async browse(target: 'create' | 'clone'): Promise<void> {
     const current = target === 'create' ? this.location() : this.cloneLocation();
     const directory = await chooseDirectory({
-      title: target === 'create' ? 'Choose the workspace folder' : 'Choose where to clone',
-      buttonText: 'Choose',
+      title:
+        target === 'create'
+          ? translate('Choose the workspace folder')
+          : translate('Choose where to clone'),
+      buttonText: translate('Choose'),
       directory: current,
     }).catch(() => null);
     if (directory === null) {
@@ -246,7 +257,7 @@ export class FirstRunSetup {
     const name = this.name().trim();
     const rootPath = this.location().trim();
     if (!name || !rootPath) {
-      this.errorMessage.set('Give the workspace a name and a folder.');
+      this.errorMessage.set(translate('Give the workspace a name and a folder.'));
       return;
     }
 
@@ -271,7 +282,7 @@ export class FirstRunSetup {
     const url = this.cloneUrl().trim();
     const rootPath = this.cloneLocation().trim();
     if (!url || !rootPath) {
-      this.errorMessage.set('Give the repository URL and the folder to clone into.');
+      this.errorMessage.set(translate('Give the repository URL and the folder to clone into.'));
       return;
     }
 
@@ -317,8 +328,8 @@ export class FirstRunSetup {
 
   protected async addBrunoFolder(): Promise<void> {
     const path = await chooseDirectory({
-      title: 'Choose a Bruno collection',
-      buttonText: 'Add',
+      title: translate('Choose a Bruno collection'),
+      buttonText: translate('Add'),
     }).catch(() => null);
     if (path) {
       this.addSource({ label: lastSegment(path), path, format: Format.FormatBruno, detail: path });
@@ -328,9 +339,9 @@ export class FirstRunSetup {
   /** A Postman export or an OpenAPI document; the format is read from the file. */
   protected async addFile(): Promise<void> {
     const path = await chooseFile({
-      title: 'Choose a collection file',
-      buttonText: 'Add',
-      types: [{ name: 'Collections (JSON, YAML)', pattern: '*.json;*.yaml;*.yml' }],
+      title: translate('Choose a collection file'),
+      buttonText: translate('Add'),
+      types: [{ name: translate('Collections (JSON, YAML)'), pattern: '*.json;*.yaml;*.yml' }],
     }).catch(() => null);
     if (path) {
       this.addSource({ label: lastSegment(path), path, format: Format.$zero, detail: path });
@@ -352,7 +363,7 @@ export class FirstRunSetup {
       this.postmanCollections.set(collections);
       this.selectedPostman.set(new Set(collections.map((collection) => collection.ID)));
       if (collections.length === 0) {
-        this.postmanError.set('This account has no collection.');
+        this.postmanError.set(translate('This account has no collection.'));
       }
     } catch (error) {
       this.postmanCollections.set(null);
@@ -375,7 +386,7 @@ export class FirstRunSetup {
     const sources = this.sources().filter((source) => this.isSelected(source.path));
 
     for (const source of sources) {
-      this.importProgress.set(`Importing ${source.label}…`);
+      this.importProgress.set(translate('Importing {label}…', { label: source.label }));
       outcomes.push(
         await this.importOne(source.label, () =>
           InteropService.Import(rootPath, source.path, source.format),
@@ -386,7 +397,10 @@ export class FirstRunSetup {
     const postmanIdentifiers = [...this.selectedPostman()];
     if (postmanIdentifiers.length > 0) {
       this.importProgress.set(
-        `Downloading ${plural(postmanIdentifiers.length, 'collection')} from Postman…`,
+        translate(
+          '{count, plural, =1 {Downloading {count} collection from Postman…} other {Downloading {count} collections from Postman…}}',
+          { count: postmanIdentifiers.length },
+        ),
       );
       outcomes.push(
         await this.importOne('Postman', () =>
@@ -451,7 +465,7 @@ function lastSegment(path: string): string {
 function describePostmanError(error: unknown): string {
   const message = describeError(error);
   if (message.includes('refused the API key')) {
-    return 'Postman refused this key. Check that it is complete and still active.';
+    return translate('Postman refused this key. Check that it is complete and still active.');
   }
   return message;
 }
@@ -459,10 +473,12 @@ function describePostmanError(error: unknown): string {
 function describeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   if (message.includes('configuration file already exists')) {
-    return 'This folder already holds a workspace. Open it from the workspace picker instead.';
+    return translate(
+      'This folder already holds a workspace. Open it from the workspace picker instead.',
+    );
   }
   if (message.includes('destination folder is not empty')) {
-    return 'This folder already has files. Choose an empty or new folder for the clone.';
+    return translate('This folder already has files. Choose an empty or new folder for the clone.');
   }
   return message;
 }
