@@ -11,12 +11,7 @@
 }
 
 .history-empty {
-  max-width: 52ch;
-  color: var(--color-text-muted);
-}
-
-.history-empty p {
-  margin: 0 0 6px;
+  min-height: 100%;
 }
 
 .hint {

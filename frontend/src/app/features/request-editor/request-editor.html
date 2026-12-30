@@ -240,12 +240,8 @@
                   />
                 }
                 @if (parametersSource() === 'local' && !localParameters()) {
-                  <div class="override-empty">
-                    <span class="override-empty-icon" aria-hidden="true">
-                      <app-icon name="layers" [size]="22" />
-                    </span>
-                    <h3>No local override</h3>
-                    <p>The shared parameters are sent. An override stays on this computer.</p>
+                  <app-empty-state icon="layers" heading="No local override">
+                    The shared parameters are sent. An override stays on this computer.
                     <button
                       type="button"
                       class="btn btn-sm"
@@ -253,7 +249,15 @@
                     >
                       Override locally
                     </button>
-                  </div>
+                  </app-empty-state>
+                } @else if (pathNames().length === 0 && shownParameters().length === 0) {
+                  <app-empty-state icon="search" heading="No query parameters">
+                    They are added to the URL, after the question mark.
+                    <button type="button" class="btn btn-sm" (click)="addParameter()">
+                      <app-icon name="plus" [size]="14" />
+                      Add parameter
+                    </button>
+                  </app-empty-state>
                 } @else {
                   <div class="parameter-sections">
                     @if (pathNames().length > 0) {
@@ -332,49 +336,57 @@
               }
 
               @case ('headers') {
-                <div class="entry-list">
-                  @for (header of headers(); track $index) {
-                    <div class="entry-row">
-                      <input
-                        type="checkbox"
-                        [ngModel]="header.Enabled"
-                        (ngModelChange)="updateHeader($index, 'Enabled', $event)"
-                        aria-label="Enable header"
-                      />
-                      <input
-                        class="input mono entry-name"
-                        type="text"
-                        [ngModel]="header.Name"
-                        (ngModelChange)="updateHeader($index, 'Name', $event)"
-                        placeholder="Header-Name"
-                        spellcheck="false"
-                      />
-                      <app-variable-input
-                        class="entry-value"
-                        [value]="header.Value"
-                        (valueChange)="updateHeader($index, 'Value', $event)"
-                        placeholder="value"
-                        ariaLabel="Header value"
-                      />
-                      <button
-                        type="button"
-                        class="icon-btn danger"
-                        aria-label="Remove header"
-                        title="Remove header"
-                        (click)="removeHeader($index)"
-                      >
-                        <app-icon name="trash" [size]="14" />
-                      </button>
-                    </div>
-                  } @empty {
-                    <p class="empty-panel">No headers.</p>
-                  }
+                @if (headers().length === 0) {
+                  <app-empty-state icon="menu" heading="No headers">
+                    They are sent with the request, such as Accept or X-Request-ID.
+                    <button type="button" class="btn btn-sm" (click)="addHeader()">
+                      <app-icon name="plus" [size]="14" />
+                      Add header
+                    </button>
+                  </app-empty-state>
+                } @else {
+                  <div class="entry-list">
+                    @for (header of headers(); track $index) {
+                      <div class="entry-row">
+                        <input
+                          type="checkbox"
+                          [ngModel]="header.Enabled"
+                          (ngModelChange)="updateHeader($index, 'Enabled', $event)"
+                          aria-label="Enable header"
+                        />
+                        <input
+                          class="input mono entry-name"
+                          type="text"
+                          [ngModel]="header.Name"
+                          (ngModelChange)="updateHeader($index, 'Name', $event)"
+                          placeholder="Header-Name"
+                          spellcheck="false"
+                        />
+                        <app-variable-input
+                          class="entry-value"
+                          [value]="header.Value"
+                          (valueChange)="updateHeader($index, 'Value', $event)"
+                          placeholder="value"
+                          ariaLabel="Header value"
+                        />
+                        <button
+                          type="button"
+                          class="icon-btn danger"
+                          aria-label="Remove header"
+                          title="Remove header"
+                          (click)="removeHeader($index)"
+                        >
+                          <app-icon name="trash" [size]="14" />
+                        </button>
+                      </div>
+                    }
 
-                  <button type="button" class="add-button" (click)="addHeader()">
-                    <app-icon name="plus" [size]="14" />
-                    Add header
-                  </button>
-                </div>
+                    <button type="button" class="add-button" (click)="addHeader()">
+                      <app-icon name="plus" [size]="14" />
+                      Add header
+                    </button>
+                  </div>
+                }
               }
 
               @case ('authentication') {
@@ -464,16 +476,12 @@
                   />
                 }
                 @if (bodySource() === 'local' && !localBody()) {
-                  <div class="override-empty">
-                    <span class="override-empty-icon" aria-hidden="true">
-                      <app-icon name="layers" [size]="22" />
-                    </span>
-                    <h3>No local override</h3>
-                    <p>The shared body is sent. An override stays on this computer.</p>
+                  <app-empty-state icon="layers" heading="No local override">
+                    The shared body is sent. An override stays on this computer.
                     <button type="button" class="btn btn-sm" (click)="overrideLocally('body')">
                       Override locally
                     </button>
-                  </div>
+                  </app-empty-state>
                 } @else {
                   <div class="body-panel">
                     <div class="body-toolbar">
@@ -511,7 +519,20 @@
                         Multipart and binary bodies arrive with the HTTP client.
                       </p>
                     } @else if (shownBody().Type === BodyType.BodyNone) {
-                      <p class="panel-note">This request sends no body.</p>
+                      <app-empty-state icon="file" heading="No body">
+                        This request sends no body. Choose a type above to add one.
+                      </app-empty-state>
+                    } @else if (
+                      shownBody().Type === BodyType.BodyFormURLEncoded &&
+                      !shownBody().Fields?.length
+                    ) {
+                      <app-empty-state icon="menu" heading="No form fields">
+                        They are sent as name and value pairs, like a form on a page.
+                        <button type="button" class="btn btn-sm" (click)="addFormField()">
+                          <app-icon name="plus" [size]="14" />
+                          Add field
+                        </button>
+                      </app-empty-state>
                     } @else if (shownBody().Type === BodyType.BodyFormURLEncoded) {
                       <div class="entry-list">
                         @for (field of shownBody().Fields ?? []; track $index) {
@@ -547,8 +568,6 @@
                               <app-icon name="trash" [size]="14" />
                             </button>
                           </div>
-                        } @empty {
-                          <p class="empty-panel">No form field.</p>
                         }
 
                         <button type="button" class="add-button" (click)="addFormField()">

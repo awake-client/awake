@@ -70,6 +70,7 @@ import { describeSendFailure } from './send-failure';
 import { looksLikeMarkup, prettyMarkup } from '@shared/markup-format';
 import { ResizeHandle } from '@shared/resize-handle';
 import { applyEnvironmentAuthentication } from '@shared/environment-authentication';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { VariableInput } from '@shared/variable-input';
 import { RequestHistory } from './request-history/request-history';
@@ -185,6 +186,7 @@ function valueOf(parameters: PathParameter[] | null, name: string): string | und
     ResizeHandle,
     VariableInput,
     DriftNotice,
+    EmptyState,
     DocumentationEditor,
     PluginFrame,
   ],

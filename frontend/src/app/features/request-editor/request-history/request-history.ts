@@ -5,6 +5,7 @@ import { HistoryEntry } from '@bindings/github.com/awake-client/awake/src/domain
 import { Confirmation } from '@core/confirmation';
 import { WorkspaceStore } from '@core/workspace-store';
 import { CodeEditor, CodeLanguage, prettyJson } from '@shared/code-editor';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { looksLikeMarkup, prettyMarkup } from '@shared/markup-format';
 
@@ -19,7 +20,7 @@ type DetailTab = 'request' | 'response';
  */
 @Component({
   selector: 'app-request-history',
-  imports: [DatePipe, Icon, CodeEditor],
+  imports: [DatePipe, Icon, CodeEditor, EmptyState],
   templateUrl: './request-history.html',
   styleUrl: './request-history.css',
 })

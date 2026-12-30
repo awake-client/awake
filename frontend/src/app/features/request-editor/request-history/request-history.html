@@ -3,13 +3,10 @@
 }
 
 @if (!isLoading() && entries().length === 0) {
-  <div class="history-empty">
-    <p>No execution yet.</p>
-    <p class="hint">
-      Each time you send this request, the payload, the response and the time it took are kept here,
-      on this computer only.
-    </p>
-  </div>
+  <app-empty-state class="history-empty" icon="history" heading="No execution yet">
+    Each time you send this request, the payload, the response and the time it took are kept here,
+    on this computer only.
+  </app-empty-state>
 } @else {
   <div class="history-layout">
     <div class="history-column">
