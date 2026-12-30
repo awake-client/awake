@@ -267,12 +267,39 @@ code {
   outline-offset: 1px;
 }
 
+/* Drawn here because WebKit always draws a white check, which cannot be read
+   on the light accents. */
 input[type='checkbox'] {
-  accent-color: var(--color-accent);
-  width: 14px;
-  height: 14px;
+  appearance: none;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-content: center;
+  width: 15px;
+  height: 15px;
   margin: 0;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 4px;
+  background: var(--color-background);
   cursor: pointer;
+}
+
+input[type='checkbox']:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+input[type='checkbox']:checked::before {
+  content: '';
+  width: 5px;
+  height: 9px;
+  border: solid var(--color-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+input[type='checkbox']:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 code,

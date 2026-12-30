@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On macOS 15 and later, a right click on the title bar no longer opens the
   menu of the native toolbar.
+- The check of a checkbox can be read on light accent colors.
 - The script editor no longer suggests the wrong names inside a string when the
   computer is busy.
 
