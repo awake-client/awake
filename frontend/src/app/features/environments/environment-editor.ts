@@ -25,6 +25,7 @@ import {
   parseReservedValue,
   reservedVariable,
 } from '@shared/environment-authentication';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 import { Select, SelectOption } from '@shared/select';
 import { SecretInput } from '@shared/secret-input';
@@ -48,7 +49,7 @@ export const ENVIRONMENTS_CHANGED_EVENT = 'awake:environments-changed';
  */
 @Component({
   selector: 'app-environment-editor',
-  imports: [FormsModule, Icon, ColorPicker, SecretInput, Select],
+  imports: [FormsModule, Icon, ColorPicker, EmptyState, SecretInput, Select],
   templateUrl: './environment-editor.html',
   styleUrl: './environment-editor.css',
 })

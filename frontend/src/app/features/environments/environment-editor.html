@@ -71,11 +71,19 @@
 <article class="editor-section">
   <header class="section-header">
     <h2>Variables</h2>
-    <button type="button" class="ghost-button" (click)="addVariable()">Add variable</button>
+    @if (variables().length > 0) {
+      <button type="button" class="ghost-button" (click)="addVariable()">Add variable</button>
+    }
   </header>
 
   @if (variables().length === 0) {
-    <p class="section-empty">No variable yet.</p>
+    <app-empty-state icon="code" heading="No variable yet" [compact]="true">
+      Requests use a variable by its name between double braces.
+      <button type="button" class="btn btn-sm" (click)="addVariable()">
+        <app-icon name="plus" [size]="14" />
+        Add variable
+      </button>
+    </app-empty-state>
   } @else {
     <div class="variable-rows">
       @for (variable of variables(); track $index) {
@@ -149,9 +157,11 @@
   <article class="editor-section">
     <header class="section-header">
       <h2>Local overrides</h2>
-      <button type="button" class="ghost-button" (click)="addVariable('local')">
-        Add override
-      </button>
+      @if (localVariables().length > 0) {
+        <button type="button" class="ghost-button" (click)="addVariable('local')">
+          Add override
+        </button>
+      }
     </header>
     <p class="section-hint">
       Kept on this machine in <code>{{ fileName() }}.local.yaml</code>, which git ignores. They win
@@ -159,7 +169,12 @@
     </p>
 
     @if (localVariables().length === 0) {
-      <p class="section-empty">No local override.</p>
+      <app-empty-state icon="layers" heading="No local override" [compact]="true">
+        <button type="button" class="btn btn-sm" (click)="addVariable('local')">
+          <app-icon name="plus" [size]="14" />
+          Add override
+        </button>
+      </app-empty-state>
     } @else {
       <div class="variable-rows">
         @for (variable of localVariables(); track $index) {
@@ -232,7 +247,9 @@
   </div>
 
   @if (secretNames().length === 0) {
-    <p class="section-empty">No secret declared yet.</p>
+    <app-empty-state icon="key" heading="No secret declared yet" [compact]="true">
+      Name one above, then store its value or choose it from Bitwarden.
+    </app-empty-state>
   } @else {
     <div class="secret-rows">
       @for (secretName of secretNames(); track secretName) {

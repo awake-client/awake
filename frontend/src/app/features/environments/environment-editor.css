@@ -32,12 +32,6 @@ code {
   color: var(--color-text-subtle);
 }
 
-.section-empty {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--color-text-muted);
-}
-
 h2 {
   margin: 0;
   font-size: var(--text-md);

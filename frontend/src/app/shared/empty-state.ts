@@ -4,12 +4,16 @@ import { Icon, IconName } from './icon';
 /**
  * Tells that a panel has nothing to show yet, centered in the room it has: an
  * icon, a heading, then a hint in a paragraph and the button to start with.
+ * `compact` suits a section in the middle of a form.
  */
 @Component({
   selector: 'app-empty-state',
   imports: [Icon],
+  host: { '[class.compact]': 'compact()' },
   template: `
-    <span class="badge" aria-hidden="true"><app-icon [name]="icon()" [size]="22" /></span>
+    <span class="badge" aria-hidden="true"
+      ><app-icon [name]="icon()" [size]="compact() ? 17 : 22"
+    /></span>
     <h3>{{ heading() }}</h3>
     <div class="content"><ng-content /></div>
   `,
@@ -34,6 +38,14 @@ import { Icon, IconName } from './icon';
       background: var(--color-accent-soft);
       color: var(--color-accent);
     }
+    :host(.compact) {
+      gap: 6px;
+      padding: 14px 16px;
+    }
+    :host(.compact) .badge {
+      width: 36px;
+      height: 36px;
+    }
     h3 {
       margin: 4px 0 0;
       color: var(--color-text-strong);
@@ -55,4 +67,5 @@ import { Icon, IconName } from './icon';
 export class EmptyState {
   readonly icon = input.required<IconName>();
   readonly heading = input.required<string>();
+  readonly compact = input(false);
 }
