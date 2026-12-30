@@ -182,6 +182,50 @@
           <p class="error" role="alert">{{ message }}</p>
         }
       </section>
+
+      <section class="section" aria-labelledby="settings-bitwarden">
+        <div class="section-header">
+          <h3 id="settings-bitwarden">Bitwarden</h3>
+        </div>
+        @if (vaultStatus(); as status) {
+          <div class="rows">
+            <div class="row">
+              <span class="row-text">
+                @if (!status.Installed) {
+                  <span class="row-label">Not installed</span>
+                  <span class="row-hint">
+                    Install the Bitwarden command line client, <code>bw</code>, then run
+                    <code>bw login</code> in a terminal to read secrets from your vault.
+                  </span>
+                } @else if (status.Unlocked) {
+                  <span class="row-label">Unlocked</span>
+                  <span class="row-hint">Locks after 15 minutes without use.</span>
+                } @else {
+                  <span class="row-label">Locked</span>
+                  <span class="row-hint">Awake asks to unlock it when a request needs it.</span>
+                }
+              </span>
+              @if (status.Unlocked) {
+                <button
+                  type="button"
+                  class="btn"
+                  title="Download the changes made on other devices"
+                  [disabled]="isVaultBusy()"
+                  (click)="synchronizeVault()"
+                >
+                  {{ isVaultBusy() ? 'Synchronizing…' : 'Synchronize' }}
+                </button>
+                <button type="button" class="btn" (click)="lockVault()">Lock</button>
+              } @else if (status.Installed) {
+                <button type="button" class="btn" (click)="unlockVault()">Unlock…</button>
+              }
+            </div>
+          </div>
+        }
+        @if (vaultError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+      </section>
     </div>
 
     <footer class="footer">

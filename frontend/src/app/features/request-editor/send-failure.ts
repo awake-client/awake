@@ -13,6 +13,13 @@ interface Rule {
 
 const RULES: Rule[] = [
   {
+    matches: /bitwarden: (.+)$/,
+    describe: ([, reason]) => ({
+      title: 'Bitwarden secret not read',
+      hint: `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
+    }),
+  },
+  {
     matches: /secrets: reference not approved/,
     describe: () => ({
       title: 'Secret waiting for your approval',

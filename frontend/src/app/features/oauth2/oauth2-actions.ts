@@ -15,6 +15,7 @@ import {
 } from '@bindings/github.com/awake-client/awake/src/domain/models';
 import { Status } from '@bindings/github.com/awake-client/awake/src/features/oauth2/models';
 import * as OAuth2Service from '@bindings/github.com/awake-client/awake/src/features/oauth2/service';
+import { Bitwarden } from '@core/bitwarden';
 import { EnvironmentStore } from '@core/environment-store';
 import { TokenViewer, ViewedToken } from '@core/token-viewer';
 import { VariableStore } from '@core/variable-store';
@@ -129,6 +130,7 @@ import { Icon } from '@shared/icon';
 export class OAuth2Actions {
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly environmentStore = inject(EnvironmentStore);
+  private readonly bitwarden = inject(Bitwarden);
   private readonly tokenViewer = inject(TokenViewer);
   private readonly variableStore = inject(VariableStore);
 
@@ -194,7 +196,9 @@ export class OAuth2Actions {
     this.error.set(null);
     try {
       this.status.set(
-        await OAuth2Service.Authorize(rootPath, this.entryPath(), this.environmentStore.selected()),
+        await this.bitwarden.withVault(() =>
+          OAuth2Service.Authorize(rootPath, this.entryPath(), this.environmentStore.selected()),
+        ),
       );
     } catch (error) {
       this.error.set(describeError(error));

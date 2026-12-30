@@ -17,6 +17,14 @@ describe('describeSendFailure', () => {
     expect(failure.title).toBe('Secret waiting for your approval');
   });
 
+  it('explains why a Bitwarden secret was not read', () => {
+    const failure = describeSendFailure(
+      'read the secret token from bitwarden://timeout/password: bitwarden: the vault is locked, unlock it in Settings',
+    );
+    expect(failure.title).toBe('Bitwarden secret not read');
+    expect(failure.hint).toBe('The vault is locked, unlock it in Settings.');
+  });
+
   it('explains a refused connection', () => {
     expect(
       describeSendFailure(

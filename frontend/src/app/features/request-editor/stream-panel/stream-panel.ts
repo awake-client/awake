@@ -15,6 +15,7 @@ import {
   StreamEvent,
 } from '@bindings/github.com/awake-client/awake/src/features/httpclient/models';
 import { Protocol } from '@bindings/github.com/awake-client/awake/src/domain/models';
+import { Bitwarden } from '@core/bitwarden';
 import { WorkspaceStore } from '@core/workspace-store';
 import { Icon, IconName } from '@shared/icon';
 
@@ -32,6 +33,7 @@ const POLL_INTERVAL_MILLISECONDS = 250;
 })
 export class StreamPanel {
   private readonly workspaceStore = inject(WorkspaceStore);
+  private readonly bitwarden = inject(Bitwarden);
   private readonly eventLog = viewChild<ElementRef<HTMLDivElement>>('eventLog');
 
   readonly protocol = input.required<Protocol>();
@@ -102,10 +104,11 @@ export class StreamPanel {
     this.errorMessage.set(null);
 
     try {
-      const stream = await HTTPClientService.OpenStream(
-        this.workspaceStore.rootPath() ?? '',
-        this.requestPath(),
-        this.environmentFileName(),
+      const rootPath = this.workspaceStore.rootPath() ?? '';
+      const path = this.requestPath();
+      const environment = this.environmentFileName();
+      const stream = await this.bitwarden.withVault(() =>
+        HTTPClientService.OpenStream(rootPath, path, environment),
       );
 
       this.stream.set(stream);

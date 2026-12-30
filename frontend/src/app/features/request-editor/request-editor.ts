@@ -34,6 +34,7 @@ import {
   Request,
   ScriptOutcome,
 } from '@bindings/github.com/awake-client/awake/src/domain/models';
+import { Bitwarden } from '@core/bitwarden';
 import { EnvironmentStore } from '@core/environment-store';
 import { OAuth2Actions } from '../oauth2/oauth2-actions';
 import {
@@ -196,6 +197,7 @@ function valueOf(parameters: PathParameter[] | null, name: string): string | und
 export class RequestEditor {
   private readonly route = inject(ActivatedRoute);
   private readonly environmentStore = inject(EnvironmentStore);
+  private readonly bitwarden = inject(Bitwarden);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly variableStore = inject(VariableStore);
   private readonly tabsStore = inject(TabsStore);
@@ -901,10 +903,10 @@ export class RequestEditor {
     await this.closeResponse();
 
     try {
-      const response = await HTTPClientService.Send(
-        this.workspaceStore.rootPath() ?? '',
-        path,
-        this.environmentStore.selected(),
+      const rootPath = this.workspaceStore.rootPath() ?? '';
+      const environment = this.environmentStore.selected();
+      const response = await this.bitwarden.withVault(() =>
+        HTTPClientService.Send(rootPath, path, environment),
       );
 
       // A script may have stored variables in collection.yaml: reload the tree
@@ -1543,10 +1545,11 @@ export class RequestEditor {
     }
 
     try {
-      const command = await HTTPClientService.CopyAsCurl(
-        this.workspaceStore.rootPath() ?? '',
-        this.requestPath(),
-        this.environmentStore.selected(),
+      const rootPath = this.workspaceStore.rootPath() ?? '';
+      const path = this.requestPath();
+      const environment = this.environmentStore.selected();
+      const command = await this.bitwarden.withVault(() =>
+        HTTPClientService.CopyAsCurl(rootPath, path, environment),
       );
       await copyText(command);
       this.errorMessage.set(null);

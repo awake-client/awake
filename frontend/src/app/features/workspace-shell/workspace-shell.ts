@@ -25,6 +25,7 @@ import { WorkspaceStore } from '@core/workspace-store';
 import { CollectionTree } from '@features/collections/collection-tree';
 import { CommandPalette } from '@features/command-palette/command-palette';
 import { NewEntryDialog } from '@features/new-entry/new-entry-dialog';
+import { BitwardenDialog } from '@shared/bitwarden-dialog';
 import { ConfirmationDialog } from '@shared/confirmation-dialog';
 import { Icon, IconName } from '@shared/icon';
 import { PromptDialog } from '@shared/prompt-dialog';
@@ -76,6 +77,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     CollectionTree,
     CommandPalette,
     NewEntryDialog,
+    BitwardenDialog,
     ConfirmationDialog,
     PromptDialog,
     TokenViewerDialog,
