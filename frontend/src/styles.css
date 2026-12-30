@@ -623,3 +623,23 @@ option {
 [data-color='gray'] {
   --entity-color: var(--entity-gray);
 }
+
+/*
+ * Languages read from right to left. Code, paths and URLs keep their own
+ * direction, and a field follows the text it holds.
+ */
+[dir='rtl'] :is(code, pre, kbd, .cm-editor, app-variable-input) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] :is(input, textarea) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+[dir='rtl'] select {
+  background-position-x: 9px;
+  padding-inline: 10px 28px;
+}
+[dir='rtl'] app-icon.mirrored svg {
+  transform: scaleX(-1);
+}

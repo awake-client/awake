@@ -26,7 +26,8 @@ header {
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 10px 20px;
+  padding-block: 16px 10px;
+  padding-inline: 20px 16px;
 }
 
 h2 {
@@ -62,12 +63,12 @@ input:focus {
 
 .search app-icon {
   position: absolute;
-  left: 10px;
+  inset-inline-start: 10px;
   color: var(--color-text-muted);
 }
 
 .search input {
-  padding-left: 32px;
+  padding-inline-start: 32px;
 }
 
 .items {
@@ -91,7 +92,7 @@ input:focus {
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -121,7 +122,8 @@ input:focus {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 8px 10px 28px;
+  padding-block: 6px 10px;
+  padding-inline: 28px 8px;
 }
 
 .state {

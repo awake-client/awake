@@ -17,7 +17,8 @@
   align-items: center;
   gap: 20px;
   height: var(--titlebar-height);
-  padding: 0 14px 0 16px;
+  padding-block: 0;
+  padding-inline: 16px 14px;
   flex: 0 0 auto;
 }
 
@@ -71,7 +72,8 @@
   align-items: center;
   gap: 8px;
   height: 28px;
-  padding: 0 6px 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 6px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-background);
@@ -85,7 +87,7 @@
 
 .search-trigger span {
   flex: 1;
-  text-align: left;
+  text-align: start;
 }
 
 .search-trigger:hover {
@@ -101,7 +103,8 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  padding: 0 8px 8px 0;
+  padding-block: 0 8px;
+  padding-inline: 0 8px;
 }
 
 .sidebar {
@@ -115,7 +118,7 @@
 .sidebar app-resize-handle {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   margin: 0;
 }
@@ -166,7 +169,7 @@
   background: transparent;
   font: inherit;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -176,14 +179,14 @@
 }
 
 .tools-trigger .chevron {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--color-text-subtle);
 }
 
 .tools-menu {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  inset-inline-start: 8px;
+  inset-inline-end: 8px;
   bottom: calc(100% - 4px);
   z-index: 50;
   display: flex;
@@ -223,7 +226,7 @@
 }
 
 .tools-item .check {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .sidebar-footer {
@@ -231,7 +234,8 @@
   align-items: center;
   gap: 8px;
   height: 34px;
-  padding: 0 8px 0 18px;
+  padding-block: 0;
+  padding-inline: 18px 8px;
   flex: 0 0 auto;
   color: var(--color-text-subtle);
   font-size: var(--text-xs);

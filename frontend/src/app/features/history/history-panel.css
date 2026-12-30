@@ -105,7 +105,7 @@ h1 {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   font: inherit;
 }
@@ -174,7 +174,7 @@ h1 {
 
 .history-date {
   flex: 0 0 150px;
-  text-align: right;
+  text-align: end;
 }
 
 .load-more {

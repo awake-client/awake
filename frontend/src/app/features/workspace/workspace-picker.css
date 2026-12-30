@@ -141,7 +141,7 @@ button:disabled {
 }
 
 select {
-  padding-right: 28px;
+  padding-inline-end: 28px;
 }
 
 .path-field {
@@ -213,12 +213,13 @@ select {
   gap: 10px;
   min-width: 0;
   height: auto;
-  padding: 7px 36px 7px 8px;
+  padding-block: 7px;
+  padding-inline: 8px 36px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
   font-weight: 400;
   cursor: pointer;
 }
@@ -274,14 +275,14 @@ select {
 }
 
 .busy {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-weight: 400;
   color: var(--color-text-muted);
 }
 
 .recent-forget {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

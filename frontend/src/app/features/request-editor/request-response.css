@@ -15,7 +15,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  padding: 6px 12px 6px 24px;
+  padding-block: 6px;
+  padding-inline: 24px 12px;
   border-bottom: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-window) 45%, var(--color-background));
   flex: 0 0 auto;
@@ -84,7 +85,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .response-tabs {
@@ -346,7 +347,8 @@
   .response-toolbar {
     flex-wrap: wrap;
     gap: 6px 10px;
-    padding: 8px 10px 8px 14px;
+    padding-block: 8px;
+    padding-inline: 14px 10px;
   }
 
   .response-summary {
@@ -442,7 +444,7 @@
 
 .send-failure-references {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   color: var(--color-text);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;

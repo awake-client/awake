@@ -184,7 +184,7 @@ h2 {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     border-color 120ms ease,
@@ -251,7 +251,7 @@ h2 {
   min-width: 0;
   overflow: auto;
   padding: 24px;
-  border-left: 1px solid var(--color-border);
+  border-inline-start: 1px solid var(--color-border);
 }
 
 .notes-header {
@@ -325,7 +325,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--color-active);

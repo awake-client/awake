@@ -72,7 +72,7 @@ h3 {
   background: transparent;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -121,7 +121,7 @@ h3 {
   flex: 1;
   margin: 6px 0 0;
   padding: 8px;
-  border-radius: var(--radius-sm) 0 0 0;
+  border-start-start-radius: var(--radius-sm);
   background: var(--color-background);
   box-shadow: var(--shadow-sheet);
 }

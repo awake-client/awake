@@ -21,7 +21,7 @@
   border: none;
   background: transparent;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
 }
 
 .row + .row {

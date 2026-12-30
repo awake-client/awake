@@ -73,7 +73,8 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 22px 16px 70px;
+  padding-block: 0 16px;
+  padding-inline: 70px 22px;
 }
 
 .track {
@@ -169,7 +170,7 @@ h4 {
 
 ul {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 
 li {
@@ -213,7 +214,7 @@ footer {
 }
 
 .release-link {
-  margin-left: -10px;
+  margin-inline-start: -10px;
 }
 
 .spinning {

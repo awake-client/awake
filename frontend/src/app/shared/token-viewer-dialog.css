@@ -283,7 +283,7 @@ h3 {
   margin: 0 0 6px;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
-  border-left-width: 3px;
+  border-inline-start-width: 3px;
   border-radius: var(--radius-md);
   background: var(--color-background);
   color: var(--color-text-strong);
@@ -295,11 +295,11 @@ h3 {
 }
 
 .part-0-border {
-  border-left-color: var(--method-delete);
+  border-inline-start-color: var(--method-delete);
 }
 
 .part-1-border {
-  border-left-color: var(--method-patch);
+  border-inline-start-color: var(--method-patch);
 }
 
 .claims {
@@ -315,7 +315,7 @@ h3 {
 }
 
 .claims dt code {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   font-family: var(--font-mono);
   color: var(--color-text-subtle);
 }

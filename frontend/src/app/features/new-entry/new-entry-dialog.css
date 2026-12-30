@@ -38,7 +38,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 18px 18px 6px 22px;
+  padding-block: 18px 6px;
+  padding-inline: 22px 18px;
 }
 
 .kind-tile {
@@ -90,7 +91,7 @@ h2 {
   border-radius: var(--radius-lg);
   background: var(--color-background);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     border-color 120ms ease,
@@ -157,8 +158,10 @@ h2 {
 .request-field .method-select {
   flex: 0 0 auto;
   height: auto;
-  margin: 6px 0 6px 6px;
-  padding: 0 24px 0 9px;
+  margin-block: 6px;
+  margin-inline: 6px 0;
+  padding-block: 0;
+  padding-inline: 9px 24px;
   border: none;
   border-radius: var(--radius-sm);
   background-color: color-mix(in srgb, var(--method-color) 14%, transparent);
@@ -241,6 +244,10 @@ h2 {
   transform: rotate(90deg);
 }
 
+:host-context([dir='rtl']) .options-toggle app-icon.open {
+  transform: rotate(-90deg);
+}
+
 .file-name {
   display: flex;
   align-items: center;
@@ -291,7 +298,7 @@ h2 {
 }
 
 .shortcut kbd:last-of-type {
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 
 @media (max-width: 560px) {
@@ -317,7 +324,7 @@ h2 {
   border-radius: var(--radius-lg);
   background: var(--color-background);
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

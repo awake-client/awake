@@ -148,7 +148,7 @@
 }
 
 .inherit-source {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   font-weight: 400;
   color: var(--color-text-muted);
 }

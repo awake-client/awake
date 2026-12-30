@@ -188,7 +188,7 @@ h1 {
 }
 
 .push-right {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .toolbar {
@@ -346,7 +346,7 @@ h1 {
 }
 
 .secret-state {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-weight: 400;
   color: var(--color-text-subtle);
 }
