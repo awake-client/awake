@@ -68,8 +68,8 @@
   letter-spacing: 0.05em;
 }
 
-/* Status and metadata wrap inside their own group, so the tabs and the
-   close button always stay together on the right. */
+/* Status and metadata wrap inside their own group, so the tabs
+   always stay together on the right. */
 .response-summary {
   display: flex;
   flex: 1 1 auto;
@@ -103,26 +103,6 @@
 
 .response-tabs .tab.active {
   background: var(--color-hover);
-}
-
-.response-close {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 0;
-  border-radius: var(--radius-md);
-}
-
-.response-close:hover {
-  background: var(--color-hover);
-  color: var(--color-text);
 }
 
 .response-body-container {

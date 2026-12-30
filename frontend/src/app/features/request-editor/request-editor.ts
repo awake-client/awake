@@ -1163,12 +1163,6 @@ export class RequestEditor {
     }
   }
 
-  protected async closeResponsePanel(): Promise<void> {
-    this.lastRunAt.set(null);
-    await this.closeResponse();
-    this.responseError.set(null);
-  }
-
   protected selectResponseTab(tab: 'body' | 'headers' | 'scripts'): void {
     this.responseTab.set(tab);
   }

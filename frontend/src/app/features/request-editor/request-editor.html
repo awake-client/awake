@@ -686,18 +686,6 @@
           </div>
 
           <div class="response-actions">
-            @if (!response() && responseError()) {
-              <button
-                type="button"
-                class="response-close"
-                aria-label="Close"
-                title="Close"
-                (click)="closeResponsePanel()"
-              >
-                <app-icon name="close" [size]="14" />
-              </button>
-            }
-
             @if (response()) {
               <div class="response-tabs">
                 <button
@@ -727,16 +715,6 @@
                   </button>
                 }
               </div>
-
-              <button
-                type="button"
-                class="response-close"
-                aria-label="Close response"
-                title="Close response"
-                (click)="closeResponsePanel()"
-              >
-                <app-icon name="close" [size]="14" />
-              </button>
             }
           </div>
         </header>
