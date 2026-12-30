@@ -501,3 +501,35 @@ func TestTheEnvironmentCanSwitchTheAuthenticationToOAuth2(t *testing.T) {
 		t.Fatalf("expected the environment to choose OAuth 2 client credentials, got %+v, %v", status, err)
 	}
 }
+
+// secretSource serves an authentication with secrets read on demand.
+type secretSource struct {
+	fakeSource
+	secrets variables.Layer
+}
+
+func (source secretSource) LoadVariableLayers(string, string, string) ([]variables.Layer, error) {
+	return []variables.Layer{source.secrets}, nil
+}
+
+func TestLoadConfigurationReadsOnlyTheSecretsItRefersTo(t *testing.T) {
+	request := clientCredentialsRequest("https://identity.example.com/token")
+	request.Authentication.ClientSecret = "{{clientSecret}}"
+	var read []string
+	secrets := variables.SecretLayer("secret", []string{"clientSecret", "password"}, func(names []string) (map[string]string, error) {
+		read = append(read, names...)
+		return map[string]string{"clientSecret": "s3cret"}, nil
+	})
+	service := NewService(secretSource{fakeSource: fakeSource{request: request}, secrets: secrets})
+
+	resolved, _, err := service.loadConfiguration("/workspace", "collections/users.yaml", "dev")
+	if err != nil {
+		t.Fatalf("load configuration: %v", err)
+	}
+	if resolved.ClientSecret != "s3cret" {
+		t.Errorf("unexpected client secret %q", resolved.ClientSecret)
+	}
+	if len(read) != 1 || read[0] != "clientSecret" {
+		t.Errorf("expected only the client secret to be read, got %v", read)
+	}
+}

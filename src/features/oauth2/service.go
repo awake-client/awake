@@ -1,7 +1,10 @@
 package oauth2
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/awake-client/awake/src/domain"
 	"github.com/awake-client/awake/src/shared/variables"
@@ -127,6 +130,9 @@ func (service *Service) loadConfiguration(workspaceRoot string, entryPath string
 	if err != nil {
 		return configuration{}, "", err
 	}
+	if err := loadSecrets(authentication, labeledLayers); err != nil {
+		return configuration{}, "", err
+	}
 	layers := variables.Maps(labeledLayers)
 
 	// The environment may switch the authentication with authType and
@@ -151,6 +157,17 @@ func (service *Service) loadConfiguration(workspaceRoot string, entryPath string
 	}
 
 	return resolved, tokenKey(workspaceRoot, owner, environmentFileName), nil
+}
+
+// loadSecrets reads the secrets the authentication refers to, and those that
+// may choose its type.
+func loadSecrets(authentication domain.Authentication, labeledLayers []variables.Layer) error {
+	template, err := json.Marshal(authentication)
+	if err != nil {
+		return fmt.Errorf("read the placeholders of the authentication: %w", err)
+	}
+	names := append(variables.ReferencedNames(string(template)), domain.AuthTypeVariable, domain.GrantTypeVariable)
+	return variables.LoadSecrets(labeledLayers, func(name string) bool { return slices.Contains(names, name) })
 }
 
 // tokenKey identifies a cached token by the entry that defines the
