@@ -131,9 +131,7 @@ h2 {
   color: var(--color-text-muted);
 }
 
-.list-empty,
-.section-empty,
-.editor-empty {
+.list-empty {
   margin: 0;
   font-size: var(--text-base);
   color: var(--color-text-muted);

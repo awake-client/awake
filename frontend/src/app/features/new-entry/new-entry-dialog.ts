@@ -29,6 +29,7 @@ import { Shortcuts } from '@core/shortcuts';
 import { WorkspaceStore } from '@core/workspace-store';
 import { ColorPicker } from '@shared/color-picker';
 import { Icon, IconName } from '@shared/icon';
+import { Select, SelectOption } from '@shared/select';
 import { ParsedRequestInput, isCurlCommand, parseRequestInput } from './request-input';
 
 const COLLECTIONS_DIRECTORY = 'collections';
@@ -85,7 +86,7 @@ interface FolderOption {
  */
 @Component({
   selector: 'app-new-entry-dialog',
-  imports: [FormsModule, Icon, ColorPicker],
+  imports: [FormsModule, Icon, ColorPicker, Select],
   templateUrl: './new-entry-dialog.html',
   styleUrl: './new-entry-dialog.css',
 })
@@ -118,7 +119,14 @@ export class NewEntryDialog {
   protected readonly color = signal('');
   /** Scope of a new environment: empty for global, else a collection path. */
   protected readonly environmentScope = signal('');
-  protected readonly collectionScopes = signal<FolderOption[]>([]);
+  private readonly collectionScopes = signal<FolderOption[]>([]);
+  protected readonly scopeOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Global — every collection' },
+    ...this.collectionScopes().map(({ path, label }) => ({ value: path, label: `${label} only` })),
+  ]);
+  protected readonly locationOptions = computed<SelectOption[]>(() =>
+    this.folders().map(({ path, label }) => ({ value: path, label })),
+  );
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly isSaving = signal(false);
 
@@ -226,7 +234,7 @@ export class NewEntryDialog {
     this.showOptions.set(false);
     this.isPrivate.set(false);
     this.color.set('');
-    this.environmentScope.set(request.scope ?? '');
+    this.environmentScope.set('');
     this.errorMessage.set(null);
     this.nameEdited = false;
     this.fileNameEdited.set(false);
@@ -236,10 +244,11 @@ export class NewEntryDialog {
 
     if (request.kind === 'environment') {
       await this.loadFolders();
-      this.collectionScopes.set(this.folders().filter((folder) => folder.depth === 0));
-      // Options arrive after the select rendered: apply the scope again.
-      this.environmentScope.set('');
-      queueMicrotask(() => this.environmentScope.set(request.scope ?? ''));
+      // A folder asked for by the page is offered beside the collections.
+      this.collectionScopes.set(
+        this.folders().filter((folder) => folder.depth === 0 || folder.path === request.scope),
+      );
+      this.environmentScope.set(request.scope ?? '');
     } else if (request.kind === 'request' || request.kind === 'folder') {
       await this.loadFolders();
       const preferred = request.folder ?? '';

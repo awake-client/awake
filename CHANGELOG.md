@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The lists of scopes, locations and assistant models can be searched, and
+  follow the theme.
 - The settings open as a page over the workspace, sorted in categories:
   Appearance, Request editor, Sending and Bitwarden.
 - Sending a request reads only the secrets it uses from the keychain, and

@@ -16,15 +16,16 @@
 
   <div class="environments-layout">
     <aside class="environment-list">
-      <label class="field scope-field">
+      <div class="field scope-field">
         <span class="field-label">Scope</span>
-        <select [ngModel]="scope()" (ngModelChange)="selectScope($event)">
-          <option value="">Global</option>
-          @for (collection of scopes(); track collection.path) {
-            <option [value]="collection.path">{{ collection.name }}</option>
-          }
-        </select>
-      </label>
+        <app-select
+          ariaLabel="Scope"
+          [searchable]="true"
+          [options]="scopeOptions()"
+          [value]="scope()"
+          (valueChange)="selectScope($event)"
+        />
+      </div>
       @if (scope()) {
         <p class="scope-hint">
           @if (isFolderScope()) {
@@ -80,7 +81,9 @@
 
     <section class="environment-editor">
       @if (!selectedFileName()) {
-        <p class="editor-empty">Select an environment to edit its variables and secrets.</p>
+        <app-empty-state icon="globe" heading="No environment selected">
+          Select an environment to edit its variables and secrets.
+        </app-empty-state>
       } @else {
         <app-environment-editor
           [scope]="scope()"

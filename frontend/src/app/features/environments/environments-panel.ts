@@ -1,12 +1,13 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import * as EnvironmentsService from '@bindings/github.com/awake-client/awake/src/features/environments/service';
 import { Summary } from '@bindings/github.com/awake-client/awake/src/features/environments/models';
 import * as CollectionsService from '@bindings/github.com/awake-client/awake/src/features/collections/service';
 import { requestEntryCreation } from '@core/collection-events';
 import { WorkspaceStore } from '@core/workspace-store';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
+import { Select, SelectOption } from '@shared/select';
 import { ENVIRONMENTS_CHANGED_EVENT, EnvironmentEditor } from './environment-editor';
 
 /**
@@ -15,7 +16,7 @@ import { ENVIRONMENTS_CHANGED_EVENT, EnvironmentEditor } from './environment-edi
  */
 @Component({
   selector: 'app-environments-panel',
-  imports: [FormsModule, Icon, EnvironmentEditor],
+  imports: [EmptyState, Icon, EnvironmentEditor, Select],
   templateUrl: './environments-panel.html',
   styleUrl: './environments-panel.css',
 })
@@ -25,7 +26,15 @@ export class EnvironmentsPanel {
   protected readonly environments = signal<Summary[]>([]);
   /** Empty for the global environments, else the collection or folder being edited. */
   protected readonly scope = signal('');
-  protected readonly scopes = signal<{ path: string; name: string }[]>([]);
+  private readonly scopes = signal<SelectOption[]>([]);
+  protected readonly scopeOptions = computed(() => {
+    const options = [{ value: '', label: 'Global' }, ...this.scopes()];
+    const scope = this.scope();
+    // Named after its folder until the collections are read.
+    return options.some((option) => option.value === scope)
+      ? options
+      : [...options, { value: scope, label: scope.split('/').at(-1) ?? scope }];
+  });
   /** True when the scope is a folder of a collection, not a collection itself. */
   protected readonly isFolderScope = computed(() => this.scope().split('/').length > 2);
   /** Global environment names, to show which collection ones override them. */
@@ -105,18 +114,19 @@ export class EnvironmentsPanel {
       CollectionsService.List(rootPath, 'local'),
     ]);
     const entries = [...(shared ?? []), ...(privateCollections ?? [])];
-    const result: { path: string; name: string }[] = [];
+    const result: SelectOption[] = [];
     for (const entry of entries) {
       result.push({
-        path: entry.Path,
-        name: entry.Path.startsWith('local/') ? `${entry.Name} (private)` : entry.Name,
+        value: entry.Path,
+        label: entry.Path.startsWith('local/') ? `${entry.Name} (private)` : entry.Name,
       });
       const children = await CollectionsService.List(rootPath, entry.Path);
       for (const child of children ?? []) {
         if (child.Kind !== 'directory') {
           continue;
         }
-        result.push({ path: child.Path, name: child.Name });
+        // The collection tells apart folders of the same name.
+        result.push({ value: child.Path, label: child.Name, hint: entry.Name });
       }
     }
     this.scopes.set(result);

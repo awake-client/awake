@@ -40,20 +40,17 @@
       }
     </div>
     @if (agent() === 'opencode') {
-      <label class="model-picker">
+      <div class="model-picker">
         <span class="model-label">Model</span>
-        <select
-          [ngModel]="model()"
-          (ngModelChange)="selectModel($event)"
+        <app-select
+          ariaLabel="OpenCode model used by the chat"
+          [searchable]="true"
+          [options]="modelOptions()"
+          [value]="model()"
           [disabled]="isSending() || isLoadingModels()"
-          title="OpenCode model used by the chat"
-        >
-          <option value="">OpenCode default</option>
-          @for (option of models(); track option) {
-            <option [value]="option">{{ option }}</option>
-          }
-        </select>
-      </label>
+          (valueChange)="selectModel($event)"
+        />
+      </div>
       @if (isLoadingModels()) {
         <span class="muted">Loading models…</span>
       }

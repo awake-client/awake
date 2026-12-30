@@ -8,6 +8,7 @@ import {
 import { notifyCollectionsChanged } from '@core/collection-events';
 import { WorkspaceStore } from '@core/workspace-store';
 import { Icon, IconName } from '@shared/icon';
+import { Select, SelectOption } from '@shared/select';
 import { AssistantChatStore } from './assistant-chat-store';
 import { McpSetup } from './mcp-setup';
 
@@ -28,7 +29,7 @@ const AGENT_ICONS: Record<string, IconName> = {
  */
 @Component({
   selector: 'app-assistant-panel',
-  imports: [FormsModule, Icon, McpSetup],
+  imports: [FormsModule, Icon, McpSetup, Select],
   templateUrl: './assistant-panel.html',
   styleUrl: './assistant-panel.css',
 })
@@ -39,7 +40,19 @@ export class AssistantPanel {
 
   protected readonly agents = signal<AgentStatus[]>([]);
   protected readonly isLoadingAgents = signal(true);
-  protected readonly models = signal<string[]>([]);
+  private readonly models = signal<string[]>([]);
+  protected readonly modelOptions = computed<SelectOption[]>(() => {
+    const model = this.model();
+    // The model in use stays shown while the others are read.
+    const models =
+      this.isLoadingModels() && model !== '' && !this.models().includes(model)
+        ? [model, ...this.models()]
+        : this.models();
+    return [
+      { value: '', label: 'OpenCode default' },
+      ...models.map((name) => ({ value: name, label: name })),
+    ];
+  });
   protected readonly isLoadingModels = signal(false);
   private modelsRequested = false;
   protected readonly isSending = signal(false);

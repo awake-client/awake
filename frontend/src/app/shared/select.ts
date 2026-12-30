@@ -2,11 +2,14 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Icon } from './icon';
 
@@ -18,12 +21,38 @@ export interface SelectOption {
   hint?: string;
 }
 
+/** Where the popup opens: under the trigger, or above it near the bottom. */
+interface Position {
+  top: number | null;
+  bottom: number | null;
+  left: number;
+  width: number;
+}
+
+const OPTION_HEIGHT = 30;
+const MAXIMUM_LIST_HEIGHT = 260;
+const SEARCH_HEIGHT = 37;
+/** Keeps the names readable when the trigger is narrow. */
+const MINIMUM_SEARCHABLE_WIDTH = 240;
+
 let nextId = 0;
+
+/** Keeps the options whose label or hint holds every word of the query. */
+export function matchingOptions(options: SelectOption[], query: string): SelectOption[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return options.filter((option) => {
+    const text = `${option.label} ${option.hint ?? ''}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
 
 /**
  * A dropdown drawn by the application instead of the native select, so it
  * follows the theme. It is keyboard accessible: arrows move, Enter or Space
  * choose, Escape closes. A value outside the options is shown as invalid.
+ * With `searchable`, for lists that grow, a field above the options filters
+ * them. Do not wrap it in a label element: a click on an option would reach
+ * the trigger again.
  */
 @Component({
   selector: 'app-select',
@@ -37,6 +66,7 @@ let nextId = 0;
       #trigger
       type="button"
       class="trigger"
+      [disabled]="disabled()"
       [class.open]="isOpen()"
       [class.invalid]="!selected() && value() !== ''"
       role="combobox"
@@ -44,7 +74,7 @@ let nextId = 0;
       [attr.aria-expanded]="isOpen()"
       [attr.aria-controls]="listId"
       [attr.aria-label]="ariaLabel() || null"
-      [attr.aria-activedescendant]="isOpen() ? optionId(activeIndex()) : null"
+      [attr.aria-activedescendant]="isOpen() && !searchable() ? optionId(activeIndex()) : null"
       (click)="toggle()"
       (keydown)="onKeydown($event)"
     >
@@ -62,34 +92,67 @@ let nextId = 0;
       <app-icon class="chevron" name="chevron-down" [size]="13" />
     </button>
     @if (isOpen()) {
-      <ul
-        class="list"
-        role="listbox"
-        [id]="listId"
+      <div
+        class="popup"
+        [class.searchable]="searchable()"
         [style.top.px]="position().top"
+        [style.bottom.px]="position().bottom"
         [style.left.px]="position().left"
         [style.min-width.px]="position().width"
+        [style.width.px]="searchable() ? position().width : null"
       >
-        @for (option of options(); track option.value; let index = $index) {
-          <li
-            role="option"
-            [id]="optionId(index)"
-            class="option"
-            [class.active]="index === activeIndex()"
-            [class.selected]="option.value === value()"
-            [attr.aria-selected]="option.value === value()"
-            (mouseenter)="activeIndex.set(index)"
-            (mousedown)="$event.preventDefault()"
-            (click)="choose(option)"
-          >
-            <app-icon class="check" name="check" [size]="13" />
-            <span class="label">{{ option.label }}</span>
-            @if (option.hint) {
-              <span class="hint">{{ option.hint }}</span>
-            }
-          </li>
+        @if (searchable()) {
+          <div class="search">
+            <app-icon name="search" [size]="13" />
+            <input
+              #search
+              type="text"
+              role="combobox"
+              placeholder="Search"
+              autocomplete="off"
+              spellcheck="false"
+              aria-expanded="true"
+              aria-autocomplete="list"
+              [attr.aria-label]="ariaLabel() ? 'Search: ' + ariaLabel() : 'Search'"
+              [attr.aria-controls]="listId"
+              [attr.aria-activedescendant]="shown().length > 0 ? optionId(activeIndex()) : null"
+              [value]="query()"
+              (input)="filter(search.value)"
+              (keydown)="onKeydown($event)"
+            />
+          </div>
         }
-      </ul>
+        <ul
+          class="list"
+          role="listbox"
+          [id]="listId"
+          [attr.aria-label]="ariaLabel() || null"
+          (mousedown)="$event.preventDefault()"
+        >
+          @for (option of shown(); track option.value; let index = $index) {
+            <li
+              role="option"
+              [id]="optionId(index)"
+              class="option"
+              [class.active]="index === activeIndex()"
+              [class.selected]="option.value === value()"
+              [attr.aria-selected]="option.value === value()"
+              [title]="searchable() ? option.label : ''"
+              (mouseenter)="activeIndex.set(index)"
+              (click)="choose(option)"
+            >
+              <app-icon class="check" name="check" [size]="13" />
+              <span class="label">{{ option.label }}</span>
+              @if (option.hint) {
+                <span class="hint">{{ option.hint }}</span>
+              }
+            </li>
+          }
+        </ul>
+        @if (shown().length === 0) {
+          <p class="none" role="status">Nothing matches.</p>
+        }
+      </div>
     }
   `,
   styles: `
@@ -112,7 +175,11 @@ let nextId = 0;
       text-align: left;
       cursor: pointer;
     }
-    .trigger:hover {
+    .trigger:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .trigger:hover:not(:disabled) {
       border-color: var(--color-border-strong);
     }
     .trigger:focus-visible,
@@ -135,6 +202,10 @@ let nextId = 0;
       color: var(--color-text-subtle);
     }
     .hint {
+      flex: 0 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-family: var(--font-mono);
       font-size: var(--text-sm);
       color: var(--color-text-subtle);
@@ -148,17 +219,49 @@ let nextId = 0;
     .trigger.open .chevron {
       transform: rotate(180deg);
     }
-    .list {
+    .popup {
       position: fixed;
       z-index: 1000;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      background: var(--color-surface-raised);
+      box-shadow: var(--shadow-raised);
+    }
+    .list {
       max-height: 260px;
       margin: 0;
       padding: 5px;
       overflow: auto;
       list-style: none;
-      border-radius: var(--radius-lg);
-      background: var(--color-surface-raised);
-      box-shadow: var(--shadow-raised);
+    }
+    .list:empty {
+      display: none;
+    }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 13px;
+      border-bottom: 1px solid var(--color-border);
+      color: var(--color-text-muted);
+    }
+    .search input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--color-text-strong);
+      font-size: var(--text-base);
+    }
+    .none {
+      margin: 0;
+      padding: 11px 13px;
+      color: var(--color-text-muted);
+      font-size: var(--text-base);
     }
     .option {
       display: flex;
@@ -175,6 +278,7 @@ let nextId = 0;
       background: var(--color-active);
     }
     .option .check {
+      flex: 0 0 auto;
       visibility: hidden;
       color: var(--color-accent);
     }
@@ -193,17 +297,23 @@ let nextId = 0;
 })
 export class Select {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('search');
 
   readonly options = input.required<SelectOption[]>();
   readonly value = input('');
   readonly placeholder = input('Choose…');
   readonly ariaLabel = input('');
+  readonly searchable = input(false);
+  readonly disabled = input(false);
   readonly valueChange = output<string>();
 
   protected readonly listId = `app-select-${nextId++}`;
   protected readonly isOpen = signal(false);
   protected readonly activeIndex = signal(0);
-  protected readonly position = signal({ top: 0, left: 0, width: 0 });
+  protected readonly position = signal<Position>({ top: 0, bottom: null, left: 0, width: 0 });
+  protected readonly query = signal('');
+  protected readonly shown = computed(() => matchingOptions(this.options(), this.query()));
   protected readonly selected = computed(
     () => this.options().find((option) => option.value === this.value()) ?? null,
   );
@@ -238,13 +348,20 @@ export class Select {
 
   protected choose(option: SelectOption): void {
     this.close();
+    this.focusTrigger();
     if (option.value !== this.value()) {
       this.valueChange.emit(option.value);
     }
   }
 
+  protected filter(query: string): void {
+    this.query.set(query);
+    this.activeIndex.set(0);
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
-    const count = this.options().length;
+    const count = this.shown().length;
+    const isTyping = event.target instanceof HTMLInputElement;
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp': {
@@ -253,22 +370,30 @@ export class Select {
           this.open();
           return;
         }
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        this.activeIndex.update((index) => (index + step + count) % count);
+        if (count > 0) {
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          this.activeIndex.update((index) => (index + step + count) % count);
+          this.revealActive();
+        }
         return;
       }
       case 'Home':
       case 'End':
-        if (this.isOpen()) {
+        if (this.isOpen() && !isTyping && count > 0) {
           event.preventDefault();
           this.activeIndex.set(event.key === 'Home' ? 0 : count - 1);
+          this.revealActive();
         }
         return;
       case 'Enter':
       case ' ':
+        // Enter also confirms the text of an input method.
+        if (event.isComposing || (isTyping && event.key === ' ')) {
+          return;
+        }
         event.preventDefault();
         if (this.isOpen()) {
-          const option = this.options()[this.activeIndex()];
+          const option = this.shown()[this.activeIndex()];
           if (option) {
             this.choose(option);
           }
@@ -281,6 +406,7 @@ export class Select {
           event.preventDefault();
           event.stopPropagation();
           this.close();
+          this.focusTrigger();
         }
         return;
       case 'Tab':
@@ -295,22 +421,54 @@ export class Select {
     }
   }
 
+  private trigger(): HTMLButtonElement | null {
+    return this.host.nativeElement.querySelector<HTMLButtonElement>('.trigger');
+  }
+
+  /** The search field had the focus, and is gone with the popup. */
+  private focusTrigger(): void {
+    if (this.searchable()) {
+      this.trigger()?.focus({ preventScroll: true });
+    }
+  }
+
+  private revealActive(): void {
+    afterNextRender(
+      () =>
+        document
+          .getElementById(this.optionId(this.activeIndex()))
+          ?.scrollIntoView?.({ block: 'nearest' }),
+      { injector: this.injector },
+    );
+  }
+
   private open(): void {
-    const trigger = this.host.nativeElement.querySelector('.trigger');
-    if (!trigger) {
+    const rect = this.trigger()?.getBoundingClientRect();
+    if (!rect || this.disabled()) {
       return;
     }
-    const rect = trigger.getBoundingClientRect();
-    const listHeight = Math.min(260, this.options().length * 30 + 10);
-    const below = rect.bottom + 4;
-    const top =
-      below + listHeight > window.innerHeight && rect.top > listHeight + 4
-        ? rect.top - listHeight - 4
-        : below;
-    this.position.set({ top, left: rect.left, width: rect.width });
+    this.query.set('');
+    const height =
+      Math.min(MAXIMUM_LIST_HEIGHT, this.options().length * OPTION_HEIGHT + 10) +
+      (this.searchable() ? SEARCH_HEIGHT : 0);
+    const isAbove = rect.bottom + 4 + height > window.innerHeight && rect.top > height + 4;
+    const width = this.searchable() ? Math.max(rect.width, MINIMUM_SEARCHABLE_WIDTH) : rect.width;
+    this.position.set({
+      top: isAbove ? null : rect.bottom + 4,
+      // Held by the bottom, it stays against the trigger as the list shrinks.
+      bottom: isAbove ? window.innerHeight - rect.top + 4 : null,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      width,
+    });
     const index = this.options().findIndex((option) => option.value === this.value());
     this.activeIndex.set(Math.max(0, index));
     this.isOpen.set(true);
     window.addEventListener('scroll', this.onScroll, true);
+    this.revealActive();
+    if (this.searchable()) {
+      afterNextRender(() => this.searchField()?.nativeElement.focus({ preventScroll: true }), {
+        injector: this.injector,
+      });
+    }
   }
 }

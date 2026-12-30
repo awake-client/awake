@@ -207,10 +207,6 @@ h2 {
   color: var(--color-warning);
 }
 
-.field > select {
-  width: 100%;
-}
-
 /* Options ------------------------------------------------------------------ */
 
 .options {

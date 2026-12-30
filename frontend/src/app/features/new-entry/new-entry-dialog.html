@@ -128,27 +128,20 @@
       </label>
 
       @if (kind() === 'environment') {
-        <label class="field">
+        <div class="field">
           <span class="field-label">Scope</span>
-          <select
-            name="environmentScope"
-            [ngModel]="environmentScope()"
-            (ngModelChange)="environmentScope.set($event)"
-          >
-            <option value="" [selected]="environmentScope() === ''">
-              Global — every collection
-            </option>
-            @for (collection of collectionScopes(); track collection.path) {
-              <option [value]="collection.path" [selected]="environmentScope() === collection.path">
-                {{ collection.label }} only
-              </option>
-            }
-          </select>
+          <app-select
+            ariaLabel="Scope"
+            [searchable]="true"
+            [options]="scopeOptions()"
+            [value]="environmentScope()"
+            (valueChange)="environmentScope.set($event)"
+          />
           <span class="field-hint">
             A collection environment refines the global environment of the same name: its variables
             win, the others are inherited.
           </span>
-        </label>
+        </div>
       }
 
       @if (kind() === 'collection' || kind() === 'environment') {
@@ -188,21 +181,18 @@
       }
 
       @if (kind() === 'request' || kind() === 'folder') {
-        <label class="field">
+        <div class="field">
           <span class="field-label">Location</span>
-          <select
-            name="location"
-            [ngModel]="location()"
-            (ngModelChange)="location.set($event)"
+          <app-select
+            ariaLabel="Location"
+            placeholder="No collection yet"
+            [searchable]="true"
+            [options]="locationOptions()"
+            [value]="location()"
             [disabled]="folders().length === 0"
-          >
-            @for (folder of folders(); track folder.path) {
-              <option [value]="folder.path">{{ folder.label }}</option>
-            } @empty {
-              <option value="">No collection yet</option>
-            }
-          </select>
-        </label>
+            (valueChange)="location.set($event)"
+          />
+        </div>
       }
       @if (kind() === 'collection' || kind() === 'environment') {
         <div class="field">
