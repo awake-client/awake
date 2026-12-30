@@ -1,6 +1,9 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -9,7 +12,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  NavigationSkipped,
+  Router,
+  RouterLink,
+  RouterOutlet,
+} from '@angular/router';
 import { filter } from 'rxjs';
 import { ScopedSummary } from '@bindings/github.com/awake-client/awake/src/features/environments/models';
 import * as EnvironmentsService from '@bindings/github.com/awake-client/awake/src/features/environments/service';
@@ -26,6 +35,7 @@ import { CollectionTree } from '@features/collections/collection-tree';
 import { CommandPalette } from '@features/command-palette/command-palette';
 import { NewEntryDialog } from '@features/new-entry/new-entry-dialog';
 import { BitwardenDialog } from '@shared/bitwarden-dialog';
+import { SettingsPage } from '@features/settings/settings-page';
 import { ConfirmationDialog } from '@shared/confirmation-dialog';
 import { Icon, IconName } from '@shared/icon';
 import { PromptDialog } from '@shared/prompt-dialog';
@@ -36,7 +46,6 @@ import { collectionScopeOf, owningCollectionOf, visibleEnvironments } from './en
 import type { EnvironmentChoice } from './environment-choice';
 import { EnvironmentPicker } from './environment-picker';
 import { RequestTabs } from './request-tabs';
-import { SettingsDialog } from './settings-dialog';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
 type EnvironmentOption = EnvironmentChoice;
@@ -84,7 +93,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     RequestTabs,
     EnvironmentPicker,
     EnvironmentDialog,
-    SettingsDialog,
+    SettingsPage,
     WorkspaceSwitcher,
     ResizeHandle,
     Icon,
@@ -98,6 +107,7 @@ export class WorkspaceShell {
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly commandPalette = viewChild(CommandPalette);
 
   /** Created with the shell so synchronization runs while a workspace is open. */
@@ -109,6 +119,10 @@ export class WorkspaceShell {
   protected readonly sections = SIDEBAR_SECTIONS;
   /** The workspace tools menu in the sidebar, closed by default. */
   protected readonly toolsOpen = signal(false);
+  /** The settings cover the workspace until closed or until a page is opened. */
+  protected readonly settingsOpen = signal(false);
+  private readonly settingsButton =
+    viewChild.required<ElementRef<HTMLButtonElement>>('settingsButton');
   private readonly currentUrl = signal(this.router.url);
   /** Tool matching the page on screen, if any. */
   protected readonly activeSection = computed(
@@ -154,6 +168,14 @@ export class WorkspaceShell {
         void this.loadEnvironments(rootPath);
       }
     });
+
+    // Opening a request, even the current one, from the title bar shows it.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd || event instanceof NavigationSkipped),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.settingsOpen.set(false));
 
     // A request, or the settings of its collection, narrows the environments
     // offered to the global ones and those of that collection. Other pages
@@ -234,6 +256,14 @@ export class WorkspaceShell {
 
   protected isSectionActive(section: SidebarSection): boolean {
     return this.currentUrl().startsWith(section.route);
+  }
+
+  protected closeSettings(): void {
+    this.settingsOpen.set(false);
+    // The button cannot take the focus back while the sidebar is inert.
+    afterNextRender(() => this.settingsButton().nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected toggleTools(): void {

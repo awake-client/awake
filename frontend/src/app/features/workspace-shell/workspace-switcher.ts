@@ -14,7 +14,7 @@ import { Icon } from '@shared/icon';
   imports: [Icon],
   host: {
     '(document:click)': 'closeOutside($event)',
-    '(document:keydown.escape)': 'isOpen.set(false)',
+    '(document:keydown.escape)': 'closeOnEscape($event)',
   },
   templateUrl: './workspace-switcher.html',
   styleUrl: './workspace-switcher.css',
@@ -37,6 +37,14 @@ export class WorkspaceSwitcher {
   protected toggle(): void {
     this.isOpen.update((open) => !open);
     this.errors.set({});
+  }
+
+  protected closeOnEscape(event: Event): void {
+    if (this.isOpen()) {
+      // Keeps the settings open when the menu closes over them.
+      event.preventDefault();
+      this.isOpen.set(false);
+    }
   }
 
   protected isCurrent(workspace: RecentWorkspace): boolean {

@@ -270,6 +270,10 @@ export class EnvironmentPicker {
         }
         break;
       case 'Escape':
+        if (this.isOpen()) {
+          // Keeps the settings open when the picker closes over them.
+          event.preventDefault();
+        }
         this.isOpen.set(false);
         break;
     }

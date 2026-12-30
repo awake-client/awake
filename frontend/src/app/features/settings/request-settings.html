@@ -1,0 +1,54 @@
+@if (settings(); as current) {
+  <div class="rows">
+    <label class="row">
+      <span class="row-text">
+        <span class="row-label">Timeout</span>
+        <span class="row-hint">How long to wait for a response before giving up.</span>
+      </span>
+      <span class="timeout">
+        <input
+          class="input timeout-input"
+          type="number"
+          inputmode="numeric"
+          [min]="minimumTimeout"
+          [max]="maximumTimeout"
+          step="1"
+          [value]="current.TimeoutSeconds"
+          (change)="setTimeoutSeconds($event)"
+          aria-describedby="settings-timeout-unit"
+        />
+        <span id="settings-timeout-unit" class="unit">seconds</span>
+      </span>
+    </label>
+
+    <button
+      type="button"
+      role="switch"
+      class="row"
+      [attr.aria-checked]="current.VerifyCertificates"
+      (click)="setVerifyCertificates(!current.VerifyCertificates)"
+    >
+      <span class="row-text">
+        <span class="row-label">Verify TLS certificates</span>
+        @if (current.VerifyCertificates) {
+          <span class="row-hint">
+            Refuse servers whose certificate is self-signed, expired or for another name.
+          </span>
+        } @else {
+          <span class="row-hint warning">
+            <app-icon name="alert" [size]="12" />
+            Any certificate is accepted. Keep this for local and test servers.
+          </span>
+        }
+      </span>
+      <span class="switch" [class.on]="current.VerifyCertificates" aria-hidden="true">
+        <span class="knob"></span>
+      </span>
+    </button>
+  </div>
+} @else if (!errorMessage()) {
+  <p class="row-hint">Loading…</p>
+}
+@if (errorMessage(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}

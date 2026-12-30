@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The settings open as a page over the workspace, sorted in categories:
+  Appearance, Request editor, Sending and Bitwarden.
 - Sending a request reads only the secrets it uses from the keychain, and
   keeps them in memory for a minute. Every secret is still read when the
   request has a script, uses the authentication of a plugin, or when a plugin

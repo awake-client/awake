@@ -1,0 +1,40 @@
+<div class="section-header">
+  <h3>Theme</h3>
+  <button
+    type="button"
+    class="system"
+    [class.selected]="theme.preference() === 'system'"
+    [attr.aria-pressed]="theme.preference() === 'system'"
+    (click)="theme.set('system')"
+  >
+    <app-icon name="monitor" [size]="13" />
+    Follow the system
+  </button>
+</div>
+
+@for (group of themeGroups; track group.label) {
+  <p class="group-label">{{ group.label }}</p>
+  <div class="themes" role="radiogroup" [attr.aria-label]="group.label + ' themes'">
+    @for (option of group.themes; track option.id) {
+      <button
+        type="button"
+        role="radio"
+        class="theme"
+        [class.selected]="theme.preference() === option.id"
+        [attr.aria-checked]="theme.preference() === option.id"
+        (click)="theme.set(option.id)"
+      >
+        <!-- A miniature window drawn with the theme's own tokens. -->
+        <span class="preview" [attr.data-theme]="option.id" aria-hidden="true">
+          <span class="preview-sidebar"></span>
+          <span class="preview-sheet">
+            <span class="preview-line strong"></span>
+            <span class="preview-line"></span>
+            <span class="preview-button"></span>
+          </span>
+        </span>
+        <span class="theme-label">{{ option.label }}</span>
+      </button>
+    }
+  </div>
+}

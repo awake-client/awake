@@ -1,0 +1,55 @@
+<nav class="navigation" aria-label="Settings categories">
+  <h1>Settings</h1>
+  @for (group of groups; track group.label) {
+    <div class="group">
+      <span class="group-label">{{ group.label }}</span>
+      @for (section of group.sections; track section.identifier) {
+        <button
+          type="button"
+          class="category"
+          [attr.aria-current]="section.identifier === current() ? 'page' : null"
+          (click)="current.set(section.identifier)"
+        >
+          <app-icon [name]="section.icon" [size]="15" />
+          {{ section.label }}
+        </button>
+      }
+    </div>
+  }
+  <p class="note">Saved on this computer only.</p>
+</nav>
+
+<main>
+  <div class="column">
+    <header>
+      <div>
+        <h2>{{ section().label }}</h2>
+        <p>{{ section().description }}</p>
+      </div>
+      <button
+        type="button"
+        class="icon-btn"
+        title="Close (Esc)"
+        aria-label="Close the settings"
+        (click)="closed.emit()"
+      >
+        <app-icon name="close" [size]="16" />
+      </button>
+    </header>
+
+    @switch (current()) {
+      @case ('appearance') {
+        <app-appearance-settings />
+      }
+      @case ('editor') {
+        <app-editor-settings />
+      }
+      @case ('requests') {
+        <app-request-settings />
+      }
+      @case ('bitwarden') {
+        <app-bitwarden-settings />
+      }
+    }
+  </div>
+</main>

@@ -1,0 +1,48 @@
+<div class="layouts" role="radiogroup" aria-label="Layout of the request editor">
+  <button
+    type="button"
+    role="radio"
+    class="layout"
+    [class.selected]="!layout.compactEditor()"
+    [attr.aria-checked]="!layout.compactEditor()"
+    (click)="layout.setCompactEditor(false)"
+  >
+    <span class="sketch" aria-hidden="true">
+      <span class="sketch-title"></span>
+      <span class="sketch-url"></span>
+      <span class="sketch-tabs"></span>
+      <span class="sketch-body"></span>
+    </span>
+    <span class="layout-text">
+      <span class="layout-label">Standard</span>
+      <span class="layout-hint">
+        Request name and path above the URL. The response below or beside the request.
+      </span>
+    </span>
+  </button>
+  <button
+    type="button"
+    role="radio"
+    class="layout"
+    [class.selected]="layout.compactEditor()"
+    [attr.aria-checked]="layout.compactEditor()"
+    (click)="layout.setCompactEditor(true)"
+  >
+    <span class="sketch compact" aria-hidden="true">
+      <span class="sketch-url"></span>
+      <span class="sketch-columns">
+        <span class="sketch-column">
+          <span class="sketch-tabs"></span>
+          <span class="sketch-body"></span>
+        </span>
+        <span class="sketch-column response"></span>
+      </span>
+    </span>
+    <span class="layout-text">
+      <span class="layout-label">Compact</span>
+      <span class="layout-hint">
+        The URL on one line and the response always beside the request, for small screens.
+      </span>
+    </span>
+  </button>
+</div>

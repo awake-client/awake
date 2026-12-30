@@ -98,6 +98,7 @@
 .workspace-body {
   display: grid;
   grid-template-columns: 272px minmax(0, 1fr);
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 0 8px 8px 0;
