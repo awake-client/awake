@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   uses it.
 - Secrets can be read from Bitwarden Password Manager, through its command line
   client, `bw`. Awake asks to unlock the vault when a request needs it, with the
-  master password or the Bitwarden app, and Settings can lock it and
-  synchronize it.
+  master password or the Bitwarden app: every time, or as often as chosen in
+  Settings. The environment editor lists the items by name to choose one.
 
 ### Changed
 

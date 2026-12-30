@@ -118,9 +118,9 @@ a personal vault. Awake never falls back to the keychain when a reference cannot
 be read.
 
 Awake reads Bitwarden Password Manager through `bw`, its official command line
-client, to install separately and sign in to with `bw login`. The item is given
-by its identifier, shown by `bw list items --search <name>` and in the address
-of the item in the web vault:
+client, to install separately and sign in to with `bw login`. In the editor of
+an environment, **Choose from Bitwarden** lists the items of the vault by name
+and writes the reference, which holds the identifier of the item:
 
 | Reference | Value |
 | --- | --- |
@@ -130,13 +130,16 @@ of the item in the web vault:
 | `bitwarden://<item id>/field/<name>` | custom field; encode special characters, as in `API%20key` |
 
 Awake asks to unlock the vault when a request needs it, with the master password
-or through the Bitwarden app (Touch ID, Windows Hello), which must be open with
-biometric unlock turned on. It keeps the session and the values read in memory
-only, until the vault is locked in Settings or after 15 minutes without use.
+or through the Bitwarden app (Touch ID, Windows Hello), which must be recent,
+open, and have biometric unlock turned on. It asks every time by default;
+Settings can keep the vault unlocked for 15 minutes or 4 hours without use,
+until Awake quits, or until it is locked. Only the last choice stores the
+session, in the keychain of the system. The values read stay in memory until
+the vault locks.
 
 - **Approval.** Since a shared file could point to anything in the vault of its
   reader, each reference must be approved once per workspace folder on each
-  computer. Typing a reference in the environment editor approves it. Approvals
+  computer. Choosing a reference in the environment editor approves it. Approvals
   are kept in the user configuration directory, never in the workspace.
 - **Reading.** A reference is read only when the request uses it, in a
   placeholder or when a script reads the variable. Listing the variables never
