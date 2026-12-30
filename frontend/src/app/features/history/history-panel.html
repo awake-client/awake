@@ -29,9 +29,11 @@
   }
 
   @if (isLoading()) {
-    <p class="history-empty">Loading history…</p>
+    <p class="history-loading">Loading history…</p>
   } @else if (entries().length === 0) {
-    <p class="history-empty">No requests executed yet. Send a request and it will appear here.</p>
+    <app-empty-state icon="history" heading="No requests executed yet">
+      Send a request and it will appear here.
+    </app-empty-state>
   } @else {
     <div class="history-list">
       @for (entry of entries(); track entry.ID) {

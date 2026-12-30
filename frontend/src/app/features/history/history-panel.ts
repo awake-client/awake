@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import * as HistoryService from '@bindings/github.com/awake-client/awake/src/features/history/service';
 import { HistoryEntry } from '@bindings/github.com/awake-client/awake/src/domain/models';
 import { WorkspaceStore } from '@core/workspace-store';
+import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
 
 const PAGE_SIZE = 50;
@@ -10,7 +11,7 @@ const PAGE_SIZE = 50;
 /** Lists the requests executed in this workspace, newest first. */
 @Component({
   selector: 'app-history-panel',
-  imports: [Icon],
+  imports: [EmptyState, Icon],
   templateUrl: './history-panel.html',
   styleUrl: './history-panel.css',
 })
