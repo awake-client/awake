@@ -12,7 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A secret can refer to a password manager with `secretReferences`, so a team
   shares where a value is rather than the value. Each reference is approved
   once per workspace on each computer, and read only when a request or a script
-  uses it. No password manager is connected yet.
+  uses it.
+- Secrets can be read from Bitwarden Password Manager, through its command line
+  client, `bw`. Awake asks to unlock the vault when a request needs it, with the
+  master password or the Bitwarden app, and Settings can lock it and
+  synchronize it.
 
 ### Changed
 

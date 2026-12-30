@@ -117,7 +117,22 @@ the value with their own account. The name must also be listed in
 a personal vault. Awake never falls back to the keychain when a reference cannot
 be read.
 
-No password manager is connected yet: a request using a reference fails.
+Awake reads Bitwarden Password Manager through `bw`, its official command line
+client, to install separately and sign in to with `bw login`. The item is given
+by its identifier, shown by `bw list items --search <name>` and in the address
+of the item in the web vault:
+
+| Reference | Value |
+| --- | --- |
+| `bitwarden://<item id>/password` | password of the login |
+| `bitwarden://<item id>/username` | username of the login |
+| `bitwarden://<item id>/notes` | notes |
+| `bitwarden://<item id>/field/<name>` | custom field; encode special characters, as in `API%20key` |
+
+Awake asks to unlock the vault when a request needs it, with the master password
+or through the Bitwarden app (Touch ID, Windows Hello), which must be open with
+biometric unlock turned on. It keeps the session and the values read in memory
+only, until the vault is locked in Settings or after 15 minutes without use.
 
 - **Approval.** Since a shared file could point to anything in the vault of its
   reader, each reference must be approved once per workspace folder on each
