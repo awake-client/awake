@@ -167,7 +167,7 @@ func loadSecrets(authentication domain.Authentication, labeledLayers []variables
 		return fmt.Errorf("read the placeholders of the authentication: %w", err)
 	}
 	names := append(variables.ReferencedNames(string(template)), domain.AuthTypeVariable, domain.GrantTypeVariable)
-	return variables.LoadSecrets(labeledLayers, func(name string) bool { return slices.Contains(names, name) })
+	return variables.LoadSecrets(labeledLayers, func(secret variables.Secret) bool { return slices.Contains(names, secret.Name) })
 }
 
 // tokenKey identifies a cached token by the entry that defines the

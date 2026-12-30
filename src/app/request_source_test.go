@@ -429,7 +429,7 @@ func TestLoadVariableLayersReadsSecretsOnDemand(t *testing.T) {
 		t.Errorf("expected no secret to be read yet, got %v", keychain.accounts)
 	}
 
-	if err := variables.LoadSecrets(layers, func(name string) bool { return name == "token" }); err != nil {
+	if err := variables.LoadSecrets(layers, func(secret variables.Secret) bool { return secret.Name == "token" }); err != nil {
 		t.Fatalf("load secrets: %v", err)
 	}
 	if len(keychain.accounts) != 1 || keychain.accounts[0] != "staging/token" {

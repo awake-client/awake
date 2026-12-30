@@ -196,7 +196,7 @@ func (source requestSource) LoadVariableLayers(workspaceRoot string, requestPath
 		}
 
 		if source.secrets != nil {
-			layers = append(layers, variables.SecretLayer("secret", resolved.SecretNames(), func(names []string) (map[string]string, error) {
+			layers = append(layers, variables.SecretLayer("secret", declaredSecrets(resolved), func(names []string) (map[string]string, error) {
 				return source.secrets.Values(workspaceRoot, scope, environmentFileName, names)
 			}))
 		}
@@ -206,4 +206,15 @@ func (source requestSource) LoadVariableLayers(workspaceRoot string, requestPath
 		return nil, environments.ErrEnvironmentNotFound
 	}
 	return layers, nil
+}
+
+// declaredSecrets lists the secrets of an environment, those with a reference
+// being kept in a password manager.
+func declaredSecrets(environment environments.ResolvedEnvironment) []variables.Secret {
+	references := environment.SecretReferences()
+	declared := []variables.Secret{}
+	for _, name := range environment.SecretNames() {
+		declared = append(declared, variables.Secret{Name: name, External: references[name] != ""})
+	}
+	return declared
 }

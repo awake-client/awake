@@ -57,7 +57,7 @@ func (service *Service) runPluginsBeforeRequest(
 	if service.plugins == nil {
 		return layers, nil
 	}
-	merged := mergeLayers(layers)
+	merged := readVariables(labeledLayers, layers)
 	before := maps.Clone(merged)
 	logs := service.plugins.BeforeRequest(workspaceRoot, request, merged, variables.SecretNames(labeledLayers))
 	return withChangedValues(layers, before, merged), logs
@@ -75,7 +75,7 @@ func (service *Service) runPluginsAfterResponse(
 	if service.plugins == nil {
 		return layers, nil
 	}
-	merged := mergeLayers(layers)
+	merged := readVariables(labeledLayers, layers)
 	before := maps.Clone(merged)
 	logs := service.plugins.AfterResponse(workspaceRoot, request, scriptResponse(response), merged, variables.SecretNames(labeledLayers))
 	return withChangedValues(layers, before, merged), logs

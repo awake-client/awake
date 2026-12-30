@@ -37,7 +37,7 @@ func TestBeforeRequestMutatesRequestAndVariables(t *testing.T) {
 		awake.setVariable("greeting", "hello");
 		awake.log("preparing", request.method);
 		awake.test("token is available", awake.getVariable("token") === "secret-token");
-	`, &request, variables, nil, nil)
+	`, &request, variables, nil, nil, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -96,7 +96,7 @@ func TestBeforeRequestReportsFailingAssertion(t *testing.T) {
 		awake.test("throws", () => { throw new Error("boom"); });
 		awake.test("returns false", () => false);
 		awake.test("returns true", () => true);
-	`, &request, map[string]string{}, nil, nil)
+	`, &request, map[string]string{}, nil, nil, nil)
 
 	if len(outcome.Tests) != 4 {
 		t.Fatalf("unexpected tests: %+v", outcome.Tests)
@@ -132,7 +132,7 @@ func TestAfterResponseExposesTheResponse(t *testing.T) {
 		awake.setVariable("userName", JSON.parse(response.body).name);
 		awake.test("successful", response.status === 200);
 		awake.test("has a body", response.body.indexOf("Ada") >= 0);
-	`, domain.Request{Name: "List users"}, response, variables, nil)
+	`, domain.Request{Name: "List users"}, response, variables, nil, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -158,7 +158,7 @@ func TestRunnerInterruptsEndlessScripts(t *testing.T) {
 	request := domain.Request{Name: "List users", Method: domain.MethodGet, URL: "https://example.com"}
 
 	startedAt := time.Now()
-	outcome := runner.BeforeRequest("while (true) {}", &request, map[string]string{}, nil, nil)
+	outcome := runner.BeforeRequest("while (true) {}", &request, map[string]string{}, nil, nil, nil)
 
 	if outcome.Error == "" {
 		t.Fatal("expected the script to be interrupted")
@@ -171,7 +171,7 @@ func TestRunnerInterruptsEndlessScripts(t *testing.T) {
 func TestEmptyScriptReturnsAnEmptyOutcome(t *testing.T) {
 	request := domain.Request{Name: "List users", Method: domain.MethodGet, URL: "https://example.com"}
 
-	outcome := NewRunner().BeforeRequest("  \n ", &request, map[string]string{}, nil, nil)
+	outcome := NewRunner().BeforeRequest("  \n ", &request, map[string]string{}, nil, nil, nil)
 	if outcome.Error != "" || len(outcome.Logs) != 0 || len(outcome.Tests) != 0 {
 		t.Errorf("unexpected outcome: %+v", outcome)
 	}
@@ -195,7 +195,7 @@ func TestScriptsStoreEnvironmentChanges(t *testing.T) {
 		awake.environment.unset("stale");
 		awake.test("reads its own write", awake.environment.get("token") === "new");
 		awake.test("removed value reads as null", awake.environment.get("stale") === null);
-	`, request, domain.ScriptResponse{StatusCode: 200}, variables, nil)
+	`, request, domain.ScriptResponse{StatusCode: 200}, variables, nil, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -233,7 +233,7 @@ func TestSetVariableOverridesAnExistingValue(t *testing.T) {
 	request := domain.Request{Method: domain.MethodGet, URL: "https://example.com"}
 	variables := map[string]string{"token": "old"}
 
-	outcome := NewRunner().BeforeRequest(`awake.setVariable("token", "new");`, &request, variables, nil, nil)
+	outcome := NewRunner().BeforeRequest(`awake.setVariable("token", "new");`, &request, variables, nil, nil, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -257,7 +257,7 @@ func TestCollectionNamespaceStoresChanges(t *testing.T) {
 		awake.test("reads its own write", awake.getVariable("count") === "3");
 		awake.collection.unset("stale");
 		awake.collection.local.unset("stale");
-	`, request, domain.ScriptResponse{StatusCode: 200}, variables, nil)
+	`, request, domain.ScriptResponse{StatusCode: 200}, variables, nil, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -292,12 +292,12 @@ func TestResponseJSONParsesTheBody(t *testing.T) {
 
 	outcome := NewRunner().AfterResponse(`
 		awake.test("parsed", response.json().token === "abc");
-	`, request, response, map[string]string{}, nil)
+	`, request, response, map[string]string{}, nil, nil)
 	if outcome.Error != "" || !outcome.Tests[0].Passed {
 		t.Fatalf("unexpected outcome: %+v", outcome)
 	}
 
-	invalid := NewRunner().AfterResponse(`response.json();`, request, domain.ScriptResponse{Body: "not json"}, map[string]string{}, nil)
+	invalid := NewRunner().AfterResponse(`response.json();`, request, domain.ScriptResponse{Body: "not json"}, map[string]string{}, nil, nil)
 	if !strings.Contains(invalid.Error, "SyntaxError") {
 		t.Errorf("expected a syntax error, got %q", invalid.Error)
 	}
@@ -339,7 +339,7 @@ func TestScriptsChangeNamedEnvironments(t *testing.T) {
 		awake.test("parses cookies", response.cookies.session === "abc");
 		console.log("saved", production.name, production.fileName);
 		console.error("boom");
-	`, request, response, variables, environments)
+	`, request, response, variables, environments, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -360,7 +360,7 @@ func TestScriptsChangeNamedEnvironments(t *testing.T) {
 		t.Errorf("unexpected logs: %v", outcome.Logs)
 	}
 
-	missing := NewRunner().AfterResponse(`awake.environments.get("staging");`, request, response, variables, environments)
+	missing := NewRunner().AfterResponse(`awake.environments.get("staging");`, request, response, variables, environments, nil)
 	if !strings.Contains(missing.Error, "environment not found") {
 		t.Errorf("expected a missing environment error, got %q", missing.Error)
 	}
@@ -388,7 +388,7 @@ func TestRunRequestExposesTheNestedResponse(t *testing.T) {
 		const login = awake.runRequest("collections/auth/login.yaml", { timeout: 1500 });
 		request.headers["Authorization"] = "Bearer " + login.json().access_token;
 		awake.setVariable("loginStatus", login.status);
-	`, &request, variables, nil, execute)
+	`, &request, variables, nil, execute, nil)
 
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -425,6 +425,7 @@ func TestRunRequestDefaultsToTheClientTimeout(t *testing.T) {
 		map[string]string{},
 		nil,
 		execute,
+		nil,
 	)
 	if outcome.Error != "" {
 		t.Fatalf("unexpected script error: %s", outcome.Error)
@@ -445,6 +446,7 @@ func TestRunRequestReportsAFailure(t *testing.T) {
 		func(string, time.Duration) (domain.ScriptResponse, error) {
 			return domain.ScriptResponse{}, errors.New("collections: entry not found")
 		},
+		nil,
 	)
 
 	if !strings.Contains(outcome.Error, "entry not found") {
@@ -465,7 +467,7 @@ func TestRunRequestValidatesItsArguments(t *testing.T) {
 		`awake.runRequest("collections/auth/login.yaml", { timeout: 0 });`,
 		`awake.runRequest("collections/auth/login.yaml", { timeout: -5 });`,
 	} {
-		outcome := NewRunner().BeforeRequest(script, &request, map[string]string{}, nil, execute)
+		outcome := NewRunner().BeforeRequest(script, &request, map[string]string{}, nil, execute, nil)
 		if outcome.Error == "" {
 			t.Errorf("expected %q to fail", script)
 		}
@@ -488,6 +490,7 @@ func TestRunRequestPausesTheScriptTimeout(t *testing.T) {
 			time.Sleep(120 * time.Millisecond)
 			return domain.ScriptResponse{StatusCode: 200}, nil
 		},
+		nil,
 	)
 
 	if outcome.Error != "" {

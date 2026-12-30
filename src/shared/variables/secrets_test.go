@@ -21,15 +21,23 @@ func recordingLoader(values map[string]string, asked *[]string) SecretLoader {
 	}
 }
 
-func only(names ...string) func(string) bool {
-	return func(name string) bool { return slices.Contains(names, name) }
+func only(names ...string) func(Secret) bool {
+	return func(secret Secret) bool { return slices.Contains(names, secret.Name) }
+}
+
+func keychain(names ...string) []Secret {
+	secrets := []Secret{}
+	for _, name := range names {
+		secrets = append(secrets, Secret{Name: name})
+	}
+	return secrets
 }
 
 func TestLoadSecretsReadsOnlyWhatIsNeeded(t *testing.T) {
 	var asked []string
 	layers := []Layer{
 		{Values: map[string]string{"baseUrl": "https://example.com"}},
-		SecretLayer("secret", []string{"token", "password"}, recordingLoader(map[string]string{"token": "abc", "password": "hunter2"}, &asked)),
+		SecretLayer("secret", keychain("token", "password"), recordingLoader(map[string]string{"token": "abc", "password": "hunter2"}, &asked)),
 	}
 	values := Maps(layers)
 
@@ -41,7 +49,7 @@ func TestLoadSecretsReadsOnlyWhatIsNeeded(t *testing.T) {
 		t.Fatalf("expected the maps taken earlier to see the secret, got %q, %v", result, err)
 	}
 
-	if err := LoadSecrets(layers, AllSecrets); err != nil {
+	if err := LoadSecrets(layers, KeychainSecrets); err != nil {
 		t.Fatalf("load every secret: %v", err)
 	}
 	if !reflect.DeepEqual(asked, []string{"token", "password"}) {
@@ -52,12 +60,12 @@ func TestLoadSecretsReadsOnlyWhatIsNeeded(t *testing.T) {
 func TestLoadSecretsSkipsOverriddenSecrets(t *testing.T) {
 	var global, collection []string
 	layers := []Layer{
-		SecretLayer("secret", []string{"token", "password", "region"}, recordingLoader(map[string]string{"token": "global", "password": "global"}, &global)),
+		SecretLayer("secret", keychain("token", "password", "region"), recordingLoader(map[string]string{"token": "global", "password": "global"}, &global)),
 		{Values: map[string]string{"region": "eu"}},
-		SecretLayer("secret", []string{"token", "password"}, recordingLoader(map[string]string{"token": "collection"}, &collection)),
+		SecretLayer("secret", keychain("token", "password"), recordingLoader(map[string]string{"token": "collection"}, &collection)),
 	}
 
-	if err := LoadSecrets(layers, AllSecrets); err != nil {
+	if err := LoadSecrets(layers, KeychainSecrets); err != nil {
 		t.Fatalf("load secrets: %v", err)
 	}
 	if !reflect.DeepEqual(global, []string{"password"}) {
@@ -71,7 +79,7 @@ func TestLoadSecretsSkipsOverriddenSecrets(t *testing.T) {
 
 func TestLoadSecretsReportsAFailure(t *testing.T) {
 	failure := errors.New("locked")
-	layers := []Layer{SecretLayer("secret", []string{"token"}, func([]string) (map[string]string, error) { return nil, failure })}
+	layers := []Layer{SecretLayer("secret", keychain("token"), func([]string) (map[string]string, error) { return nil, failure })}
 
 	if err := LoadSecrets(layers, only("other")); err != nil {
 		t.Errorf("a secret that is not needed must not be read: %v", err)
@@ -85,10 +93,40 @@ func TestSecretNamesIncludesUnloadedSecrets(t *testing.T) {
 	layers := []Layer{
 		{Values: map[string]string{"baseUrl": "https://example.com"}},
 		{Values: map[string]string{"token": "abc"}, Secret: true},
-		SecretLayer("secret", []string{"token", "password"}, nil),
+		SecretLayer("secret", keychain("token", "password"), nil),
 	}
 
 	if names := SecretNames(layers); !reflect.DeepEqual(names, []string{"password", "token"}) {
 		t.Errorf("unexpected names %v", names)
+	}
+}
+
+func TestUnreadSecretsHideTheValuesTheyOverride(t *testing.T) {
+	var keychainReads, vaultReads []string
+	layers := []Layer{
+		{Values: map[string]string{"token": "default", "region": "eu"}},
+		SecretLayer("secret", keychain("token", "password"), recordingLoader(map[string]string{"token": "old", "password": "hunter2"}, &keychainReads)),
+		SecretLayer("secret", []Secret{{Name: "token", External: true}, {Name: "region", External: true}}, recordingLoader(map[string]string{"token": "vault"}, &vaultReads)),
+		{Values: map[string]string{"region": "us"}},
+	}
+
+	if err := LoadSecrets(layers, KeychainSecrets); err != nil {
+		t.Fatalf("load keychain secrets: %v", err)
+	}
+	if !reflect.DeepEqual(keychainReads, []string{"password"}) || len(vaultReads) != 0 {
+		t.Errorf("expected only the password to be read, got %v and %v", keychainReads, vaultReads)
+	}
+	if unread := UnreadSecrets(layers); !reflect.DeepEqual(unread, []string{"token"}) {
+		t.Errorf("expected the token to be unread, got %v", unread)
+	}
+
+	if err := LoadSecrets(layers, only("token")); err != nil {
+		t.Fatalf("load the token: %v", err)
+	}
+	if result, err := Interpolate("{{token}}", Maps(layers)...); err != nil || result != "vault" {
+		t.Errorf("unexpected token %q, %v", result, err)
+	}
+	if unread := UnreadSecrets(layers); len(unread) != 0 {
+		t.Errorf("expected no unread secret, got %v", unread)
 	}
 }

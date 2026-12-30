@@ -64,6 +64,7 @@ type ScriptRunner interface {
 		variables map[string]string,
 		environments domain.EnvironmentResolver,
 		execute domain.ScriptRequestExecutor,
+		secrets *domain.ScriptSecrets,
 	) domain.ScriptOutcome
 	AfterResponse(
 		script string,
@@ -71,6 +72,7 @@ type ScriptRunner interface {
 		response domain.ScriptResponse,
 		variables map[string]string,
 		environments domain.EnvironmentResolver,
+		secrets *domain.ScriptSecrets,
 	) domain.ScriptOutcome
 }
 
@@ -200,10 +202,10 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 	if err != nil {
 		return Response{}, err
 	}
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+	layers := variables.Maps(labeledLayers)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, true); err != nil {
 		return Response{}, err
 	}
-	layers := variables.Maps(labeledLayers)
 
 	// The environment may choose the authentication of the request; the
 	// pre-request script still sees, and can refine, the resulting settings.
@@ -213,10 +215,13 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 
 	layers, hookLogs := service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
 	environments := service.environmentResolver(workspaceRoot, requestPath)
-	layers, preRequestOutcome := service.runPreRequest(workspaceRoot, requestPath, environmentFileName, &request, layers, environments, options)
+	layers, preRequestOutcome, err := service.runPreRequest(workspaceRoot, requestPath, environmentFileName, &request, labeledLayers, layers, environments, options)
+	if err != nil {
+		return Response{}, err
+	}
 	service.saveEnvironmentChanges(workspaceRoot, requestPath, environmentFileName, &preRequestOutcome)
 	service.saveCollectionChanges(workspaceRoot, requestPath, &preRequestOutcome)
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, true); err != nil {
 		return Response{}, err
 	}
 	layers, dynamicLogs, err := service.addPluginDynamicValues(workspaceRoot, request, layers)
@@ -273,7 +278,7 @@ func (service *Service) send(workspaceRoot string, requestPath string, environme
 
 	response.PreRequestOutcome = preRequestOutcome
 	layers, afterLogs := service.runPluginsAfterResponse(workspaceRoot, request, response, labeledLayers, layers)
-	response.PostResponseOutcome = withPluginLogs(service.runPostResponse(request, response, layers, environments), afterLogs)
+	response.PostResponseOutcome = withPluginLogs(service.runPostResponse(request, response, labeledLayers, layers, environments), afterLogs)
 	service.saveEnvironmentChanges(workspaceRoot, requestPath, environmentFileName, &response.PostResponseOutcome)
 	service.saveCollectionChanges(workspaceRoot, requestPath, &response.PostResponseOutcome)
 	if options.recordHistory {
@@ -293,21 +298,23 @@ func (service *Service) exchangeContext(timeout time.Duration) (context.Context,
 }
 
 // runPreRequest runs the pre-request script, which may run other requests
-// through awake.runRequest.
+// through awake.runRequest. It fails when the script needed a secret that could
+// not be read.
 func (service *Service) runPreRequest(
 	workspaceRoot string,
 	requestPath string,
 	environmentFileName string,
 	request *domain.Request,
+	labeledLayers []variables.Layer,
 	layers []map[string]string,
 	environments domain.EnvironmentResolver,
 	options sendOptions,
-) ([]map[string]string, domain.ScriptOutcome) {
+) ([]map[string]string, domain.ScriptOutcome, error) {
 	if request.Scripts == nil || strings.TrimSpace(request.Scripts.PreRequest) == "" {
-		return layers, domain.ScriptOutcome{}
+		return layers, domain.ScriptOutcome{}, nil
 	}
 	if service.scripts == nil {
-		return layers, domain.ScriptOutcome{Error: "script runner is not configured"}
+		return layers, domain.ScriptOutcome{Error: "script runner is not configured"}, nil
 	}
 
 	execute := func(path string, timeout time.Duration) (domain.ScriptResponse, error) {
@@ -317,10 +324,27 @@ func (service *Service) runPreRequest(
 	// The script works on the merged values and the result is appended as the
 	// highest precedence layer, so a variable it sets wins over the
 	// environment for this request only.
-	variables := mergeLayers(layers)
-	outcome := service.scripts.BeforeRequest(request.Scripts.PreRequest, request, variables, environments, execute)
+	values := readVariables(labeledLayers, layers)
+	secrets := scriptSecrets(labeledLayers, layers)
+	var secretError error
+	if secrets != nil {
+		read := secrets.Read
+		secrets.Read = func(name string) (string, error) {
+			value, err := read(name)
+			if err != nil {
+				secretError = err
+			}
+			return value, err
+		}
+	}
+	outcome := service.scripts.BeforeRequest(request.Scripts.PreRequest, request, values, environments, execute, secrets)
+	// A failing script does not stop the request, but one stopped by a secret
+	// does: the user has to unlock or approve it first.
+	if outcome.Error != "" && secretError != nil {
+		return nil, outcome, secretError
+	}
 
-	return append(layers, variables), outcome
+	return append(layers, values), outcome, nil
 }
 
 // maximumScriptChain bounds how many requests a script may run in a row,
@@ -401,7 +425,7 @@ func normalizeScriptPath(requestPath string) string {
 	return strings.TrimPrefix(path, "./")
 }
 
-func (service *Service) runPostResponse(request domain.Request, response Response, layers []map[string]string, environments domain.EnvironmentResolver) domain.ScriptOutcome {
+func (service *Service) runPostResponse(request domain.Request, response Response, labeledLayers []variables.Layer, layers []map[string]string, environments domain.EnvironmentResolver) domain.ScriptOutcome {
 	if request.Scripts == nil || strings.TrimSpace(request.Scripts.PostResponse) == "" {
 		return domain.ScriptOutcome{}
 	}
@@ -420,8 +444,9 @@ func (service *Service) runPostResponse(request domain.Request, response Respons
 			Encoding:             response.Encoding,
 			DurationMilliseconds: response.DurationMilliseconds,
 		},
-		mergeLayers(layers),
+		readVariables(labeledLayers, layers),
 		environments,
+		scriptSecrets(labeledLayers, layers),
 	)
 }
 
@@ -504,13 +529,14 @@ func (environments scriptEnvironments) ResolveEnvironment(name string) (domain.S
 	if err != nil {
 		return domain.ScriptEnvironment{}, err
 	}
-	if err := variables.LoadSecrets(layers, variables.AllSecrets); err != nil {
+	if err := variables.LoadSecrets(layers, variables.KeychainSecrets); err != nil {
 		return domain.ScriptEnvironment{}, err
 	}
 	return domain.ScriptEnvironment{
 		FileName:  fileName,
 		Name:      displayName,
-		Variables: mergeLayers(variables.Maps(layers)),
+		Variables: readVariables(layers, variables.Maps(layers)),
+		Secrets:   scriptSecrets(layers, variables.Maps(layers)),
 	}, nil
 }
 

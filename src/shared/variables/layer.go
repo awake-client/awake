@@ -8,8 +8,8 @@ type Layer struct {
 	Values map[string]string
 	// Secret marks values read from the keychain, never shown in clear.
 	Secret bool
-	// declared names the secrets load can read into Values.
-	declared []string
+	// declared lists the secrets load can read into Values.
+	declared []Secret
 	load     SecretLoader
 }
 

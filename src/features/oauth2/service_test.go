@@ -516,7 +516,7 @@ func TestLoadConfigurationReadsOnlyTheSecretsItRefersTo(t *testing.T) {
 	request := clientCredentialsRequest("https://identity.example.com/token")
 	request.Authentication.ClientSecret = "{{clientSecret}}"
 	var read []string
-	secrets := variables.SecretLayer("secret", []string{"clientSecret", "password"}, func(names []string) (map[string]string, error) {
+	secrets := variables.SecretLayer("secret", []variables.Secret{{Name: "clientSecret"}, {Name: "password"}}, func(names []string) (map[string]string, error) {
 		read = append(read, names...)
 		return map[string]string{"clientSecret": "s3cret"}, nil
 	})

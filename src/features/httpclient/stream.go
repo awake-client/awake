@@ -125,27 +125,31 @@ func (service *Service) OpenStream(workspaceRoot string, requestPath string, env
 	if err != nil {
 		return Stream{}, err
 	}
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+	layers := variables.Maps(labeledLayers)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, true); err != nil {
 		return Stream{}, err
 	}
-	layers := variables.Maps(labeledLayers)
 
 	if err := applyEnvironmentAuthentication(&request, layers); err != nil {
 		return Stream{}, err
 	}
 
 	layers, hookLogs := service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
-	layers, preRequestOutcome := service.runPreRequest(
+	layers, preRequestOutcome, err := service.runPreRequest(
 		workspaceRoot,
 		requestPath,
 		environmentFileName,
 		&request,
+		labeledLayers,
 		layers,
 		service.environmentResolver(workspaceRoot, requestPath),
 		sendOptions{chain: []string{requestPath}},
 	)
+	if err != nil {
+		return Stream{}, err
+	}
 	service.saveEnvironmentChanges(workspaceRoot, requestPath, environmentFileName, &preRequestOutcome)
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, true); err != nil {
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, true); err != nil {
 		return Stream{}, err
 	}
 	layers, dynamicLogs, err := service.addPluginDynamicValues(workspaceRoot, request, layers)

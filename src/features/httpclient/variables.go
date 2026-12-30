@@ -39,8 +39,9 @@ func (service *Service) ResolveVariables(workspaceRoot string, requestPath strin
 	if err != nil {
 		return nil, err
 	}
-	// Reading every secret tells which ones have a value.
-	if err := variables.LoadSecrets(layers, variables.AllSecrets); err != nil {
+	// Reading the keychain tells which secrets have a value. A password manager
+	// is never opened here: its secrets are listed without checking them.
+	if err := variables.LoadSecrets(layers, variables.KeychainSecrets); err != nil {
 		return nil, err
 	}
 
@@ -53,6 +54,10 @@ func (service *Service) ResolveVariables(workspaceRoot string, requestPath strin
 			}
 			merged[name] = resolved
 		}
+	}
+
+	for _, name := range variables.UnreadSecrets(layers) {
+		merged[name] = ResolvedVariable{Name: name, Source: "secret", Secret: true}
 	}
 
 	result := make([]ResolvedVariable, 0, len(merged))

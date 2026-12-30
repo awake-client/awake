@@ -34,7 +34,9 @@ func NewRunner() *Runner {
 // the variable map; the caller applies the variable map as the highest
 // precedence layer before interpolation. execute runs the requests the script
 // asks for with awake.runRequest; it is nil when the feature is unavailable.
-func (runner *Runner) BeforeRequest(script string, request *domain.Request, variables map[string]string, environments domain.EnvironmentResolver, execute domain.ScriptRequestExecutor) domain.ScriptOutcome {
+// secrets, which may be nil, are read when the script uses them, and only then
+// added to the variable map.
+func (runner *Runner) BeforeRequest(script string, request *domain.Request, variables map[string]string, environments domain.EnvironmentResolver, execute domain.ScriptRequestExecutor, secrets *domain.ScriptSecrets) domain.ScriptOutcome {
 	if strings.TrimSpace(script) == "" {
 		return domain.ScriptOutcome{}
 	}
@@ -44,6 +46,7 @@ func (runner *Runner) BeforeRequest(script string, request *domain.Request, vari
 	deadline := jsruntime.NewDeadline(runtime, runner.timeout, scriptTimeoutReason)
 	requestObject := jsruntime.RequestToObject(runtime, request)
 	variablesObject := jsruntime.StringMapToObject(runtime, variables)
+	lazy := defineSecrets(runtime, variablesObject, secrets, deadline)
 	installHelper(runtime, variablesObject, environments, &outcome, execute, deadline)
 	installConsole(runtime, &outcome)
 
@@ -53,13 +56,13 @@ func (runner *Runner) BeforeRequest(script string, request *domain.Request, vari
 	run(runtime, script, deadline, &outcome)
 
 	jsruntime.ApplyRequestObject(runtime, requestObject, request)
-	readVariables(variablesObject, variables)
+	readVariables(variablesObject, variables, lazy)
 
 	return outcome
 }
 
 // AfterResponse runs the post-response script against the response preview.
-func (runner *Runner) AfterResponse(script string, request domain.Request, response domain.ScriptResponse, variables map[string]string, environments domain.EnvironmentResolver) domain.ScriptOutcome {
+func (runner *Runner) AfterResponse(script string, request domain.Request, response domain.ScriptResponse, variables map[string]string, environments domain.EnvironmentResolver, secrets *domain.ScriptSecrets) domain.ScriptOutcome {
 	if strings.TrimSpace(script) == "" {
 		return domain.ScriptOutcome{}
 	}
@@ -68,6 +71,7 @@ func (runner *Runner) AfterResponse(script string, request domain.Request, respo
 	outcome := domain.ScriptOutcome{}
 	deadline := jsruntime.NewDeadline(runtime, runner.timeout, scriptTimeoutReason)
 	variablesObject := jsruntime.StringMapToObject(runtime, variables)
+	lazy := defineSecrets(runtime, variablesObject, secrets, deadline)
 	installHelper(runtime, variablesObject, environments, &outcome, nil, deadline)
 	installConsole(runtime, &outcome)
 
@@ -76,7 +80,7 @@ func (runner *Runner) AfterResponse(script string, request domain.Request, respo
 	runtime.Set("variables", variablesObject)
 
 	run(runtime, script, deadline, &outcome)
-	readVariables(variablesObject, variables)
+	readVariables(variablesObject, variables, lazy)
 
 	return outcome
 }
@@ -198,7 +202,7 @@ func installHelper(runtime *goja.Runtime, variablesObject *goja.Object, environm
 		if handle, found := handles[environment.FileName]; found {
 			return handle
 		}
-		handle := namedEnvironment(runtime, environment, outcome)
+		handle := namedEnvironment(runtime, environment, outcome, deadline)
 		handles[environment.FileName] = handle
 		return handle
 	})
@@ -262,10 +266,17 @@ func requestTimeout(runtime *goja.Runtime, options goja.Value) (time.Duration, e
 // namedEnvironment is the handle returned by awake.environments.get. Its
 // changes are saved like those of awake.environment but do not affect the
 // variables of the running request.
-func namedEnvironment(runtime *goja.Runtime, environment domain.ScriptEnvironment, outcome *domain.ScriptOutcome) *goja.Object {
+func namedEnvironment(runtime *goja.Runtime, environment domain.ScriptEnvironment, outcome *domain.ScriptOutcome, deadline *jsruntime.Deadline) *goja.Object {
 	current := make(map[string]string, len(environment.Variables))
 	for name, value := range environment.Variables {
 		current[name] = value
+	}
+	// The secrets left to read, until the script reads or replaces them.
+	unread := map[string]bool{}
+	if environment.Secrets != nil {
+		for _, name := range environment.Secrets.Names {
+			unread[name] = true
+		}
 	}
 	change := func(name string) domain.EnvironmentChange {
 		return domain.EnvironmentChange{Environment: environment.FileName, EnvironmentName: environment.Name, Name: name}
@@ -275,6 +286,10 @@ func namedEnvironment(runtime *goja.Runtime, environment domain.ScriptEnvironmen
 	_ = handle.Set("name", environment.Name)
 	_ = handle.Set("fileName", environment.FileName)
 	_ = handle.Set("get", func(name string) goja.Value {
+		if unread[name] {
+			current[name] = readSecret(runtime, environment.Secrets, name, deadline)
+			delete(unread, name)
+		}
 		value, found := current[name]
 		if !found {
 			return goja.Null()
@@ -284,12 +299,14 @@ func namedEnvironment(runtime *goja.Runtime, environment domain.ScriptEnvironmen
 	_ = handle.Set("set", func(name string, value goja.Value) {
 		text := jsruntime.ValueToString(value)
 		current[name] = text
+		delete(unread, name)
 		saved := change(name)
 		saved.Value = text
 		outcome.EnvironmentChanges = append(outcome.EnvironmentChanges, saved)
 	})
 	_ = handle.Set("unset", func(name string) {
 		delete(current, name)
+		delete(unread, name)
 		removed := change(name)
 		removed.Removed = true
 		outcome.EnvironmentChanges = append(outcome.EnvironmentChanges, removed)
@@ -298,10 +315,13 @@ func namedEnvironment(runtime *goja.Runtime, environment domain.ScriptEnvironmen
 }
 
 // readVariables copies the variables object back into the map, dropping the
-// names the script deleted.
-func readVariables(object *goja.Object, variables map[string]string) {
+// names the script deleted and the secrets it did not read.
+func readVariables(object *goja.Object, variables map[string]string, secrets lazySecrets) {
 	clear(variables)
 	for _, name := range object.Keys() {
+		if secrets.isUnread(object, name) {
+			continue
+		}
 		variables[name] = jsruntime.ValueToString(object.Get(name))
 	}
 }

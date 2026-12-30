@@ -629,6 +629,7 @@ func (runner *fakeScriptRunner) BeforeRequest(
 	variables map[string]string,
 	_ domain.EnvironmentResolver,
 	_ domain.ScriptRequestExecutor,
+	_ *domain.ScriptSecrets,
 ) domain.ScriptOutcome {
 	runner.preRequestCalls++
 	variables["scriptValue"] = "from-script"
@@ -651,6 +652,7 @@ func (runner *fakeScriptRunner) AfterResponse(
 	response domain.ScriptResponse,
 	_ map[string]string,
 	_ domain.EnvironmentResolver,
+	_ *domain.ScriptSecrets,
 ) domain.ScriptOutcome {
 	runner.postResponseCalls++
 	runner.postResponse = response
@@ -755,6 +757,7 @@ func (runner *environmentScriptRunner) AfterResponse(
 	_ domain.ScriptResponse,
 	_ map[string]string,
 	_ domain.EnvironmentResolver,
+	_ *domain.ScriptSecrets,
 ) domain.ScriptOutcome {
 	return domain.ScriptOutcome{EnvironmentChanges: []domain.EnvironmentChange{{Name: "token", Value: "abc"}}}
 }
@@ -784,6 +787,7 @@ func (runner *collectionScriptRunner) AfterResponse(
 	_ domain.ScriptResponse,
 	_ map[string]string,
 	_ domain.EnvironmentResolver,
+	_ *domain.ScriptSecrets,
 ) domain.ScriptOutcome {
 	return domain.ScriptOutcome{CollectionChanges: []domain.CollectionChange{{Name: "cookies", Value: "a=1; b=2"}}}
 }

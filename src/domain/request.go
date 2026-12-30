@@ -370,6 +370,15 @@ type ScriptEnvironment struct {
 	FileName  string
 	Name      string
 	Variables map[string]string
+	// Secrets are left out of Variables until the script reads them.
+	Secrets *ScriptSecrets
+}
+
+// ScriptSecrets gives a script the variables kept in a password manager. Each
+// is read when the script uses it, since that may ask the user to unlock it.
+type ScriptSecrets struct {
+	Names []string
+	Read  func(name string) (string, error)
 }
 
 // ScriptOutcome is the result of a pre-request or post-response script.

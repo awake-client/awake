@@ -29,10 +29,10 @@ func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, env
 	if err != nil {
 		return "", err
 	}
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, false); err != nil {
+	layers := variables.Maps(labeledLayers)
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, false); err != nil {
 		return "", err
 	}
-	layers := variables.Maps(labeledLayers)
 
 	// The environment may choose the authentication of the request, as for
 	// Send. Pre-request scripts are skipped, since they may save variables.
@@ -40,7 +40,7 @@ func (service *Service) CopyAsCurl(workspaceRoot string, requestPath string, env
 		return "", err
 	}
 	layers, _ = service.runPluginsBeforeRequest(workspaceRoot, &request, labeledLayers, layers)
-	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, false); err != nil {
+	if err := service.loadSecrets(workspaceRoot, request, labeledLayers, layers, false); err != nil {
 		return "", err
 	}
 
