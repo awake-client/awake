@@ -724,6 +724,26 @@
         @if (sendFailure(); as failure) {
           <div class="send-failure" role="alert">
             <p class="send-failure-hint">{{ failure.hint }}</p>
+            @if (unapprovedReferences().length > 0) {
+              <ul class="send-failure-references">
+                @for (entry of unapprovedReferences(); track entry.name) {
+                  <li>
+                    <code>{{ entry.name }}</code> from <code>{{ entry.reference }}</code>
+                  </li>
+                }
+              </ul>
+              <p class="send-failure-hint">
+                Approve only if you trust this workspace: its requests and scripts can send the
+                value to any server.
+              </p>
+              <button
+                type="button"
+                class="btn btn-primary send-failure-approve"
+                (click)="approveReferences()"
+              >
+                Approve and send
+              </button>
+            }
             @if (failure.details) {
               <details class="send-failure-details">
                 <summary>Technical details</summary>

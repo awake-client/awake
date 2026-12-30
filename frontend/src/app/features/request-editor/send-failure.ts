@@ -13,6 +13,20 @@ interface Rule {
 
 const RULES: Rule[] = [
   {
+    matches: /secrets: reference not approved/,
+    describe: () => ({
+      title: 'Secret waiting for your approval',
+      hint: 'This request uses a secret from your password manager. Awake asks before a workspace reads one for the first time.',
+    }),
+  },
+  {
+    matches: /secrets: no password manager can read this reference: (\S+) from (\S+)/,
+    describe: ([, name, reference]) => ({
+      title: 'Password manager not supported',
+      hint: `Awake cannot read ${name} from ${reference}.`,
+    }),
+  },
+  {
     matches: /lookup ([^\s:]+).*no such host/i,
     describe: ([, host]) => ({
       title: 'Host not found',
@@ -55,7 +69,8 @@ const RULES: Rule[] = [
     }),
   },
   {
-    matches: /unsupported protocol scheme|missing protocol scheme|invalid URL|no Host in request URL/i,
+    matches:
+      /unsupported protocol scheme|missing protocol scheme|invalid URL|no Host in request URL/i,
     describe: () => ({
       title: 'Invalid URL',
       hint: 'Check that the URL starts with http:// or https:// and has a host.',

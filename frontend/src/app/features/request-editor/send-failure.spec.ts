@@ -10,15 +10,25 @@ describe('describeSendFailure', () => {
     expect(failure.details).toBe(raw);
   });
 
+  it('explains a secret reference to approve', () => {
+    const failure = describeSendFailure(
+      'secrets: reference not approved: token from bitwarden://timeout/password',
+    );
+    expect(failure.title).toBe('Secret waiting for your approval');
+  });
+
   it('explains a refused connection', () => {
     expect(
-      describeSendFailure('send request: Get "http://localhost:3000": dial tcp [::1]:3000: connect: connection refused')
-        .title,
+      describeSendFailure(
+        'send request: Get "http://localhost:3000": dial tcp [::1]:3000: connect: connection refused',
+      ).title,
     ).toBe('Connection refused');
   });
 
   it('explains a timeout', () => {
-    expect(describeSendFailure('send request: context deadline exceeded').title).toBe('Request timed out');
+    expect(describeSendFailure('send request: context deadline exceeded').title).toBe(
+      'Request timed out',
+    );
   });
 
   it('falls back to the raw message', () => {

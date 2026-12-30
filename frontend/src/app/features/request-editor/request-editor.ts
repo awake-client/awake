@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as CollectionsService from '@bindings/github.com/awake-client/awake/src/features/collections/service';
 import * as HistoryService from '@bindings/github.com/awake-client/awake/src/features/history/service';
+import * as SecretsService from '@bindings/github.com/awake-client/awake/src/features/secrets/service';
 import * as HTTPClientService from '@bindings/github.com/awake-client/awake/src/features/httpclient/service';
 import {
   Chunk,
@@ -55,6 +56,7 @@ import {
   parseUrlQuery,
   singleLineUrl,
 } from '@shared/url-query';
+import { unapprovedReferences } from '@shared/secret-reference';
 import { VariableStore } from '@core/variable-store';
 import { WorkspaceStore } from '@core/workspace-store';
 import { AuthEditor, describeAuthentication } from '@shared/auth-editor';
@@ -471,6 +473,10 @@ export class RequestEditor {
     const message = this.responseError();
     return message ? describeSendFailure(message) : null;
   });
+  /** Secret references the last request was stopped for. */
+  protected readonly unapprovedReferences = computed(() =>
+    unapprovedReferences(this.responseError() ?? ''),
+  );
   /** Requests waiting for a response, so switching tabs keeps each its own state. */
   private readonly sendingPaths = signal<ReadonlySet<string>>(new Set());
   protected readonly isSending = computed(() => this.sendingPaths().has(this.requestPath()));
@@ -937,6 +943,18 @@ export class RequestEditor {
     } finally {
       this.setSending(path, false);
     }
+  }
+
+  /** Allows the workspace to read the listed secrets, then sends again. */
+  protected async approveReferences(): Promise<void> {
+    const references = this.unapprovedReferences().map((entry) => entry.reference);
+    try {
+      await SecretsService.ApproveReferences(this.workspaceStore.rootPath() ?? '', references);
+    } catch (error) {
+      this.responseError.set(describeError(error));
+      return;
+    }
+    await this.send();
   }
 
   private setSending(path: string, sending: boolean): void {

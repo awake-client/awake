@@ -460,6 +460,18 @@
   font-size: var(--text-base);
 }
 
+.send-failure-references {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.send-failure-approve {
+  align-self: flex-start;
+}
+
 .send-failure-details summary {
   width: fit-content;
   color: var(--color-text-muted);
