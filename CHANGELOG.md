@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The lists of scopes, locations and assistant models can be searched, and
   follow the theme.
 - The response has no close button anymore: sending again replaces it.
+- The menu of the collection tree no longer has Move up and Move down: drag a row,
+  or press Alt with an arrow key.
 - The settings open as a page over the workspace, sorted in categories:
   Appearance, Request editor, Sending and Bitwarden.
 - Sending a request reads only the secrets it uses from the keychain, and

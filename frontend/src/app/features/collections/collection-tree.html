@@ -272,29 +272,6 @@
       </button>
       <hr class="menu-separator" />
     }
-    <button
-      type="button"
-      role="menuitem"
-      class="menu-item"
-      [disabled]="!canMove(menu.row, -1)"
-      (click)="moveFromRowMenu(-1)"
-    >
-      <app-icon name="arrow-up" [size]="14" />
-      Move up
-      <kbd>{{ shortcuts.alt('↑') }}</kbd>
-    </button>
-    <button
-      type="button"
-      role="menuitem"
-      class="menu-item"
-      [disabled]="!canMove(menu.row, 1)"
-      (click)="moveFromRowMenu(1)"
-    >
-      <app-icon name="arrow-down" [size]="14" />
-      Move down
-      <kbd>{{ shortcuts.alt('↓') }}</kbd>
-    </button>
-    <hr class="menu-separator" />
     <button type="button" role="menuitem" class="menu-item danger" (click)="deleteFromRowMenu()">
       <app-icon name="trash" [size]="14" />
       Delete

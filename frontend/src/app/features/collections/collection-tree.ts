@@ -785,25 +785,12 @@ export class CollectionTree {
     });
   }
 
-  /** Moves a row above or below its neighbor, from the menu or the keyboard. */
+  /** Moves a row above or below its neighbor, from the keyboard. */
   protected async moveBy(row: TreeRow, offset: -1 | 1): Promise<void> {
     const neighbor = this.sibling(row, offset);
     if (neighbor) {
       await this.arrange(row, { anchor: neighbor.entry.Path, after: offset > 0 });
     }
-  }
-
-  protected moveFromRowMenu(offset: -1 | 1): void {
-    const menu = this.rowMenu();
-    this.rowMenu.set(null);
-    if (menu) {
-      void this.moveBy(menu.row, offset);
-    }
-  }
-
-  /** Reports whether a row has a neighbor to swap places with. */
-  protected canMove(row: TreeRow, offset: -1 | 1): boolean {
-    return this.sibling(row, offset) !== null;
   }
 
   /** The previous or next visible row of the same folder, or collection root. */
