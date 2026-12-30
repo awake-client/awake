@@ -48,7 +48,7 @@ type services struct {
 func newServices() (*services, error) {
 	historyService := history.NewService()
 
-	keychain := secrets.NewKeyringKeychain()
+	keychain := secrets.NewCachingKeychain(secrets.NewKeyringKeychain())
 	secretRepository := secrets.NewRepository(keychain)
 	source := requestSource{secrets: secretRepository}
 
