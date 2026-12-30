@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client, `bw`. Awake asks to unlock the vault when a request needs it, with the
   master password or the Bitwarden app: every time, or as often as chosen in
   Settings. The environment editor lists the items by name to choose one.
+- A request can be copied as a `fetch` call for the console of a browser, or as
+  a Node.js script, in addition to cURL.
 
 ### Changed
 

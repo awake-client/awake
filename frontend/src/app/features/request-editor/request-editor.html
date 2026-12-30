@@ -1122,10 +1122,19 @@
   @if (isCopyMenuOpen()) {
     <div class="copy-as-menu" role="menu" (click)="$event.stopPropagation()">
       <p class="kind-menu-title">Copy as</p>
-      <button type="button" role="menuitem" class="stream-option" (click)="copyAsCurl()">
-        <app-icon name="code" [size]="14" />
-        <span><strong>cURL</strong> with headers and body</span>
-      </button>
+      @for (option of copyFormats; track option.format) {
+        <button
+          type="button"
+          role="menuitem"
+          class="stream-option"
+          (click)="copyAs(option.format, option.label)"
+        >
+          <app-icon [name]="option.icon" [size]="14" />
+          <span
+            ><strong>{{ option.label }}</strong> {{ option.hint }}</span
+          >
+        </button>
+      }
     </div>
   }
 </ng-template>

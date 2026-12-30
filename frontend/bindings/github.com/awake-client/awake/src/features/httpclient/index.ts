@@ -6,6 +6,10 @@ export {
     Service
 };
 
+export {
+    CopyFormat
+} from "./models.js";
+
 export type {
     Chunk,
     DynamicVariable,

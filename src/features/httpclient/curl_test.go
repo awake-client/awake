@@ -21,9 +21,9 @@ func TestCopyAsCurlResolvesHeadersAndBody(t *testing.T) {
 		layers: []map[string]string{{"baseUrl": "https://api.example.com", "trace": "abc", "token": "secret"}},
 	}, nil, nil)
 
-	command, err := service.CopyAsCurl("", "users.yaml", "")
+	command, err := service.CopyAs("", "users.yaml", "", CopyFormatCurl)
 	if err != nil {
-		t.Fatalf("CopyAsCurl returned an error: %v", err)
+		t.Fatalf("CopyAs returned an error: %v", err)
 	}
 
 	expected := "curl -X POST 'https://api.example.com/users' \\\n" +
@@ -42,9 +42,9 @@ func TestCopyAsCurlOmitsMethodForPlainGet(t *testing.T) {
 		request: domain.Request{Method: "GET", URL: "https://api.example.com/health"},
 	}, nil, nil)
 
-	command, err := service.CopyAsCurl("", "health.yaml", "")
+	command, err := service.CopyAs("", "health.yaml", "", CopyFormatCurl)
 	if err != nil {
-		t.Fatalf("CopyAsCurl returned an error: %v", err)
+		t.Fatalf("CopyAs returned an error: %v", err)
 	}
 
 	expected := "curl 'https://api.example.com/health' \\\n  -H 'User-Agent: Awake'"

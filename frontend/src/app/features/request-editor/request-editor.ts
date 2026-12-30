@@ -18,6 +18,7 @@ import * as SecretsService from '@bindings/github.com/awake-client/awake/src/fea
 import * as HTTPClientService from '@bindings/github.com/awake-client/awake/src/features/httpclient/service';
 import {
   Chunk,
+  CopyFormat,
   Response as HTTPResponse,
 } from '@bindings/github.com/awake-client/awake/src/features/httpclient/models';
 import {
@@ -71,7 +72,7 @@ import { looksLikeMarkup, prettyMarkup } from '@shared/markup-format';
 import { ResizeHandle } from '@shared/resize-handle';
 import { applyEnvironmentAuthentication } from '@shared/environment-authentication';
 import { EmptyState } from '@shared/empty-state';
-import { Icon } from '@shared/icon';
+import { Icon, IconName } from '@shared/icon';
 import { VariableInput } from '@shared/variable-input';
 import { RequestHistory } from './request-history/request-history';
 import { StreamPanel } from './stream-panel/stream-panel';
@@ -277,6 +278,31 @@ export class RequestEditor {
     documentation: 'Docs',
     history: 'History',
   };
+  protected readonly copyFormats: {
+    format: CopyFormat;
+    label: string;
+    hint: string;
+    icon: IconName;
+  }[] = [
+    {
+      format: CopyFormat.CopyFormatCurl,
+      label: 'cURL',
+      hint: 'with headers and body',
+      icon: 'terminal',
+    },
+    {
+      format: CopyFormat.CopyFormatFetch,
+      label: 'fetch',
+      hint: 'for a browser console',
+      icon: 'globe',
+    },
+    {
+      format: CopyFormat.CopyFormatNode,
+      label: 'Node.js',
+      hint: 'script, ready to run',
+      icon: 'code',
+    },
+  ];
   protected readonly bodyTypes = [
     { type: BodyType.BodyNone, label: 'None' },
     { type: BodyType.BodyJSON, label: 'JSON' },
@@ -1537,7 +1563,7 @@ export class RequestEditor {
     this.isCopyMenuOpen.update((open) => !open);
   }
 
-  protected async copyAsCurl(): Promise<void> {
+  protected async copyAs(format: CopyFormat, label: string): Promise<void> {
     this.isCopyMenuOpen.set(false);
     if (this.isDirty() && !(await this.save())) {
       return;
@@ -1547,12 +1573,12 @@ export class RequestEditor {
       const rootPath = this.workspaceStore.rootPath() ?? '';
       const path = this.requestPath();
       const environment = this.environmentStore.selected();
-      const command = await this.bitwarden.withVault(() =>
-        HTTPClientService.CopyAsCurl(rootPath, path, environment),
+      const text = await this.bitwarden.withVault(() =>
+        HTTPClientService.CopyAs(rootPath, path, environment, format),
       );
-      await copyText(command);
+      await copyText(text);
       this.errorMessage.set(null);
-      this.statusMessage.set('cURL copied');
+      this.statusMessage.set(`${label} copied`);
     } catch (error) {
       this.errorMessage.set(describeError(error));
     }

@@ -30,15 +30,15 @@ export function CloseStream(identifier: string): $CancellablePromise<void> {
 }
 
 /**
- * CopyAsCurl returns the request as a curl command, with its variables,
+ * CopyAs returns the request in the given format, with its variables,
  * headers, authentication and body resolved as Send would. Pre-request scripts
  * are not run, since they may save variables in an environment; the
  * beforeRequest hooks of plugins, which save nothing, are. An OAuth 2
  * token is obtained as for Send, so a flow that needs the user must be
  * authorized first.
  */
-export function CopyAsCurl(workspaceRoot: string, requestPath: string, environmentFileName: string): $CancellablePromise<string> {
-    return $Call.ByID(3581146040, workspaceRoot, requestPath, environmentFileName);
+export function CopyAs(workspaceRoot: string, requestPath: string, environmentFileName: string, format: $models.CopyFormat): $CancellablePromise<string> {
+    return $Call.ByID(1301026246, workspaceRoot, requestPath, environmentFileName, format);
 }
 
 /**

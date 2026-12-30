@@ -16,6 +16,31 @@ export interface Chunk {
 }
 
 /**
+ * CopyFormat is a way to write a request outside of Awake.
+ */
+export enum CopyFormat {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * CopyFormatCurl is a curl command for a POSIX shell.
+     */
+    CopyFormatCurl = "curl",
+
+    /**
+     * CopyFormatFetch is a fetch call for the console of a browser.
+     */
+    CopyFormatFetch = "fetch",
+
+    /**
+     * CopyFormatNode is a script for Node.js 18 or later, without dependency.
+     */
+    CopyFormatNode = "node",
+};
+
+/**
  * DynamicVariable describes a {{$name}} placeholder generated at send time.
  */
 export interface DynamicVariable {
