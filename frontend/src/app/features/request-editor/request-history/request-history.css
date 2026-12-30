@@ -1,4 +1,5 @@
 :host {
+  container: history / inline-size;
   display: block;
   height: 100%;
   min-height: 0;
@@ -162,6 +163,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  container: detail / inline-size;
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -200,6 +202,7 @@
 
 .detail-tabs {
   display: flex;
+  flex: none;
   gap: 2px;
   align-self: flex-start;
   padding: 3px;
@@ -327,4 +330,32 @@ h4 {
 .delete:hover {
   background: color-mix(in srgb, var(--color-danger) 14%, transparent);
   color: var(--color-danger);
+}
+
+/* Narrow panel -------------------------------------------------------------- */
+
+/* The list goes above the detail and scrolls within its share of the height. */
+@container history (max-width: 620px) {
+  .history-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: fit-content(40%) minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .history-detail {
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+/* Each header value goes under its name rather than in a sliver beside it. */
+@container detail (max-width: 460px) {
+  .headers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .headers dd {
+    margin-bottom: 8px;
+  }
 }
