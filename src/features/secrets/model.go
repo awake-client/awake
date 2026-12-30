@@ -23,8 +23,15 @@ type Keychain interface {
 	Delete(service string, account string) error
 }
 
-// SecretState reports whether one declared secret has a stored value.
+// SecretState reports where the value of one declared secret comes from.
 type SecretState struct {
-	Name  string
+	Name string
+	// IsSet reports a value stored in the keychain.
 	IsSet bool
+	// Reference tells where a password manager keeps the value, which is then
+	// used instead of the one in the keychain. It is empty for the others.
+	Reference string
+	// IsApproved reports whether the user allowed this workspace to read
+	// Reference.
+	IsApproved bool
 }

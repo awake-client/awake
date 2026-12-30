@@ -8,12 +8,12 @@ type Service struct {
 
 // NewService returns a secret service backed by the operating system keychain.
 func NewService() *Service {
-	return NewServiceWithKeychain(NewKeyringKeychain())
+	return NewServiceWithRepository(NewRepository(NewKeyringKeychain()))
 }
 
-// NewServiceWithKeychain returns a secret service backed by keychain.
-func NewServiceWithKeychain(keychain Keychain) *Service {
-	return &Service{repository: NewRepository(keychain)}
+// NewServiceWithRepository returns a secret service backed by repository.
+func NewServiceWithRepository(repository *Repository) *Service {
+	return &Service{repository: repository}
 }
 
 // SecretStates reports which declared secrets of an environment are stored.
@@ -24,6 +24,12 @@ func (service *Service) SecretStates(workspaceRoot string, scope string, environ
 // SetSecret stores or replaces the value of a declared secret.
 func (service *Service) SetSecret(workspaceRoot string, scope string, environmentFileName string, name string, value string) error {
 	return service.repository.Set(workspaceRoot, scope, environmentFileName, name, value)
+}
+
+// ApproveReferences allows the workspace to read the references to password
+// managers on this computer. The interface calls it once the user agreed.
+func (service *Service) ApproveReferences(workspaceRoot string, references []string) error {
+	return service.repository.ApproveReferences(workspaceRoot, references)
 }
 
 // DeleteSecret removes a declared secret from the keychain.

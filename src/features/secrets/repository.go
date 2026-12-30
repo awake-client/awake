@@ -2,6 +2,7 @@ package secrets
 
 import (
 	"fmt"
+	"maps"
 
 	"github.com/awake-client/awake/src/features/environments"
 	"github.com/awake-client/awake/src/features/workspace"
@@ -11,7 +12,9 @@ const keychainServicePrefix = "awake/"
 
 // Repository reads and writes the secrets of a workspace environment.
 type Repository struct {
-	keychain Keychain
+	keychain  Keychain
+	approvals *ReferenceApprovals
+	readers   map[string]ReferenceReader
 }
 
 // NewRepository returns a secret repository backed by keychain.
@@ -19,7 +22,8 @@ func NewRepository(keychain Keychain) *Repository {
 	return &Repository{keychain: keychain}
 }
 
-// States reports which declared secrets have a stored value.
+// States reports which declared secrets have a stored value or a reference. It
+// never opens a password manager.
 func (repository *Repository) States(workspaceRoot string, scope string, environmentFileName string) ([]SecretState, error) {
 	context, err := repository.loadContext(workspaceRoot, scope, environmentFileName)
 	if err != nil {
@@ -32,7 +36,13 @@ func (repository *Repository) States(workspaceRoot string, scope string, environ
 		if err != nil {
 			return nil, err
 		}
-		states = append(states, SecretState{Name: name, IsSet: found})
+		state := SecretState{Name: name, IsSet: found, Reference: context.references[name]}
+		if state.Reference != "" {
+			if state.IsApproved, err = repository.isApproved(workspaceRoot, context, state.Reference); err != nil {
+				return nil, err
+			}
+		}
+		states = append(states, state)
 	}
 
 	return states, nil
@@ -40,7 +50,8 @@ func (repository *Repository) States(workspaceRoot string, scope string, environ
 
 // Values returns the stored values of the named secrets of the environment.
 // Missing values are omitted so the variable resolver can report the name that
-// the request uses.
+// the request uses. Secrets with a reference are read from their password
+// manager, never from the keychain, even when that fails.
 func (repository *Repository) Values(workspaceRoot string, scope string, environmentFileName string, names []string) (map[string]string, error) {
 	context, err := repository.loadContext(workspaceRoot, scope, environmentFileName)
 	if err != nil {
@@ -48,9 +59,14 @@ func (repository *Repository) Values(workspaceRoot string, scope string, environ
 	}
 
 	values := make(map[string]string, len(names))
+	referenced := []string{}
 	for _, name := range names {
 		if err := context.requireDeclared(name); err != nil {
 			return nil, err
+		}
+		if context.references[name] != "" {
+			referenced = append(referenced, name)
+			continue
 		}
 		value, found, err := repository.keychain.Get(context.service, context.account(name))
 		if err != nil {
@@ -61,6 +77,11 @@ func (repository *Repository) Values(workspaceRoot string, scope string, environ
 		}
 	}
 
+	external, err := repository.readReferences(workspaceRoot, context, referenced)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(values, external)
 	return values, nil
 }
 
@@ -72,6 +93,9 @@ func (repository *Repository) Set(workspaceRoot string, scope string, environmen
 	}
 	if err := context.requireDeclared(name); err != nil {
 		return err
+	}
+	if context.references[name] != "" {
+		return fmt.Errorf("%w: %s", ErrSecretFromReference, name)
 	}
 
 	return repository.keychain.Set(context.service, context.account(name), value)
@@ -144,6 +168,19 @@ func accountPrefix(scope string, environmentFileName string) string {
 	return scope + ":" + environmentFileName
 }
 
+// ApproveReferences allows the workspace to read the references on this
+// computer.
+func (repository *Repository) ApproveReferences(workspaceRoot string, references []string) error {
+	configuration, err := workspace.NewRepository(workspaceRoot).Load()
+	if err != nil {
+		return fmt.Errorf("load workspace for secrets: %w", err)
+	}
+	if repository.approvals == nil {
+		return ErrUnsupportedReference
+	}
+	return repository.approvals.Approve(workspaceRoot, configuration.ID, references)
+}
+
 // Delete removes one declared secret from the keychain.
 func (repository *Repository) Delete(workspaceRoot string, scope string, environmentFileName string, name string) error {
 	context, err := repository.loadContext(workspaceRoot, scope, environmentFileName)
@@ -161,6 +198,8 @@ type environmentContext struct {
 	service         string
 	environmentName string
 	names           []string
+	workspaceID     string
+	references      map[string]string
 }
 
 // account scopes a secret to its environment, so two environments of the same
@@ -203,5 +242,7 @@ func (repository *Repository) loadContext(workspaceRoot string, scope string, en
 		service:         keychainServicePrefix + configuration.ID,
 		environmentName: accountPrefix(scope, environmentFileName),
 		names:           resolved.SecretNames(),
+		workspaceID:     configuration.ID,
+		references:      resolved.SecretReferences(),
 	}, nil
 }

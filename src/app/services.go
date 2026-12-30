@@ -50,6 +50,12 @@ func newServices() (*services, error) {
 
 	keychain := secrets.NewCachingKeychain(secrets.NewKeyringKeychain())
 	secretRepository := secrets.NewRepository(keychain)
+	approvalsPath, err := secrets.DefaultApprovalsPath()
+	if err != nil {
+		return nil, err
+	}
+	// No password manager is connected yet: references are refused.
+	secretRepository.ConnectReferences(secrets.NewReferenceApprovals(approvalsPath), nil)
 	source := requestSource{secrets: secretRepository}
 
 	httpClient, err := httpclient.NewService(source, historyService)
@@ -82,7 +88,7 @@ func newServices() (*services, error) {
 		Platform:     platform.NewService(),
 		Plugins:      pluginService,
 		PluginHost:   pluginHost,
-		Secrets:      secrets.NewServiceWithKeychain(keychain),
+		Secrets:      secrets.NewServiceWithRepository(secretRepository),
 		Updates:      updates.NewService(),
 		Workspace:    workspace.NewService(),
 		Assistant:    assistant.NewService(),
