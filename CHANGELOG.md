@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The macOS icon follows the system grid, so macOS 26 no longer shrinks it onto
+  a gray tile.
 - On macOS 15 and later, a right click on the title bar no longer opens the
   menu of the native toolbar.
 - The check of a checkbox can be read on light accent colors.
