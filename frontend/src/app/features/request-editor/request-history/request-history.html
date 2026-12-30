@@ -36,7 +36,12 @@
                 {{ entry.StatusCode }}
               </span>
               <span class="item-main">
-                <span class="item-time">{{ relativeTime(entry.ExecutedAt) }}</span>
+                <span class="item-time">
+                  {{ relativeTime(entry.ExecutedAt) }}
+                  @if (entry.Agent) {
+                    <app-agent-badge [name]="entry.Agent" />
+                  }
+                </span>
                 <span class="item-meta">
                   <ng-container i18n
                     >{{ entry.DurationMilliseconds }} ms ·
@@ -89,6 +94,9 @@
           >
           <span>{{ formatSize(entry.SizeBytes) }}</span>
           <span>{{ entry.ExecutedAt | date: 'medium' }}</span>
+          @if (entry.Agent) {
+            <app-agent-badge [name]="entry.Agent" />
+          }
           @if (entry.Environment) {
             <span i18n>env: {{ entry.Environment }}</span>
           }

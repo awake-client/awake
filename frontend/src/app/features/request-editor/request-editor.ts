@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import * as CollectionsService from '@bindings/github.com/awake-client/awake/src/features/collections/service';
 import * as HistoryService from '@bindings/github.com/awake-client/awake/src/features/history/service';
 import * as SecretsService from '@bindings/github.com/awake-client/awake/src/features/secrets/service';
@@ -81,6 +81,8 @@ import { copyText } from '@core/clipboard';
 import { ViewItem } from '@bindings/github.com/awake-client/awake/src/features/plugins/models';
 import { PluginContributions } from '@core/plugin-contributions';
 import { PluginFrame } from '@shared/plugin-frame';
+import { AgentBadge } from '@shared/agent-badge';
+import { STATUS_TEXTS } from '@shared/status-texts';
 import { Translate } from '@shared/translate';
 import { translate } from '@core/translations';
 import { currentLanguage, isRightToLeft } from '@core/language';
@@ -128,28 +130,6 @@ const COMPACT_REQUEST_MIN_WIDTH = 320;
 /** Request paths offered to awake.runRequest, like the search palette. */
 const SCRIPT_REQUEST_LIMIT = 500;
 
-/** Reason phrases for the statuses shown from the history. */
-const STATUS_TEXTS: Record<number, string> = {
-  200: 'OK',
-  201: 'Created',
-  202: 'Accepted',
-  204: 'No Content',
-  301: 'Moved Permanently',
-  302: 'Found',
-  304: 'Not Modified',
-  400: 'Bad Request',
-  401: 'Unauthorized',
-  403: 'Forbidden',
-  404: 'Not Found',
-  409: 'Conflict',
-  422: 'Unprocessable Entity',
-  429: 'Too Many Requests',
-  500: 'Internal Server Error',
-  502: 'Bad Gateway',
-  503: 'Service Unavailable',
-  504: 'Gateway Timeout',
-};
-
 const TAB_LABELS: Record<EditorTab, string> = {
   parameters: translate('Parameters'),
   headers: translate('Headers'),
@@ -172,6 +152,12 @@ function emptyOverride(): RequestOverride {
   return { Parameters: null, PathParameters: null, Body: null };
 }
 
+/** Reads the execution passed by the history of the workspace. */
+function requestedExecution(state: Record<string, unknown> | undefined): number | null {
+  const execution = state?.['execution'];
+  return typeof execution === 'number' ? execution : null;
+}
+
 function valueOf(parameters: PathParameter[] | null, name: string): string | undefined {
   return parameters?.find((parameter) => parameter.Name === name)?.Value;
 }
@@ -179,6 +165,7 @@ function valueOf(parameters: PathParameter[] | null, name: string): string | und
 @Component({
   selector: 'app-request-editor',
   imports: [
+    AgentBadge,
     Translate,
     FormsModule,
     NgTemplateOutlet,
@@ -204,6 +191,7 @@ function valueOf(parameters: PathParameter[] | null, name: string): string | und
 })
 export class RequestEditor {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly environmentStore = inject(EnvironmentStore);
   private readonly bitwarden = inject(Bitwarden);
   private readonly workspaceStore = inject(WorkspaceStore);
@@ -666,6 +654,10 @@ export class RequestEditor {
 
   /** Set when the response shown is the last run read from the history. */
   protected readonly lastRunAt = signal<string | null>(null);
+  /** The agent that sent the execution shown from the history, if any. */
+  protected readonly lastRunAgent = signal('');
+  /** The execution chosen in the history of the workspace, if any. */
+  protected readonly requestedExecution = signal<number | null>(null);
 
   /** Breakdown of the response time, shown when hovering it. */
   protected readonly responseTiming = computed(() => {
@@ -746,7 +738,8 @@ export class RequestEditor {
     this.route.url.pipe(takeUntilDestroyed()).subscribe((segments) => {
       const path = segments.map((segment) => segment.path).join('/');
       if (path) {
-        void this.load(path);
+        const execution = requestedExecution(this.router.currentNavigation()?.extras.state);
+        void this.load(path).then(() => this.showExecution(path, execution));
       }
     });
 
@@ -1426,6 +1419,7 @@ export class RequestEditor {
       this.largeResponseShown.set(false);
       void this.loadImage(this.response());
       this.lastRunAt.set(entry.ExecutedAt);
+      this.lastRunAgent.set(entry.Agent);
     } catch {
       // Without history, the editor simply opens without a response.
     }
@@ -1658,6 +1652,7 @@ export class RequestEditor {
       responseError: this.responseError(),
       activeTab: this.activeTab(),
       lastRunAt: this.lastRunAt(),
+      lastRunAgent: this.lastRunAgent(),
     };
     this.tabsStore.stash(path, state);
     // The store owns the response handle from now on.
@@ -1678,9 +1673,21 @@ export class RequestEditor {
     this.responseError.set((state['responseError'] as string | null) ?? null);
     this.activeTab.set((state['activeTab'] as ActiveTab) ?? 'parameters');
     this.lastRunAt.set((state['lastRunAt'] as string | null) ?? null);
+    this.lastRunAgent.set((state['lastRunAgent'] as string) ?? '');
     this.htmlPreview.set(false);
     this.largeResponseShown.set(false);
     void this.loadImage(this.response());
+  }
+
+  /** Opens the history tab on the execution a navigation asked for. */
+  private showExecution(path: string, execution: number | null): void {
+    if (this.requestPath() !== path) {
+      return;
+    }
+    this.requestedExecution.set(execution);
+    if (execution !== null) {
+      this.activeTab.set('history');
+    }
   }
 
   private async load(path: string): Promise<void> {

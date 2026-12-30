@@ -11,7 +11,7 @@
           {{ isClearing() ? ('Clearing…' | translate) : ('Confirm clear' | translate) }}
         </button>
         <button i18n type="button" class="ghost-button" (click)="cancelClear()">Cancel</button>
-      } @else {
+      } @else if (!isFiltered()) {
         <button
           i18n
           type="button"
@@ -29,8 +29,96 @@
     <p class="history-error">{{ message }}</p>
   }
 
+  @if (!isLoading() && (entries().length > 0 || isFiltered() || filters().period)) {
+    <div class="filters" role="search">
+      <label class="filter-text">
+        <app-icon name="search" [size]="13" />
+        <input
+          #text
+          type="search"
+          [value]="filters().text"
+          (input)="setText(text.value)"
+          i18n-placeholder
+          placeholder="Name, folder or URL"
+          i18n-aria-label
+          aria-label="Search the history"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </label>
+      <app-select
+        i18n-ariaLabel
+        ariaLabel="Method"
+        [options]="methodOptions()"
+        [value]="filters().method"
+        (valueChange)="setFilter({ method: $event })"
+      />
+      <app-select
+        i18n-ariaLabel
+        ariaLabel="Folder"
+        [searchable]="true"
+        [options]="folderOptions()"
+        [value]="filters().folder"
+        (valueChange)="setFilter({ folder: $event })"
+      />
+      <app-select
+        i18n-ariaLabel
+        ariaLabel="Status"
+        [searchable]="true"
+        [options]="statusOptions()"
+        [value]="filters().status"
+        (valueChange)="setFilter({ status: $event })"
+      />
+      <app-select
+        i18n-ariaLabel
+        ariaLabel="Date"
+        [options]="periodOptions"
+        [value]="filters().period"
+        (valueChange)="setPeriod($event)"
+      />
+      <app-select
+        i18n-ariaLabel
+        ariaLabel="Sender"
+        [options]="originOptions"
+        [value]="filters().origin"
+        (valueChange)="setOrigin($event)"
+      />
+      @if (filters().period === 'custom') {
+        <label class="filter-date">
+          <span i18n>From</span>
+          <input
+            #from
+            type="date"
+            [value]="filters().from"
+            [max]="filters().to"
+            (change)="setFilter({ from: from.value })"
+          />
+        </label>
+        <label class="filter-date">
+          <span i18n>To</span>
+          <input
+            #to
+            type="date"
+            [value]="filters().to"
+            [min]="filters().from"
+            (change)="setFilter({ to: to.value })"
+          />
+        </label>
+      }
+      @if (isFiltered()) {
+        <button i18n type="button" class="ghost-button" (click)="clearFilters()">
+          Clear filters
+        </button>
+      }
+    </div>
+  }
+
   @if (isLoading()) {
     <p i18n class="history-loading">Loading history…</p>
+  } @else if (entries().length === 0 && isFiltered()) {
+    <app-empty-state i18n icon="search" i18n-heading heading="No request matches these filters">
+      Change or clear the filters to see other requests.
+    </app-empty-state>
   } @else if (entries().length === 0) {
     <app-empty-state i18n icon="history" i18n-heading heading="No requests executed yet">
       Send a request and it will appear here.
@@ -44,7 +132,12 @@
           </span>
 
           <span class="history-main">
-            <span class="history-name">{{ entry.RequestName }}</span>
+            <span class="history-title">
+              <span class="history-name">{{ entry.RequestName }}</span>
+              @if (entry.Agent) {
+                <app-agent-badge [name]="entry.Agent" />
+              }
+            </span>
             <span class="history-url">{{ entry.URL }}</span>
           </span>
 

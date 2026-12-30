@@ -684,6 +684,7 @@
                   class="history-panel"
                   [requestPath]="requestPath()"
                   [refreshKey]="response()"
+                  [execution]="requestedExecution()"
                 />
               }
 
@@ -742,6 +743,9 @@
                 <span class="last-run" i18n-title title="Last execution, from the history">
                   {{ lastRunLabel(executedAt) }}
                 </span>
+                @if (lastRunAgent(); as agent) {
+                  <app-agent-badge [name]="agent" />
+                }
               }
             } @else if (sendFailure(); as failure) {
               <span i18n class="status-pill" data-status="server-error">Failed</span>

@@ -4,6 +4,7 @@ import * as HistoryService from '@bindings/github.com/awake-client/awake/src/fea
 import { HistoryEntry } from '@bindings/github.com/awake-client/awake/src/domain/models';
 import { Confirmation } from '@core/confirmation';
 import { WorkspaceStore } from '@core/workspace-store';
+import { AgentBadge } from '@shared/agent-badge';
 import { CodeEditor, CodeLanguage, prettyJson } from '@shared/code-editor';
 import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
@@ -22,7 +23,7 @@ type DetailTab = 'request' | 'response';
  */
 @Component({
   selector: 'app-request-history',
-  imports: [DatePipe, Icon, CodeEditor, EmptyState],
+  imports: [AgentBadge, DatePipe, Icon, CodeEditor, EmptyState],
   templateUrl: './request-history.html',
   styleUrl: './request-history.css',
 })
@@ -33,6 +34,8 @@ export class RequestHistory {
   readonly requestPath = input.required<string>();
   /** Changes each time the request is sent, to refresh the list. */
   readonly refreshKey = input<unknown>(null);
+  /** An execution to show first, even one older than the first page. */
+  readonly execution = input<number | null>(null);
 
   protected readonly entries = signal<HistoryEntry[]>([]);
   protected readonly selected = signal<HistoryEntry | null>(null);
@@ -46,9 +49,13 @@ export class RequestHistory {
     Math.max(1, ...this.entries().map((entry) => entry.DurationMilliseconds)),
   );
 
+  /** The requested execution already shown, so a refresh keeps the choice. */
+  private shownExecution: number | null = null;
+
   constructor() {
     effect(() => {
       this.refreshKey();
+      this.execution();
       void this.load(this.requestPath());
     });
   }
@@ -65,7 +72,17 @@ export class RequestHistory {
         (await HistoryService.ListForRequest(rootPath, requestPath, PAGE_SIZE, 0)) ?? [];
       this.entries.set(entries);
       this.hasMore.set(entries.length === PAGE_SIZE);
+      const requested = this.execution();
+      if (requested !== null && requested !== this.shownExecution) {
+        this.shownExecution = requested;
+        await this.openExecution(requested);
+        return;
+      }
       const selected = this.selected();
+      // The requested execution stays, whether it is open or still loading.
+      if (requested !== null && (!selected || selected.ID === requested)) {
+        return;
+      }
       if (!selected || !entries.some((entry) => entry.ID === selected.ID)) {
         this.selected.set(null);
         if (entries[0]) {
@@ -91,13 +108,17 @@ export class RequestHistory {
     this.hasMore.set(next.length === PAGE_SIZE);
   }
 
-  protected async open(entry: HistoryEntry): Promise<void> {
+  protected open(entry: HistoryEntry): Promise<void> {
+    return this.openExecution(entry.ID);
+  }
+
+  private async openExecution(identifier: number): Promise<void> {
     const rootPath = this.workspaceStore.rootPath();
     if (!rootPath) {
       return;
     }
     try {
-      this.selected.set(await HistoryService.Entry(rootPath, entry.ID));
+      this.selected.set(await HistoryService.Entry(rootPath, identifier));
     } catch (error) {
       this.errorMessage.set(describeError(error));
     }

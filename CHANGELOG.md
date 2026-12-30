@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Russian, besides English. It follows the language of the computer; Settings ›
   Appearance and the first launch let you choose another one. Arabic is laid out
   from right to left, and dates follow the language.
+- The history can be searched by text and filtered by method, folder, status,
+  date and sender, over all its entries. Opening a result shows that execution.
+- Requests sent by an agent through the MCP server carry the name of the agent
+  in the history. The list follows them while it is open.
 
 ### Changed
 

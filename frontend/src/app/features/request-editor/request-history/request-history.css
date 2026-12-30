@@ -79,6 +79,11 @@
 }
 
 .item-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
   color: var(--color-text-strong);
   font-weight: 500;
 }
