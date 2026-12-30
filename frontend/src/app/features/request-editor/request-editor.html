@@ -740,8 +740,7 @@
               }
               @if (lastRunAt(); as executedAt) {
                 <span class="last-run" i18n-title title="Last execution, from the history">
-                  <span i18n class="last-run-prefix">Last run · </span
-                  >{{ lastRunLabel(executedAt) }}
+                  {{ lastRunLabel(executedAt) }}
                 </span>
               }
             } @else if (sendFailure(); as failure) {
