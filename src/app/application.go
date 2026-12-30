@@ -32,6 +32,7 @@ func Run(frontendAssets embed.FS) error {
 		Name:        applicationName,
 		Description: applicationDescription,
 		Services: []application.Service{
+			application.NewService(featureServices.Bitwarden),
 			application.NewService(featureServices.Collections),
 			application.NewService(featureServices.Environments),
 			application.NewService(featureServices.Git),

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/awake-client/awake/src/features/assistant"
+	"github.com/awake-client/awake/src/features/bitwarden"
 	"github.com/awake-client/awake/src/features/collections"
 	"github.com/awake-client/awake/src/features/environments"
 	"github.com/awake-client/awake/src/features/git"
@@ -27,6 +28,7 @@ const pluginFetchTimeout = 30 * time.Second
 // services holds the feature services exposed to the frontend. Dependencies are
 // wired here so features never construct each other directly.
 type services struct {
+	Bitwarden    *bitwarden.Service
 	Collections  *collections.Service
 	Environments *environments.Service
 	Git          *git.Service
@@ -54,8 +56,10 @@ func newServices() (*services, error) {
 	if err != nil {
 		return nil, err
 	}
-	// No password manager is connected yet: references are refused.
-	secretRepository.ConnectReferences(secrets.NewReferenceApprovals(approvalsPath), nil)
+	vault := bitwarden.NewVault()
+	secretRepository.ConnectReferences(secrets.NewReferenceApprovals(approvalsPath), map[string]secrets.ReferenceReader{
+		bitwarden.Scheme: vault,
+	})
 	source := requestSource{secrets: secretRepository}
 
 	httpClient, err := httpclient.NewService(source, historyService)
@@ -78,6 +82,7 @@ func newServices() (*services, error) {
 	interop.SetPluginFormats(interopService, pluginFormats{host: pluginHost})
 
 	return &services{
+		Bitwarden:    bitwarden.NewService(vault),
 		Collections:  collections.NewService(),
 		Environments: environments.NewService(),
 		Git:          git.NewService(),
